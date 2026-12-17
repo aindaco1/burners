@@ -11,21 +11,18 @@ const base = new URL(home.querySelector('link[rel="canonical"]').href);
 assert.equal(base.href, 'https://aindaco1.github.io/whole-card-burners/');
 assert.doesNotMatch(readFileSync('robots.txt', 'utf8'), /^\s*Sitemap:/im);
 const files = new Set(['index.html', '404.html']);
+const adminEntries = new Set(['admin/index.html', 'es/admin/index.html']);
 
 function add(link) {
   if (!link || link.startsWith('#')) return;
   const url = new URL(link, base);
   if (url.origin !== base.origin) {
-    if (url.origin === 'https://whole-card-burners-staging.jogo.workers.dev') {
-      assert.match(url.pathname, /^\/(es\/)?admin\/$/);
-      return;
-    }
     assert.equal(url.origin, 'https://www.instagram.com');
     return;
   }
   assert.ok(url.pathname.startsWith(base.pathname), 'Outside Pages project: ' + link);
   const file = url.pathname.slice(base.pathname.length) + (url.pathname.endsWith('/') ? 'index.html' : '');
-  assert.doesNotMatch(file, /(^|\/)(admin|api|orders|order-success)\//);
+  if (!adminEntries.has(file)) assert.doesNotMatch(file, /(^|\/)(admin|api|orders|order-success)\//);
   files.add(file);
 }
 
@@ -40,9 +37,20 @@ for (const name of ['anton.woff2', 'inter-latin-variable.woff2', 'anton-OFL.txt'
 
 // Following generated links also exercises both languages and avoids copying draft products.
 for (const file of files) {
-  if (file.endsWith('.html')) {
+  if (adminEntries.has(file)) {
+    // Only the two fixed, script-free handoffs may be served under /admin.
+    const doc = new JSDOM(readFileSync(file, 'utf8')).window.document;
+    const target = 'https://whole-card-burners-staging.jogo.workers.dev/' + dirname(file) + '/';
+    assert.equal(doc.querySelector('meta[http-equiv="refresh"]').content, '0;url=' + target);
+    assert.equal(doc.querySelector('meta[name=referrer]').content, 'no-referrer');
+    assert.match(doc.querySelector('meta[name=robots]').content, /noindex/);
+    assert.equal(doc.querySelector('a').href, target);
+    assert.equal(doc.querySelector('script, form, iframe, [src], [data-worker-base]'), null);
+  } else if (file.endsWith('.html')) {
     const html = readFileSync(file, 'utf8');
     const doc = new JSDOM(html).window.document;
+    const adminPath = doc.documentElement.lang === 'es' ? 'es/admin/' : 'admin/';
+    assert.equal(doc.querySelector('.studio-note a').getAttribute('href'), base.pathname + adminPath, file);
     if (file === 'index.html' || file === 'es/index.html') {
       const terms = new URL('terms/', new URL(file, base));
       for (const id of ['shipping-policy', 'returns-refunds']) {

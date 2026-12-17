@@ -280,7 +280,7 @@ describe('Whole Card Burners SEO templates', () => {
     expect(footer.indexOf('site-footer__policies')).toBeGreaterThan(footer.indexOf('site-footer__copyright'));
     expect(footer.indexOf('site-footer__policies')).toBeLessThan(footer.indexOf('site-footer__meta'));
     expect(footer).toContain('{% include policy-links.html lang=current_lang %}');
-    expect(header).toContain('site.staging_admin_origin');
+    expect(header).toContain('admin_url | strip | relative_url');
     expect(header).toContain("localized-url.html lang=current_lang translation_key='admin'");
     expect(footer).toContain('language-switcher.html position="footer"');
     expect(policyLinks).toContain('#shipping-policy');

@@ -12,7 +12,9 @@ Use the [staging workflow](https://github.com/aindaco1/whole-card-burners/action
 
 ## Publish from staging
 
-Open [Admin](https://whole-card-burners-staging.jogo.workers.dev/admin/) or [Administración](https://whole-card-burners-staging.jogo.workers.dev/es/admin/) and request a single-use email link. Store’s managed Turnstile check runs before the Worker requests email delivery. Use it within 15 minutes. The admin shell and the Store API share an origin for secure cookies and CSRF protection. The Worker restricts requests to the staging admin routes. Checkout, Stripe webhooks, customer email and adding administrators are unavailable.
+Open [Admin](https://aindaco1.github.io/whole-card-burners/admin/) or [Administración](https://aindaco1.github.io/whole-card-burners/es/admin/) and request a single-use email link. Store’s managed Turnstile check runs before the Worker requests email delivery. Use the link within 15 minutes.
+
+On GitHub Pages, `/admin/` and `/es/admin/` forward to the matching dashboard on `whole-card-burners-staging.jogo.workers.dev`. The dashboard, sign-in links and private API stay together there so the browser can use Store’s first-party session cookie. Locally, the same paths open the dashboard directly. Checkout, Stripe webhooks, customer email and adding administrators remain unavailable on staging.
 
 In **Products**, preview a change, then **Publish changes**. This writes to public GitHub immediately. The dashboard tracks the saved revision through Store’s media preparation, checks and Pages deployment. After a successful release the workflow refreshes the generated catalog in the staging Worker’s isolated KV. Allow time for caches to refresh. The public design preview still shows one sample copy of each active card, independent of the dashboard’s private inventory controls. Publish a sold-out status to show a sale.
 
