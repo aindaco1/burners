@@ -20,7 +20,7 @@ admin:
   payWhatYouWant: "Paga lo que quieras"
   suggestedAmounts: "Montos sugeridos (USD)"
   pricingModeHelp: "Disponible para servicios sin variantes ni inventario. El precio es el monto inicial. No se aplican cupones y la propina opcional comienza en 0%."
-  suggestedAmountsHelp: "Ingresa hasta seis montos separados por comas, como 10, 25, 50, 100."
+  suggestedAmountsHelp: "Añade hasta seis montos. Pulsa Intro o escribe una coma después de cada monto."
   user_role_help: Los superadministradores pueden gestionar todo, incluida la configuración de Store y los usuarios. Los administradores limitados pueden gestionar todas las operaciones de Store, pero no la configuración ni los usuarios.
   page_title: Panel de administración
   login_title: Iniciar sesión de administración

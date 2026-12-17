@@ -20,7 +20,7 @@ admin:
   payWhatYouWant: "Pay what you want"
   suggestedAmounts: "Suggested amounts (USD)"
   pricingModeHelp: "Pay what you want is available for services without variants or inventory tracking. Price is the starting amount. Coupons are excluded and the optional tip starts at 0%."
-  suggestedAmountsHelp: "Enter up to six amounts separated by commas, such as 10, 25, 50, 100."
+  suggestedAmountsHelp: "Add up to six amounts. Press Enter or type a comma after each amount."
   user_role_help: Super admins can manage everything, including Store settings and users. Limited admins can manage all Store operations but cannot change settings or manage users.
   page_title: Admin Dashboard
   login_title: Admin sign-in

@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest';
 
 const repositoryRoot = process.cwd();
 const platformRoot = `${repositoryRoot}/shared/dust-wave-platform`;
-const expectedCommit = '99da55e03b43c60c9d6630d485cbb91f229aed77';
+const expectedCommit = '186fde3d04959e8b11298fb2660f6c778a695209';
 const expectedVersions = {
-  "@dustwave/platform-workspace": "0.67.0",
-  "@dustwave/admin-shell": "0.21.0",
+  "@dustwave/platform-workspace": "0.69.0",
+  "@dustwave/admin-shell": "0.22.0",
   "@dustwave/document-core": "0.2.0",
   "@dustwave/build-core": "0.2.0",
   "@dustwave/design-core": "0.3.1",
@@ -21,7 +21,7 @@ const expectedVersions = {
   "@dustwave/tax-core": "0.4.1",
   "@dustwave/test-core": "0.7.0",
   "@dustwave/timed-text": "0.11.2",
-  "@dustwave/worker-core": "0.22.0"
+  "@dustwave/worker-core": "0.23.0"
 };
 
 function readJson(relativePath: string) {
@@ -76,6 +76,7 @@ describe('shared platform pin', () => {
       'packages/tax-core/data/us-postal.json',
       'packages/tax-core/data/open-us-tax.json',
       'packages/admin-shell/src/table-rows-browser.js',
+      'packages/admin-shell/src/multi-item-input-browser.js',
       'packages/admin-shell/src/tabs-browser.js',
       'packages/admin-shell/src/dirty-controls-browser.js',
       'packages/admin-shell/src/editor-media-browser.js',

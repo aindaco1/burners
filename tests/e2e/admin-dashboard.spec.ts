@@ -2369,7 +2369,7 @@ test.describe('Admin Dashboard', () => {
     await editor.locator('[data-store-product-field="pricingMode"]').selectOption('pay_what_you_want');
     await expect(editor.locator('[data-store-product-field="suggestedAmounts"]')).toBeVisible();
     await editor.locator('[data-store-product-field="price"]').fill('10');
-    await editor.locator('[data-store-product-field="suggestedAmounts"]').fill('10, 25, 50, 100');
+    await editor.locator('[data-store-product-field="suggestedAmounts"] input').fill('10, 25, 50, 100');
     await expect.poll(() => calls.storeProductPreviews.some((body: any) => body.fields?.suggestedAmounts?.length === 4)).toBe(true);
     await editor.locator('[data-store-product-publish]').click();
     await expect.poll(() => calls.storeProductPublishes.length).toBe(1);
@@ -2726,7 +2726,7 @@ test.describe('Admin Dashboard', () => {
     await expect(page.locator('#admin-store-marketing-abandoned-health')).toContainText('Reminder suppression');
     await expect(page.locator('#admin-store-marketing-abandoned-health')).toContainText('buyer@example.com');
     await page.locator('#admin-store-abandoned-suppression-email').fill('second@example.com, third@example.com,');
-    await expect(page.locator('#admin-store-marketing-abandoned-health .admin-settings__email-token')).toHaveText([
+    await expect(page.locator('#admin-store-marketing-abandoned-health .admin-items__item')).toHaveText([
       'second@example.comx',
       'third@example.comx'
     ]);

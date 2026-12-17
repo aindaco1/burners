@@ -16,7 +16,7 @@ Open [Admin](https://whole-card-burners-staging.jogo.workers.dev/admin/) or [Adm
 
 In **Products**, preview a change, then **Publish changes**. This writes to public GitHub immediately. The dashboard tracks the saved revision through Store’s media preparation, checks and Pages deployment. After a successful release the workflow refreshes the generated catalog in the staging Worker’s isolated KV. Allow time for caches to refresh. The public design preview still shows one sample copy of each active card, independent of the dashboard’s private inventory controls. Publish a sold-out status to show a sale.
 
-Each product has one **Collection**, one **Category**, and up to 20 **Tags**. Pick existing names or type new ones in the product editor. Separate tags with commas, or click the suggestions to toggle them. For example, a card could have the tags `Red Sox, 1991, 18+`. These are public labels. An adult label does not restrict viewing.
+Each product has one **Collection**, one **Category**, and up to 20 **Tags**. Select an existing name or choose **Create new collection…** or **Create new category…** and enter a name. Saving the product makes that name reusable. Use Enter or a comma to add each tag. Click a suggestion to toggle it or use the remove button on any item. For example, a card could have the tags `Red Sox, 1991, 18+`. These are public labels. An adult label does not restrict viewing.
 
 The storefront builds filter choices from visible cards. Selecting several tags requires all of them, along with any selected collection, category, and availability. A name disappears from the filters when its last matching card is removed or hidden.
 
