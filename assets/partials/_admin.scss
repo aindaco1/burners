@@ -3819,6 +3819,7 @@ textarea.admin-settings__input--readonly {
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
 }
 
+.admin-tags,
 .admin-content-media-library__controls,
 .admin-content-media-library__operations,
 .admin-content-media-library__tabs {
@@ -3846,6 +3847,7 @@ textarea.admin-settings__input--readonly {
   flex-basis: 100%;
 }
 
+.admin-tags [aria-pressed="true"],
 .admin-content-media-library__tabs [aria-pressed="true"] {
   border-color: $color--primary;
   box-shadow: inset 0 -2px 0 $color--primary;

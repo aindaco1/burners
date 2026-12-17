@@ -108,6 +108,12 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "order": 1.0,
       "collection": "burners",
       "category": "cards",
+      "store_collection": "burners",
+      "storefront_category": "cards",
+      "tags": [
+        "Creatures",
+        "Football"
+      ],
       "localized_paths": {
         "en": "/products/buggin-out/",
         "es": "/es/products/buggin-out/"
@@ -146,6 +152,12 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "order": 2.0,
       "collection": "burners",
       "category": "cards",
+      "store_collection": "burners",
+      "storefront_category": "cards",
+      "tags": [
+        "Creatures",
+        "Flight"
+      ],
       "localized_paths": {
         "en": "/products/godzirra/",
         "es": "/es/products/godzirra/"
@@ -184,6 +196,12 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "order": 3.0,
       "collection": "burners",
       "category": "cards",
+      "store_collection": "burners",
+      "storefront_category": "cards",
+      "tags": [
+        "Creatures",
+        "Hearts"
+      ],
       "localized_paths": {
         "en": "/products/love-lizard/",
         "es": "/es/products/love-lizard/"
@@ -222,6 +240,11 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "order": 4.0,
       "collection": "burners",
       "category": "cards",
+      "store_collection": "burners",
+      "storefront_category": "cards",
+      "tags": [
+        "Flight"
+      ],
       "localized_paths": {
         "en": "/products/rocket-man/",
         "es": "/es/products/rocket-man/"
@@ -260,6 +283,12 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "order": 5.0,
       "collection": "burners",
       "category": "cards",
+      "store_collection": "burners",
+      "storefront_category": "cards",
+      "tags": [
+        "Creatures",
+        "Basketball"
+      ],
       "localized_paths": {
         "en": "/products/horsin-around/",
         "es": "/es/products/horsin-around/"
@@ -298,6 +327,11 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "order": 6.0,
       "collection": "burners",
       "category": "cards",
+      "store_collection": "burners",
+      "storefront_category": "cards",
+      "tags": [
+        "Underwater"
+      ],
       "localized_paths": {
         "en": "/products/under-the-sea/",
         "es": "/es/products/under-the-sea/"
@@ -317,7 +351,7 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "turnstile_required": false
     }
   ],
-  "source_hash": "e1ded3f297c23608edce5d7acb662a2feecee72d1edd354e21e0a001e441b035"
+  "source_hash": "f6295310de2ffd254dbf93914a3a1ef0462e9218466c5e279ce671315fa9405f"
 });
 
 export default STORE_CATALOG_SNAPSHOT;

@@ -12,6 +12,7 @@ fulfillment_type: "physical"
 status: "active"
 store_collection: "burners"
 storefront_category: "cards"
+tags: ["Creatures","Basketball"]
 order: 5
 shipping_preset: "card"
 tax_category: "standard"

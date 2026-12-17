@@ -12,6 +12,7 @@ fulfillment_type: "physical"
 status: "active"
 store_collection: "burners"
 storefront_category: "cards"
+tags: ["Creatures","Flight"]
 order: 2
 shipping_preset: "card"
 tax_category: "standard"

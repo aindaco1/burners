@@ -43,10 +43,13 @@
   {%- for collection in site.storefront.collections -%}
     {%- assign configured_collection_id = collection.id | slugify -%}
     {%- if configured_collection_id == collection_id -%}
-      {%- assign collection_label = collection.label -%}
+      {%- assign collection_label = collection.localized[page.lang].label | default: collection.label -%}
       {%- break -%}
     {%- endif -%}
   {%- endfor -%}
+{%- endif -%}
+{%- if collection_label == "" -%}
+  {%- assign collection_label = explicit_collection -%}
 {%- endif -%}
 {%- if collection_label == "" -%}
   {%- assign collection_label = collection_id | replace: "-", " " | capitalize -%}
@@ -83,10 +86,13 @@
   {%- for category in site.storefront.categories -%}
     {%- assign configured_category_id = category.id | slugify -%}
     {%- if configured_category_id == category_id -%}
-      {%- assign category_label = category.label -%}
+      {%- assign category_label = category.localized[page.lang].label | default: category.label -%}
       {%- break -%}
     {%- endif -%}
   {%- endfor -%}
+{%- endif -%}
+{%- if category_label == "" -%}
+  {%- assign category_label = explicit_category -%}
 {%- endif -%}
 {%- if category_label == "" -%}
   {%- assign category_label = category_id | replace: "-", " " | capitalize -%}

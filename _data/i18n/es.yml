@@ -855,6 +855,13 @@ software:
   grant_reconcile: "El envío del correo requiere revisión"
 
 burners:
+  filters: "Filtros"
+  collection: "Colecciones"
+  storefront_category: "Categorías"
+  tags: "Etiquetas"
+  match: "Las tarjetas deben tener todas las etiquetas elegidas."
+  clear: "Borrar filtros"
+  matching: "Tarjetas que coinciden"
   preview: "Vista previa · Precios y stock de prueba"
   category: "Grafiti en tarjetas deportivas"
   by: "por"

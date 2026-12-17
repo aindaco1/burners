@@ -9368,8 +9368,9 @@ function buildAdminStoreEditableProduct(product = {}, overrides = {}, env = {}) 
     public: product?.public !== false,
     launchTest: product?.launch_test === true,
     order: Number.isFinite(Number(product?.order)) ? Number(product.order) : null,
-    collection: String(product?.collection || product?.event || '').trim(),
-    storefrontCategory: String(product?.category || '').trim(),
+    collection: String(product?.store_collection || product?.collection || product?.event || '').trim(),
+    storefrontCategory: String(product?.storefront_category || product?.category || '').trim(),
+    tags: product.tags || [],
     shippingPreset: String(product?.shipping_preset || '').trim(),
     taxCategory: String(product?.tax_category || '').trim(),
     inventoryTracking: product?.inventory_tracking === true,
@@ -9847,6 +9848,38 @@ function normalizeAdminStoreProductPublishBody(body = {}, env = {}, options = {}
       replacement: adminStoreProductScalarLine('tax_category', normalized.value, 'string')
     });
     changedFields.push(fieldKey);
+  }
+
+  function filterName(value, label) {
+    const text = typeof value === 'string' ? value.normalize().trim().replace(/\s+/g, ' ') : '';
+    if (!/[\p{L}\p{N}]/u.test(text) || /[<>{}\u0000-\u001f]/.test(text) || text.length > 60) {
+      errors.push(label + ' needs a name of up to 60 characters with a letter or number and no markup.');
+    }
+    return text;
+  }
+
+  for (const [field, key, label] of [
+    ['collection', 'store_collection', 'Collection'],
+    ['storefrontCategory', 'storefront_category', 'Category']
+  ]) {
+    if (!hasAdminStoreProductPatchField(fields, field)) continue;
+    const name = filterName(fields[field], label);
+    frontMatter.push({ key, replacement: adminStoreProductScalarLine(key, name, 'string') });
+    changedFields.push(field);
+  }
+  if (hasAdminStoreProductPatchField(fields, 'tags')) {
+    if (!Array.isArray(fields.tags) || fields.tags.length > 20) {
+      errors.push('Provide up to 20 tags.');
+    } else {
+      const tags = new Map();
+      for (const value of fields.tags) {
+        const name = filterName(value, 'Tag');
+        if (name.includes(',')) errors.push('Separate tags with commas.');
+        if (!tags.has(name.toLowerCase())) tags.set(name.toLowerCase(), name);
+      }
+      frontMatter.push({ key: 'tags', replacement: 'tags: ' + JSON.stringify([...tags.values()]) });
+      changedFields.push('tags');
+    }
   }
 
   addScalarField('name', 'name', 'Product name', { required: true, max: 160 });
@@ -10435,7 +10468,6 @@ image: ""
 type: "product"
 fulfillment_type: "physical"
 status: "draft"
-category: "dustwave"
 order: 1000
 shipping_preset: ""
 tax_category: "standard"

@@ -12,6 +12,7 @@ fulfillment_type: "physical"
 status: "sold_out"
 store_collection: "burners"
 storefront_category: "cards"
+tags: ["Creatures","Hearts"]
 order: 3
 shipping_preset: "card"
 tax_category: "standard"

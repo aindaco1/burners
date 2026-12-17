@@ -855,6 +855,13 @@ software:
   grant_reconcile: "Email delivery needs review"
 
 burners:
+  filters: "Filters"
+  collection: "Collections"
+  storefront_category: "Categories"
+  tags: "Tags"
+  match: "Cards must match every selected tag."
+  clear: "Clear all"
+  matching: "Matching cards"
   preview: "Studio preview · Sample prices & stock"
   category: "Sports card graffiti"
   by: "by"

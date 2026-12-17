@@ -178,139 +178,97 @@
     }
   }
 
-  function getFilterCards() {
-    return Array.prototype.slice.call(document.querySelectorAll('[data-store-product-card]'));
-  }
-
-  function getFilterLabel(button) {
-    return button?.textContent?.trim?.() || '';
-  }
-
-  function getFilterButton(root, group, value) {
-    return root.querySelector('[data-store-filter-group="' + group + '"][data-store-filter-value="' + value + '"]');
-  }
-
-  function setActiveFilter(root, group, activeButton) {
-    root.querySelectorAll('[data-store-filter-group="' + group + '"]').forEach(function(button) {
-      var isActive = button === activeButton;
-      button.classList.toggle('is-active', isActive);
-      button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-    });
-  }
-
-  function getActiveFilter(root, group) {
-    var activeButton = root.querySelector('[data-store-filter-group="' + group + '"][aria-pressed="true"]');
-    if (!activeButton && group === 'collection') {
-      activeButton = getFilterButton(root, 'collection', 'all');
-      if (activeButton) setActiveFilter(root, 'collection', activeButton);
-    }
-
-    if (!activeButton) return null;
-
-    var value = activeButton.getAttribute('data-store-filter-value') || '';
-    if (value === 'all') return null;
-
-    return {
-      button: activeButton,
-      group: group,
-      value: value,
-      label: getFilterLabel(activeButton)
-    };
-  }
-
-  function pluralizeProduct(count) {
-    return ' product' + (count === 1 ? '' : 's');
-  }
-
-  function applyStorefrontFilter(root) {
-    if (!root) return;
-
-    var collectionFilter = getActiveFilter(root, 'collection');
-    var categoryFilter = getActiveFilter(root, 'category');
-    var activeFilters = [collectionFilter, categoryFilter].filter(Boolean);
-    var cards = getFilterCards();
-    var shown = 0;
-
-    cards.forEach(function(card) {
-      var matches = activeFilters.every(function(filter) {
-        return card.getAttribute('data-store-' + filter.group) === filter.value;
-      });
-      card.hidden = !matches;
-      card.toggleAttribute('data-store-product-filtered', !matches);
-      if (matches) shown += 1;
-    });
-
-    var status = root.querySelector('[data-store-filter-status]');
-    if (status) {
-      var labels = activeFilters.map(function(filter) { return filter.label; });
-      if (!labels.length) {
-        status.textContent = '';
-      } else if (shown === 0) {
-        status.textContent = 'No products match ' + labels.join(' + ') + '.';
-      } else if (labels.length === 1) {
-        status.textContent = 'Showing ' + shown + ' ' + labels[0] + pluralizeProduct(shown) + '.';
-      } else {
-        status.textContent = 'Showing ' + shown + pluralizeProduct(shown) + ' matching ' + labels.join(' + ') + '.';
-      }
-    }
-
-    var clearButton = root.querySelector('[data-store-filter-clear]');
-    if (clearButton) {
-      clearButton.hidden = activeFilters.length === 0;
-    }
-
-    scheduleProductTitleFit();
-  }
-
-  function clearStorefrontFilters(root) {
-    var allCollections = getFilterButton(root, 'collection', 'all');
-    if (allCollections) setActiveFilter(root, 'collection', allCollections);
-    setActiveFilter(root, 'category', null);
-    applyStorefrontFilter(root);
-  }
-
-  function selectStorefrontFilter(root, button) {
-    var group = button.getAttribute('data-store-filter-group') || '';
-    var value = button.getAttribute('data-store-filter-value') || '';
-    var isActive = button.getAttribute('aria-pressed') === 'true';
-
-    if (group === 'all') {
-      clearStorefrontFilters(root);
-      return;
-    }
-
-    if (group === 'collection') {
-      var allCollections = getFilterButton(root, 'collection', 'all');
-      setActiveFilter(root, 'collection', value === 'all' || isActive ? allCollections : button);
-    } else if (group === 'category') {
-      setActiveFilter(root, 'category', isActive ? null : button);
-    }
-
-    applyStorefrontFilter(root);
-  }
-
   function initStorefrontFilters() {
-    var root = document.querySelector('[data-store-product-filters]');
+    const root = document.querySelector('[data-store-product-filters]');
     if (!root) return;
 
-    root.addEventListener('click', function(event) {
-      var button = event.target?.closest?.('[data-store-filter-group]');
-      if (!button || !root.contains(button)) return;
-      event.preventDefault();
-      selectStorefrontFilter(root, button);
+    const binder = root.closest('.binder');
+    const panel = root.querySelector('#album-filters');
+    const toggle = root.querySelector('.album-toggle');
+    const status = root.querySelector('[data-store-filter-status]');
+    const clear = root.querySelector('[data-store-filter-clear]');
+    const empty = root.querySelector('[data-binder-empty]');
+    const cards = Array.from(binder.querySelectorAll('[data-store-product-card]'), element => ({
+      element,
+      availability: element.querySelector('[data-store-availability]'),
+      collection: [element.dataset.storeCollectionLabel],
+      storefront_category: [element.dataset.storeCategoryLabel],
+      tags: (element.dataset.storeTags || '').split(',')
+    }));
+
+    // Only published, visible products contribute options. Keep label text out of selectors.
+    panel.querySelectorAll('[data-filter-options]').forEach(row => {
+      const group = row.dataset.filterOptions;
+      const choices = new Map();
+      cards.forEach(card => {
+        card[group] = card[group].filter(Boolean).map(label => {
+          const key = label.trim().toLowerCase();
+          if (!choices.has(key)) choices.set(key, label.trim());
+          return key;
+        });
+      });
+      row.hidden = !choices.size;
+      Array.from(choices).sort((a, b) => a[0].localeCompare(b[0])).forEach(([value, label]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.storeFilterGroup = group;
+        button.value = value;
+        button.textContent = label;
+        button.setAttribute('aria-pressed', 'false');
+        row.appendChild(button);
+      });
     });
 
-    root.addEventListener('click', function(event) {
-      var clearButton = event.target?.closest?.('[data-store-filter-clear]');
-      if (!clearButton || !root.contains(clearButton)) return;
-      event.preventDefault();
-      clearStorefrontFilters(root);
-    });
+    function applyStorefrontFilter() {
+      const stock = root.querySelector('[data-stock][aria-pressed=true]');
+      const selected = Array.from(panel.querySelectorAll('[aria-pressed=true]'));
+      let shown = 0;
+      cards.forEach(card => {
+        const state = card.availability?.dataset.storeInventoryState;
+        const available = state !== 'unavailable' && state !== 'pending';
+        const matches = stock.dataset.stock === 'all' ||
+          (stock.dataset.stock === 'sold' ? state === 'unavailable' : available);
+        card.element.hidden = !matches || !selected.every(button =>
+          card[button.dataset.storeFilterGroup].includes(button.value));
+        if (!card.element.hidden) shown++;
+      });
+      if (stock.dataset.stock !== 'all') selected.unshift(stock);
+      const labels = selected.map(button => button.textContent.trim());
+      status.textContent = labels.length
+        ? status.dataset.label + ' ' + shown + '/' + cards.length + ' · ' + labels.join(' + ') : '';
+      clear.hidden = !labels.length;
+      empty.hidden = shown > 0;
+      scheduleProductTitleFit();
+    }
 
-    var activeCollection = root.querySelector('[data-store-filter-group="collection"][aria-pressed="true"]') ||
-      getFilterButton(root, 'collection', 'all');
-    if (activeCollection) setActiveFilter(root, 'collection', activeCollection);
-    applyStorefrontFilter(root);
+    root.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button === toggle) {
+        panel.hidden = !panel.hidden;
+        toggle.setAttribute('aria-expanded', !panel.hidden);
+        return;
+      }
+      if (button === clear) {
+        root.querySelectorAll('[data-stock], [data-store-filter-group]').forEach(option =>
+          option.setAttribute('aria-pressed', option.dataset.stock === 'all'));
+        toggle.focus();
+      } else {
+        const group = button.dataset.storeFilterGroup;
+        const chosen = button.getAttribute('aria-pressed') === 'true';
+        if (group !== 'tags') {
+          button.parentElement.querySelectorAll('button').forEach(option => option.setAttribute('aria-pressed', 'false'));
+        }
+        button.setAttribute('aria-pressed', !group || !chosen);
+        if (button.dataset.view) binder.classList.toggle('work-mat', button.dataset.view === 'mat');
+      }
+      applyStorefrontFilter();
+    });
+    new MutationObserver(applyStorefrontFilter).observe(binder, {
+      attributes: true, subtree: true, attributeFilter: ['data-store-inventory-state']
+    });
+    applyStorefrontFilter();
+    root.hidden = false;
   }
 
   function getPriceElement(controls) {

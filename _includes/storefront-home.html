@@ -4,21 +4,42 @@
 {%- capture storefront_heading -%}{% include platform-display-title.html %}{%- endcapture -%}
 <section class="storefront binder">
   <h1 class="sr-only">{{ storefront_heading | strip }}</h1>
-<div class="album-tools" hidden>
-  <div role="group" aria-label="{% include t.html key='burners.availability' lang=current_lang %}">
-    {% assign options = "all,available,sold" | split: "," %}
-    {% for option in options %}
-      {% assign label = "burners." | append: option %}
-      <button type="button" data-stock="{{ option }}" aria-pressed="{{ forloop.first }}">{% include t.html key=label lang=current_lang %}</button>
-    {% endfor %}
+  <div data-store-product-filters hidden>
+    <div class="album-tools">
+      <div role="group" aria-label="{% include t.html key='burners.availability' lang=current_lang %}">
+        {% assign options = "all,available,sold" | split: "," %}
+        {% for option in options %}
+          {% assign label = "burners." | append: option %}
+          <button type="button" data-stock="{{ option }}" aria-pressed="{{ forloop.first }}">{% include t.html key=label lang=current_lang %}</button>
+        {% endfor %}
+      </div>
+      <button type="button" class="album-toggle" aria-expanded="false" aria-controls="album-filters">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M1 5h5m4 0h9M1 15h9m4 0h5"/><circle cx="8" cy="5" r="2.5"/><circle cx="12" cy="15" r="2.5"/>
+        </svg>
+        {% include t.html key='burners.filters' lang=current_lang %}
+      </button>
+      <div role="group" aria-label="{% include t.html key='burners.framing' lang=current_lang %}">
+        <button type="button" data-view="binder" aria-pressed="true">{% include t.html key='burners.binder' lang=current_lang %}</button>
+        <button type="button" data-view="mat" aria-pressed="false">{% include t.html key='burners.mat' lang=current_lang %}</button>
+      </div>
+    </div>
+    <div id="album-filters" hidden>
+      {% assign groups = "collection,storefront_category,tags" | split: "," %}
+      {% for group in groups %}
+        {% assign label = "burners." | append: group %}
+        <div role="group" aria-labelledby="filter-{{ group }}" data-filter-options="{{ group }}">
+          <span id="filter-{{ group }}">{% include t.html key=label lang=current_lang %}</span>
+        </div>
+      {% endfor %}
+      <p>{% include t.html key='burners.match' lang=current_lang %}</p>
+    </div>
+    <div class="album-results">
+      <span role="status" data-store-filter-status data-label="{% include t.html key='burners.matching' lang=current_lang %}"></span>
+      <button type="button" data-store-filter-clear hidden>{% include t.html key='burners.clear' lang=current_lang %}</button>
+    </div>
+    <p data-binder-empty hidden>{% include t.html key='burners.empty' lang=current_lang %}</p>
   </div>
-  <div role="group" aria-label="{% include t.html key='burners.framing' lang=current_lang %}">
-    <button type="button" data-view="binder" aria-pressed="true">{% include t.html key='burners.binder' lang=current_lang %}</button>
-    <button type="button" data-view="mat" aria-pressed="false">{% include t.html key='burners.mat' lang=current_lang %}</button>
-  </div>
-</div>
-<p data-binder-empty hidden role="status">{% include t.html key='burners.empty' lang=current_lang %}</p>
-<script src="{{ site.baseurl }}/assets/js/binder.js?v={{ site.time | date: '%s' }}" defer></script>
   <div class="storefront__grid">
     {%- for product in products -%}
       {%- capture product_visible -%}{% include storefront-product-visible.html product=product %}{%- endcapture -%}

@@ -85,13 +85,17 @@ describe('Staging admin', () => {
     const csrf = (await session.json()).csrfToken;
     expect((await call('/admin/auth/exchange', {token})).ok).toBe(false);
     const refreshed = structuredClone(catalog);
-    refreshed.products[0].name = 'Dashboard refresh check';
+    Object.assign(refreshed.products[0], {
+      name: 'Dashboard refresh check', store_collection: 'Series A', storefront_category: 'Red & Blue', tags: ['1991', '18+']
+    });
     await env.STORE_STATE.put('staging:catalog', JSON.stringify(refreshed));
     const library = await call('/admin/store/products', undefined, {Cookie});
     expect(library.status).toBe(200);
     const cards = (await library.json()).products;
     expect(cards).toHaveLength(catalog.products.length);
-    expect(cards).toContainEqual(expect.objectContaining({name: refreshed.products[0].name}));
+    expect(cards).toContainEqual(expect.objectContaining({
+      name: refreshed.products[0].name, collection: 'Series A', storefrontCategory: 'Red & Blue', tags: ['1991', '18+']
+    }));
     const product = catalog.products[0];
     const source = readFileSync('_products/' + product.id + '.md', 'utf8');
     const sha = 'a'.repeat(40);
@@ -105,8 +109,17 @@ describe('Staging admin', () => {
       throw new Error('Unexpected outbound request');
     });
     vi.stubGlobal('fetch', github);
-    const post = (headers) => call('/admin/store/products/publish',
-      {intent:'publish', productId:product.id, fields:{name:'Test card edit'}}, headers);
+    const fields = {
+      name: 'Test card edit', collection: 'Series "A"', storefrontCategory: 'Red &  Blue',
+      tags: [' 1991 ', '18+', 'Red Sox', 'red sox']
+    };
+    const post = (headers, values = fields) => call('/admin/store/products/publish',
+      {intent:'publish', productId:product.id, fields:values}, headers);
+    const headers = {Cookie, 'x-store-admin-csrf': csrf};
+    for (const invalid of [{tags: 'bad'}, {tags: ['one,two']}, {tags: [{}]}, {tags: Array(21).fill('tag')},
+      {tags: ['<img>']}, {collection: '  '}, {storefrontCategory: 'a'.repeat(61)}]) {
+      expect((await post(headers, {...fields, ...invalid})).status).toBe(422);
+    }
     expect((await post({Cookie})).status).toBe(403);
     expect(github).not.toHaveBeenCalled();
     const result = await post({Cookie, 'x-store-admin-csrf': csrf});
@@ -116,9 +129,16 @@ describe('Staging admin', () => {
     expect(update).toMatchObject({branch:'main',sha:'b'.repeat(40)});
     const markdown = Buffer.from(update.content,'base64').toString('utf8');
     expect(markdown).toContain('Test card edit');
+    expect(markdown).toContain('store_collection: "Series \\"A\\""');
+    expect(markdown).toContain('storefront_category: "Red & Blue"');
+    expect(markdown).toContain('tags: ["1991","18+","Red Sox"]');
     for (const line of source.split('\n').filter(line => line.startsWith('instagram_post:'))) {
       expect(markdown).toContain(line);
     }
     expect(JSON.parse(github.mock.calls.at(-1)![1].body)).toMatchObject({ref:'main',inputs:{ref:sha}});
+    github.mockClear();
+    expect((await post(headers, {...fields, tags:[]})).ok).toBe(true);
+    const cleared = Buffer.from(JSON.parse(github.mock.calls[1][1].body).content, 'base64').toString('utf8');
+    expect(cleared.match(/^tags: .*$/gm)).toEqual(['tags: []']);
   });
 });

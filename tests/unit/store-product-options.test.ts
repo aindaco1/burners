@@ -199,3 +199,63 @@ describe('Store product options live inventory', () => {
     expect(archivedButton?.closest('[data-store-product-card]')?.querySelector('[data-store-availability]')?.textContent).toBe('Sold out');
   });
 });
+
+describe('Card filters', () => {
+  it('combines metadata, tags and live stock, with independent view controls and reset', async () => {
+    vi.resetModules();
+    const card = (name, collection, category, tags, stock) => `
+      <article data-store-product-card data-store-collection-label="${collection}"
+        data-store-category-label="${category}" data-store-tags="${tags}">
+        <span data-store-availability data-store-inventory-state="${stock}">${name}</span>
+      </article>`;
+    document.body.innerHTML = `<section class="binder">
+      <div data-store-product-filters hidden>
+        <div><button data-stock="all" aria-pressed="true">All</button><button data-stock="available">Available</button><button data-stock="sold">Sold</button></div>
+        <button class="album-toggle">Filters</button>
+        <div><button data-view="mat">Mat</button></div>
+        <div id="album-filters" hidden>
+          <div data-filter-options="collection"></div><div data-filter-options="storefront_category"></div><div data-filter-options="tags"></div>
+        </div>
+        <span data-store-filter-status data-label="Matching cards"></span><button data-store-filter-clear>Clear</button><p data-binder-empty hidden></p>
+      </div>
+      ${card('One', 'A', 'Ink', 'Team,1991,18+', 'in-stock')}
+      ${card('Two', 'A', 'Ink', 'team,1992', 'unavailable')}
+      ${card('Three', 'B', 'Ink', '1991', 'in-stock')}
+      ${card('Four', 'A', 'Oil', '1991', 'pending')}
+    </section>`;
+    await import('../../assets/js/store-product-options.js');
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    const buttons = [...document.querySelectorAll('button')];
+    const click = (name: string) => buttons.find(b => b.textContent === name)!.click();
+    const visible = () => [...document.querySelectorAll('article:not([hidden])')].map(el => el.textContent!.trim());
+    expect(buttons.filter(b => b.value === 'team')).toHaveLength(1);
+    click('Filters');
+    expect(document.querySelector('#album-filters')!.hidden).toBe(false);
+    click('A');
+    expect(visible()).toEqual(['One', 'Two', 'Four']);
+    click('Ink');
+    click('Team');
+    expect(visible()).toEqual(['One', 'Two']);
+    click('1991');
+    click('18+');
+    click('Mat');
+    click('Available');
+    expect(visible()).toEqual(['One']);
+    document.querySelector('[data-store-availability]')!.setAttribute('data-store-inventory-state', 'unavailable');
+    await Promise.resolve();
+    expect(visible()).toEqual([]);
+    expect(document.querySelector('[data-binder-empty]')!.hidden).toBe(false);
+    click('Sold');
+    expect(visible()).toEqual(['One']);
+    click('B');
+    expect(visible()).toEqual([]);
+    click('Clear');
+    expect(visible()).toEqual(['One', 'Two', 'Three', 'Four']);
+    expect(document.querySelector('.binder.work-mat')).toBeTruthy();
+    expect(document.querySelector('[data-store-filter-status]')!.textContent).toBe('');
+    click('1991');
+    click('1991');
+    expect(visible()).toHaveLength(4);
+    document.body.innerHTML = '';
+  });
+});
