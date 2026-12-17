@@ -1,0 +1,98 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/assets/main.css">
+<style>
+  /* Print layout only. The storefront supplies the ink, lettering and photo cut lines. */
+  body { margin:0; overflow:hidden; background:var(--stock); color:var(--ink); }
+  .sheet { position:relative; width:1200px; height:630px; isolation:isolate; overflow:hidden; }
+  .screen, .spray { position:absolute; inset:0; pointer-events:none; }
+  .screen {
+    background:radial-gradient(circle,#191917 2px, transparent 2.5px) 0 0/10px 10px;
+    mask-image:linear-gradient(116deg,#000,transparent 19%, transparent 74%,#000);
+    opacity:.32;
+  }
+  .spray { width:100%; height:100%; overflow:visible; }
+  .lettering {
+    position:absolute; left:65px; width:550px; top:52%; transform:translateY(-50%) rotate(-5deg);
+    display:grid; justify-items:start; gap:24px;
+  }
+  .sheet .wcb-mark { display:block; width:395px; overflow:visible; }
+  .name {
+    width:100%; font:145px/.99 var(--display); text-transform:uppercase; letter-spacing:-.022em;
+    text-wrap:balance; transform:skew(-6deg); overflow-wrap:normal;
+  }
+  .credit {
+    display:flex; align-items:center; gap:12px; font:800 29px/1.06 Inter,sans-serif;
+    letter-spacing:-1px; transform:rotate(2deg);
+  }
+  .credit img { width:86px; transform:rotate(-10deg); }
+  .credit u { text-decoration:none; background:linear-gradient(transparent 58%,var(--marker) 58% 94%,transparent 94%); }
+  .print {
+    position:absolute; left:900px; top:314px;
+    transform:translate(-50%,-50%) rotate(7deg);
+    filter:drop-shadow(9px 13px 0 var(--ink)) drop-shadow(7px 14px 9px #0004);
+  }
+  .print .store-product-card__image {
+    display:block; width:475px; height:475px; max-width:none; object-fit:contain; clip-path:var(--edge);
+  }
+  .print.cut img { width:625px; height:625px; }
+  .shop .lettering { top:50%; width:535px; gap:34px; }
+  .shop .wcb-mark { width:100%; }
+  .shop .credit { font-size:37px; }
+  .shop .credit img { width:102px; }
+  .shop .print { left:865px; top:325px; transform:translate(-50%,-50%) rotate(-5deg); }
+  .shop .print:has(~ .print) img { width:300px; height:300px; }
+  .shop .print.cut:has(~ .print) img { width:466px; height:466px; }
+  .shop .print:first-child:not(:last-child) { left:786px; top:335px; transform:translate(-50%,-50%) rotate(-17deg); }
+  .shop .print:nth-last-child(2):not(:first-child) { left:1004px; top:314px; transform:translate(-50%,-50%) rotate(14deg); }
+  .shop .print:last-child:not(:first-child) { top:302px; transform:translate(-50%,-50%) rotate(3deg); }
+  .shop .print:last-child.cut:not(:first-child) img { width:532px; height:532px; }
+  .shop .name { display:none; }
+  .shop .crown { transform:translate(-426px,155px) rotate(-10deg); }
+  @media (orientation:portrait) {
+    .sheet { width:1080px; height:1920px; }
+    .spray { width:2100px; height:auto; top:560px; left:-1010px; }
+    .sheet .lettering { display:contents; }
+    .sheet .lettering .wcb-mark { position:absolute; width:680px; top:208px; left:194px; transform:rotate(-5deg); }
+    .sheet .name { position:absolute; width:920px; left:80px; top:500px; text-align:center; transform:translateY(-50%) rotate(-5deg) skew(-6deg); }
+    .prints {
+      position:absolute; left:-360px; top:806px; width:1200px; height:630px;
+      transform-origin:900px 314px; transform:scale(1.51);
+    }
+    .shop .prints { left:-325px; top:751px; transform-origin:865px 314px; transform:scale(1.65); }
+    .shop .lettering .wcb-mark { width:940px; top:327px; left:70px; }
+    .sheet .credit {
+      position:absolute; top:1555px; left:50%; width:max-content; font-size:43px;
+      background:var(--stock); padding:14px 32px; box-shadow:8px 8px var(--ink); border:5px solid;
+      transform:translateX(-50%) rotate(-4deg);
+    }
+    .sheet .credit img { width:118px; }
+    .sheet .crown { transform:translate(525px,5px) rotate(9deg); }
+  }
+</style>
+<div class="sheet binder">
+  <svg class="spray" viewBox="0 0 1200 630" fill="none">
+    <defs>
+      <filter id="ragged" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency=".055 .27" numOctaves="3" seed="7" result="grain"/>
+        <feDisplacementMap in="SourceGraphic" in2="grain" scale="17" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+    <path fill="var(--marker)" filter="url(#ragged)" d="M963 -65H1220V660H501L678 522 585 561 804 363 680 434 809 286 612 398 768 239 535 345 771 138 726 143 843 47 609 149Z"/>
+    <path stroke="#f13170" stroke-width="13" filter="url(#ragged)" d="M523 164L827 1 618 68M503 576L685 480 518 604 700 558"/>
+    <path fill="var(--ink)" d="M725 95l16 -22 -5 25 32 -6 -28 18 14 19 -30 -6 -14 29 1 -27 -33 2 27 -15 -24 -21zM1125 441l12 -42 7 43 38 13 -35 4 -12 41 -8 -41 -30 -11z"/>
+    <g stroke="var(--ink)" stroke-width="7" stroke-linecap="round">
+      <path d="M676 187l-33 -17m29 41 -50 -4m59 24 -23 10M1107 158l42 -36m-18 58 40 -13M671 528Q758 612 1096 508Q966 585 800 575"/>
+    </g>
+    <g class="crown" stroke="#f13170" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M524 123L504 72 544 93 547 45 572 86 601 55 590 107ZM526 136L586 121"/>
+    </g>
+  </svg>
+  <div class="screen"></div>
+  <div class="prints"></div>
+  <div class="lettering">
+    <!-- wordmark -->
+    <div class="name"></div>
+    <div class="credit"><img src="/assets/icons/ball.svg"><div><span></span><br><b></b> <u></u></div></div>
+  </div>
+</div>

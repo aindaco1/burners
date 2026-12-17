@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { JSDOM } from 'jsdom';
+import { collectPoster, renderPosters } from './share-posters.mjs';
 import { parseWranglerConfig } from './lib/wrangler-config.mjs';
 
 const { vars } = parseWranglerConfig(readFileSync('worker/wrangler.staging.toml', 'utf8'));
@@ -23,6 +24,7 @@ for (const name of ['marketing-assets', 'html-attribute']) {
   files.add('shared/dust-wave-platform/packages/admin-shell/src/' + name + '.js');
 }
 const adminEntries = new Set(['admin/index.html', 'es/admin/index.html']);
+const posters = new Map();
 
 function add(link) {
   if (!link || link.startsWith('#')) return;
@@ -51,6 +53,8 @@ for (const file of files) {
   if (file.endsWith('.html')) {
     const html = readFileSync(file, 'utf8');
     const doc = new JSDOM(html).window.document;
+    const poster = collectPoster(doc, file, base);
+    if (poster) posters.set(file, poster);
     const config = doc.querySelector('[data-store-config-script]');
     if (config) {
       const messages = JSON.parse(config.dataset.runtimeMessages);
@@ -96,6 +100,8 @@ for (const file of files) {
   }
 }
 
+await renderPosters(posters.values(), files);
+
 // Keep cached scripts and styles across card publishes. The lazy cart and
 // dashboard modules share the same version as their loaders.
 const assets = createHash('sha256');
@@ -111,7 +117,10 @@ for (const file of files) {
       .replaceAll('.css?v=' + buildVersion, '.css?v=' + version)
       .replaceAll('.js?v=' + buildVersion, '.js?v=' + version)
       .replaceAll('data-asset-version="' + buildVersion + '"', 'data-asset-version="' + version + '"');
-    writeFileSync(destination, html);
+    const poster = posters.get(file);
+    writeFileSync(destination, poster ? html
+      .replaceAll(poster.directory + 'poster.jpg', poster.directory + 'poster.jpg?v=' + poster.landscape)
+      .replaceAll(poster.directory + 'story.jpg', poster.directory + 'story.jpg?v=' + poster.story) : html);
   } else {
     copyFileSync(file, destination);
   }

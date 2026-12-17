@@ -1,22 +1,16 @@
 {%- assign current_lang = page.lang | default: site.i18n.default_lang | default: site.lang | default: "en" -%}
 {%- assign asset_version = site.time | date: "%s" -%}
 {%- assign page_indexable = page.indexable -%}
+{%- if site.social_posters -%}
+  {%- assign share_dir = '/assets/share' | append: page.url -%}
+{%- endif -%}
 {%- assign is_store_product = false -%}
 {%- if page.collection == "products" or page.store_product == true -%}
   {%- assign is_store_product = true -%}
 {%- endif -%}
 {%- if is_store_product -%}
-  {%- assign product_status = page.status | default: "active" -%}
-  {%- assign product_public = true -%}
-  {%- if page.public == false -%}
-    {%- assign product_public = false -%}
-  {%- endif -%}
-  {%- unless product_status == "active" or product_status == "sold_out" -%}
-    {%- assign page_indexable = false -%}
-  {%- endunless -%}
-  {%- unless product_public -%}
-    {%- assign page_indexable = false -%}
-  {%- endunless -%}
+  {%- capture product_visible -%}{% include storefront-product-visible.html product=page %}{%- endcapture -%}
+  {%- unless product_visible == "true" -%}{%- assign page_indexable = false -%}{%- endunless -%}
 {%- endif -%}
 <!doctype html>
 <html lang="{{ current_lang }}">
@@ -33,7 +27,7 @@
   {%- endif -%}
   {% include cart-head.html %}
   {% include seo-meta.html lang=current_lang indexable=page_indexable translation_key=page.translation_key localized_paths=page.localized_paths %}
-  {% unless site.pages_preview %}{% include seo-json-ld.html lang=current_lang indexable=page_indexable translation_key=page.translation_key localized_paths=page.localized_paths %}{% endunless %}
+  {% include seo-json-ld.html lang=current_lang indexable=page_indexable %}
 </head>
 <body class="album-page"{% if site.preview_only %} data-studio-preview{% endif %}>
   <!-- Skip link for keyboard navigation -->

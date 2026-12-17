@@ -93,12 +93,12 @@ jobs:
       - run: npm ci
       - run: npm ci --prefix worker
       - run: cp scripts/preview.yml _config.local.yml
+      - name: Install Chromium for share posters and browser tests
+        run: ./node_modules/.bin/playwright install --with-deps --only-shell chromium
       - run: npm run test:premerge
       - name: Test the card storefront and admin in Chromium
         if: github.event_name == 'pull_request'
-        run: |
-          ./node_modules/.bin/playwright install --with-deps --only-shell chromium
-          npm run test:e2e
+        run: npm run test:e2e
       - name: Package the generated Store catalog separately from Pages
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         run: node --input-type=module -e "import data from './worker/src/generated/catalog-snapshot.js'; process.stdout.write(JSON.stringify(data))" > dist/catalog.json

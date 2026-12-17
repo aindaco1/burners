@@ -10,6 +10,10 @@ Dusty Deen’s sports card graffiti shop. This studio preview starts from [Dust 
 
 Use the [staging workflow](https://github.com/aindaco1/whole-card-burners/actions/workflows/preview.yml) on main to update Pages after reviewing changes. Pull requests run checks only. The workflow uses Store’s pinned deployment actions, Jekyll, media checks and minifier. Only the files in `dist/pages/` go to Pages. The storefront has no live API or Stripe connection.
 
+The share button works on the binder and each public card. Copy link and the device share sheet keep the language and selected filters. Filtered links use the binder artwork because Pages serves the same HTML for every query. The two image downloads are a wide poster and a vertical Story.
+
+`npm run build:preview` generates the artwork in both languages with the existing Playwright Chromium install. Run `npx playwright install chromium --only-shell` once before building. Inspect `dist/pages/assets/share/` for the results. The development server uses the original photos. The build uses the public card order, the wordmark, local fonts and the same cut lines as the binder. Keep the generated images out of Git.
+
 ## Publish from staging
 
 Open [Admin](https://burners.dustwave.xyz/admin/) or [Administración](https://burners.dustwave.xyz/es/admin/) and request a single-use email link. Store’s managed Turnstile check runs before the Worker requests email delivery. Use the link within 15 minutes.

@@ -1,5 +1,6 @@
 {%- capture card_home -%}{% include localized-url.html lang=page.lang translation_key="home" %}{%- endcapture -%}
-<div class="card-facts">
+{%- assign separator = '' -%}
+{% unless include.structured %}<div class="card-facts">{% endunless %}
   {%- for group in site.storefront.filters -%}
     {%- assign values = nil -%}
     {%- case group -%}
@@ -12,7 +13,7 @@
     {%- if values.size > 0 -%}
       {%- assign key = 'burners.' | append: group -%}
       {%- capture kind -%}{% include t.html key=key lang=page.lang %}{%- endcapture -%}
-      <div class="card-facts__{{ group }}">
+      {% unless include.structured %}<div class="card-facts__{{ group }}">{% endunless %}
         {%- for value in values -%}
           {%- assign label = value -%}
           {%- if group == 'collection' -%}
@@ -24,12 +25,17 @@
           {%- elsif group == 'sport' -%}
             {%- assign label = product_category_label -%}
           {%- endif -%}
+          {%- if include.structured -%}
+            {{ separator }}{"@type":"PropertyValue","propertyID":{{ group | jsonify }},"name":{{ kind | strip | jsonify }},"value":{{ label | strip | jsonify }}}
+            {%- assign separator = ',' -%}
+          {%- else -%}
           <a data-card-filter="{{ group }}" aria-label="{{ kind | strip | escape }} · {{ label | strip | escape }}" href="{{ card_home | strip | relative_url }}?{{ group }}={{ value | downcase | url_encode }}{% if group == 'team' and product.storefront_category %}&amp;sport={{ product.storefront_category | url_encode }}{% endif %}">
             {% include card-symbol.html %}
             <span>{{ label | strip | escape }}</span>
           </a>
+          {%- endif -%}
         {%- endfor -%}
-      </div>
+      {% unless include.structured %}</div>{% endunless %}
     {%- endif -%}
   {%- endfor -%}
-</div>
+{% unless include.structured %}</div>{% endunless %}

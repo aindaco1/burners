@@ -19,10 +19,10 @@
 {%- assign indexable = include.indexable -%}
 {%- if indexable == nil -%}{%- assign indexable = true -%}{%- endif -%}
 {%- assign social = include.social -%}
-{%- if social == nil -%}{%- assign social = true -%}{%- endif -%}
+{%- if social == nil -%}{%- assign social = indexable -%}{%- endif -%}
 {%- assign og_type = include.og_type | default: "" -%}
 {%- if og_type == "" -%}
-  {%- if is_store_product -%}
+  {%- if is_store_product and site.preview_only != true -%}
     {%- assign og_type = "product" -%}
   {%- else -%}
     {%- assign og_type = "website" -%}
@@ -69,6 +69,17 @@
 {%- assign image_width = include.image_width | default: page.social_image_width -%}
 {%- assign image_height = include.image_height | default: page.social_image_height -%}
 {%- assign image_type = include.image_type | default: page.social_image_type -%}
+{%- if share_dir and social -%}
+  {%- assign image_url = site_base | append: share_dir | append: 'poster.jpg' -%}
+  {%- assign image_width = 1200 -%}
+  {%- assign image_height = 630 -%}
+  {%- assign image_type = 'image/jpeg' -%}
+  {%- if is_store_product -%}
+    {%- capture image_alt -%}{{ product_display_name }} · {{ site.author }} · {{ image_alt }}{%- endcapture -%}
+  {%- else -%}
+    {%- capture image_alt -%}{{ platform_title }} · {{ raw_title }}{%- endcapture -%}
+  {%- endif -%}
+{%- endif -%}
 {%- assign twitter_handle = site.seo.x_handle | default: '' | replace: '@', '' | strip -%}
 {%- assign twitter_card = include.twitter_card -%}
 {%- assign article_published_time = page.date | default: page.start_date -%}
@@ -147,11 +158,11 @@
 {% if image_url and image_url != "" and image_width %}<meta property="og:image:width" content="{{ image_width }}">{% endif %}
 {% if image_url and image_url != "" and image_height %}<meta property="og:image:height" content="{{ image_height }}">{% endif %}
 {% if image_url and image_url != "" and image_type %}<meta property="og:image:type" content="{{ image_type | escape }}">{% endif %}
-{% if is_store_product %}
+{% if is_store_product and site.preview_only != true %}
 {%- assign product_price = page.price | default: 0 | plus: 0 -%}
 {%- assign product_status = page.status | default: "active" -%}
 {%- assign product_availability = "instock" -%}
-{%- if product_status != "active" -%}
+{%- if product_status != "active" or page.inventory_tracking == true and page.inventory != nil and page.inventory <= 0 -%}
   {%- assign product_availability = "oos" -%}
 {%- endif -%}
 {%- assign product_retailer_item_id = page.sku | default: page.identifier | default: page.slug | default: product_display_name -%}

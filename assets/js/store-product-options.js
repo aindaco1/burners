@@ -121,6 +121,59 @@
     });
   }
 
+  function initShare() {
+    const dialog = document.querySelector('#share');
+    if (!dialog?.showModal) return;
+    const open = document.querySelector('.share-open');
+    const native = dialog.querySelector('[data-native]');
+    const status = dialog.querySelector('[role=status]');
+    const input = dialog.querySelector('input');
+    const image = dialog.querySelector('img');
+    const meta = name => document.querySelector('meta[property="og:' + name + '"]').content;
+    const url = new URL(meta('url'));
+    open.hidden = false;
+    open.addEventListener('click', () => {
+      // Only share selections actually present in the binder. Never forward arbitrary query parameters.
+      url.search = '';
+      const selected = document.querySelectorAll('[data-store-product-filters] button[aria-pressed=true]');
+      for (const { dataset, value } of selected) {
+        if (dataset.stock && dataset.stock !== 'all') url.searchParams.set('stock', dataset.stock);
+        if (dataset.storeFilterGroup) url.searchParams.append(dataset.storeFilterGroup, value);
+      }
+      status.textContent = '';
+      input.hidden = true;
+      image.alt = meta('image:alt');
+      image.src = dialog.querySelector('a').href = meta('image');
+      native.hidden = !navigator.share;
+      dialog.showModal();
+    });
+    dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
+    function manualCopy() {
+      status.textContent = status.dataset.manual;
+      input.value = url.href;
+      input.hidden = false;
+      input.focus();
+      input.select();
+    }
+    dialog.querySelector('[data-copy]').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(url.href);
+        input.hidden = true;
+        status.textContent = status.dataset.copied;
+      } catch {
+        manualCopy();
+      }
+    });
+    native.addEventListener('click', async () => {
+      try {
+        await navigator.share({ title: meta('title'), url: url.href });
+        dialog.close();
+      } catch (error) {
+        if (error.name !== 'AbortError') manualCopy();
+      }
+    });
+  }
+
   function initStorefrontFilters() {
     const root = document.querySelector('[data-store-product-filters]');
     if (!root) return;
@@ -552,6 +605,7 @@
     document.querySelectorAll('[data-store-product-controls]').forEach(syncControls);
     initProductImageRecovery();
     initStorefrontFilters();
+    initShare();
     refreshPublicInventory();
 
     document.addEventListener('change', function(event) {
