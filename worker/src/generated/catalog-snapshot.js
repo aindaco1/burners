@@ -108,8 +108,6 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "order": 1.0,
       "collection": "burners",
       "category": "cards",
-      "store_collection": "burners",
-      "storefront_category": "cards",
       "tags": [
         "Creatures",
         "Football"
@@ -152,8 +150,6 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "order": 2.0,
       "collection": "burners",
       "category": "cards",
-      "store_collection": "burners",
-      "storefront_category": "cards",
       "tags": [
         "Creatures",
         "Flight"
@@ -196,8 +192,6 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "order": 3.0,
       "collection": "burners",
       "category": "cards",
-      "store_collection": "burners",
-      "storefront_category": "cards",
       "tags": [
         "Creatures",
         "Hearts"
@@ -240,8 +234,6 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "order": 4.0,
       "collection": "burners",
       "category": "cards",
-      "store_collection": "burners",
-      "storefront_category": "cards",
       "tags": [
         "Flight"
       ],
@@ -283,8 +275,6 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "order": 5.0,
       "collection": "burners",
       "category": "cards",
-      "store_collection": "burners",
-      "storefront_category": "cards",
       "tags": [
         "Creatures",
         "Basketball"
@@ -327,8 +317,6 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "order": 6.0,
       "collection": "burners",
       "category": "cards",
-      "store_collection": "burners",
-      "storefront_category": "cards",
       "tags": [
         "Underwater"
       ],
@@ -351,7 +339,7 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "turnstile_required": false
     }
   ],
-  "source_hash": "f6295310de2ffd254dbf93914a3a1ef0462e9218466c5e279ce671315fa9405f"
+  "source_hash": "54882283db442e09d746b0960def63aa573adf7936482d16f96524865bc729f4"
 });
 
 export default STORE_CATALOG_SNAPSHOT;

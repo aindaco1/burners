@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { applyAdminStoreProductPatchToMarkdown, normalizeAdminStoreProductPublishBody } from '../../worker/src/index.js';
 
 import {
   allowedFulfillmentTypes,
@@ -33,6 +34,37 @@ function withTempProductRoot(callback: (root: string) => void) {
 }
 
 describe('product content security audit', () => {
+  it('accepts multiword filter names from the dashboard without relaxing the ID rules', () => {
+    const source = `---
+identifier: sample
+sku: sample
+name: Sample
+price: 50
+image: /assets/images/sample.png
+type: card
+fulfillment_type: physical
+shipping_preset: card
+status: active
+---
+`;
+    const edit = normalizeAdminStoreProductPublishBody({
+      intent: 'publish', createProduct: true, productId: 'sample',
+      fields: { name: 'Sample', price: 50, image: '/assets/images/sample.png', fulfillmentType: 'physical',
+        shippingPreset: 'card', status: 'active', collection: 'Test Series', storefrontCategory: 'Edición Especial',
+        tags: ['1991', '18+', 'Test Team'] }
+    });
+    expect(edit.errors || []).toEqual([]);
+    expect(edit.ok).toBe(true);
+    const { content } = applyAdminStoreProductPatchToMarkdown(source, edit.patch);
+    expect(content).toContain('store_collection: "test-series"');
+    expect(content).toContain('storefront_category: "edicion-especial"');
+    expect(content).toContain('category_label: "Edición Especial"');
+    withTempProductRoot(root => {
+      writeProduct(root, 'sample.md', content);
+      expect(auditProductContent(root)).toEqual([]);
+    });
+  });
+
   it('accepts the current Store product content set', () => {
     expect(listProductFiles(repoRoot).length).toBeGreaterThan(0);
     expect(auditProductContent(repoRoot)).toEqual([]);

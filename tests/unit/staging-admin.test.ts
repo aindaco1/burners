@@ -86,7 +86,7 @@ describe('Staging admin', () => {
     expect((await call('/admin/auth/exchange', {token})).ok).toBe(false);
     const refreshed = structuredClone(catalog);
     Object.assign(refreshed.products[0], {
-      name: 'Dashboard refresh check', store_collection: 'Series A', storefront_category: 'Red & Blue', tags: ['1991', '18+']
+      name: 'Dashboard refresh check', collection_label: 'Series A', category_label: 'Red & Blue', tags: ['1991', '18+']
     });
     await env.STORE_STATE.put('staging:catalog', JSON.stringify(refreshed));
     const library = await call('/admin/store/products', undefined, {Cookie});
@@ -97,7 +97,7 @@ describe('Staging admin', () => {
       name: refreshed.products[0].name, collection: 'Series A', storefrontCategory: 'Red & Blue', tags: ['1991', '18+']
     }));
     const product = catalog.products[0];
-    const source = readFileSync('_products/' + product.id + '.md', 'utf8');
+    let source = readFileSync('_products/' + product.id + '.md', 'utf8');
     const sha = 'a'.repeat(40);
     const github = vi.fn(async (url, init) => {
       const path = String(url).split('/repos/aindaco1/whole-card-burners/')[1];
@@ -129,16 +129,22 @@ describe('Staging admin', () => {
     expect(update).toMatchObject({branch:'main',sha:'b'.repeat(40)});
     const markdown = Buffer.from(update.content,'base64').toString('utf8');
     expect(markdown).toContain('Test card edit');
-    expect(markdown).toContain('store_collection: "Series \\"A\\""');
-    expect(markdown).toContain('storefront_category: "Red & Blue"');
+    expect(markdown).toContain('store_collection: "series-a"');
+    expect(markdown).toContain('collection_label: "Series \\"A\\""');
+    expect(markdown).toContain('storefront_category: "red-and-blue"');
+    expect(markdown).toContain('category_label: "Red & Blue"');
     expect(markdown).toContain('tags: ["1991","18+","Red Sox"]');
     for (const line of source.split('\n').filter(line => line.startsWith('instagram_post:'))) {
       expect(markdown).toContain(line);
     }
     expect(JSON.parse(github.mock.calls.at(-1)![1].body)).toMatchObject({ref:'main',inputs:{ref:sha}});
     github.mockClear();
-    expect((await post(headers, {...fields, tags:[]})).ok).toBe(true);
+    source = markdown;
+    expect((await post(headers, {collection:'burners', storefrontCategory:'cards', tags:[]})).ok).toBe(true);
     const cleared = Buffer.from(JSON.parse(github.mock.calls[1][1].body).content, 'base64').toString('utf8');
     expect(cleared.match(/^tags: .*$/gm)).toEqual(['tags: []']);
+    expect(cleared).not.toMatch(/^(collection|category)_label:/m);
+    expect(cleared).toContain('store_collection: "burners"');
+    expect(cleared).toContain('storefront_category: "cards"');
   });
 });

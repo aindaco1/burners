@@ -12,7 +12,7 @@ export const allowedTaxCategories = new Set(['admission', 'digital', 'exempt', '
 export const rawHtmlTagPattern = /<\s*\/?\s*([a-z0-9]+)(?:\s[^>]*)?>/ig;
 
 const REQUIRED_FIELDS = ['identifier', 'sku', 'name', 'price', 'image', 'type', 'fulfillment_type', 'status'];
-const OPTIONAL_TOKEN_FIELDS = ['category', 'store_collection'];
+const OPTIONAL_TOKEN_FIELDS = ['category', 'store_collection', 'storefront_category'];
 const SAFE_TOKEN_PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
 
 function splitFrontMatter(content) {

@@ -9368,8 +9368,8 @@ function buildAdminStoreEditableProduct(product = {}, overrides = {}, env = {}) 
     public: product?.public !== false,
     launchTest: product?.launch_test === true,
     order: Number.isFinite(Number(product?.order)) ? Number(product.order) : null,
-    collection: String(product?.store_collection || product?.collection || product?.event || '').trim(),
-    storefrontCategory: String(product?.storefront_category || product?.category || '').trim(),
+    collection: String(product?.collection_label || product?.collection || product?.event || '').trim(),
+    storefrontCategory: String(product?.category_label || product?.category || '').trim(),
     tags: product.tags || [],
     shippingPreset: String(product?.shipping_preset || '').trim(),
     taxCategory: String(product?.tax_category || '').trim(),
@@ -9858,13 +9858,16 @@ function normalizeAdminStoreProductPublishBody(body = {}, env = {}, options = {}
     return text;
   }
 
-  for (const [field, key, label] of [
-    ['collection', 'store_collection', 'Collection'],
-    ['storefrontCategory', 'storefront_category', 'Category']
+  for (const [field, key, labelKey, label] of [
+    ['collection', 'store_collection', 'collection_label', 'Collection'],
+    ['storefrontCategory', 'storefront_category', 'category_label', 'Category']
   ]) {
     if (!hasAdminStoreProductPatchField(fields, field)) continue;
     const name = filterName(fields[field], label);
-    frontMatter.push({ key, replacement: adminStoreProductScalarLine(key, name, 'string') });
+    // Store requires lowercase IDs. Keep exact display names separate from the slug.
+    const id = slugifyAdminId(name.normalize('NFKD').replace(/\p{M}/gu, ''));
+    frontMatter.push({ key, replacement: adminStoreProductScalarLine(key, id, 'string') });
+    frontMatter.push({ key: labelKey, remove: id === name, replacement: adminStoreProductScalarLine(labelKey, name, 'string') });
     changedFields.push(field);
   }
   if (hasAdminStoreProductPatchField(fields, 'tags')) {
