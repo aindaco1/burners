@@ -1,6 +1,7 @@
+import { renderPosters as render } from '../shared/dust-wave-platform/packages/build-core/src/posters.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { chromium } from '@playwright/test';
 import { auditPageMetadata } from '../shared/dust-wave-platform/packages/test-core/src/page-metadata.js';
@@ -14,20 +15,13 @@ export function collectPoster(doc, file, base) {
     assert.ok(!meta('og:image') && !meta('twitter:card') && !doc.querySelector('script[type="application/ld+json"]'), file);
     return;
   }
-  assert.deepEqual(auditPageMetadata(doc, file), []);
+  assert.deepEqual(auditPageMetadata(doc, file, { omitOffers: true, image: {type:'image/jpeg', width:1200, height:630} }), []);
   const directory = 'assets/share/' + file.replace(/index\.html$/, '');
   assert.equal(meta('og:url'), new URL(file.replace(/index\.html$/, ''), base).href);
   assert.equal(meta('og:image'), new URL(directory + 'poster.jpg', base).href);
   assert.deepEqual([...doc.querySelectorAll('#share a[download]')].map(link => link.getAttribute('href')),
     ['poster.jpg', 'story.jpg'].map(name => '/' + directory + name));
   assert.equal(meta('og:image:secure_url'), meta('og:image'));
-  assert.equal(meta('twitter:card'), 'summary_large_image');
-  for (const key of ['title', 'description', 'image', 'image:alt']) {
-    assert.ok(meta('og:' + key), file + ': ' + key);
-    assert.equal(meta('twitter:' + key), meta('og:' + key));
-  }
-  const graph = JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent)['@graph'];
-  assert.ok(!doc.querySelector('meta[property^="product:"]') && !graph.some(item => item.offers), file);
   const artist = doc.querySelector('.album-artist span');
   const images = [...doc.querySelectorAll('.store-product-card__image')].slice(0, 3);
   if (!shop) assert.ok(images.length, file + ': missing poster artwork');
@@ -45,62 +39,50 @@ export function collectPoster(doc, file, base) {
 export async function renderPosters(posters, files) {
   const html = readFileSync(new URL('./share-poster.html', import.meta.url), 'utf8')
     .replace('<!-- wordmark -->', readFileSync('../_includes/burners-mark.html', 'utf8'));
-  const browser = await chromium.launch();
-  try {
-    const page = await browser.newPage();
-    // No server, remote requests, or storefront JS. Only serve already-public assets.
-    await page.route('**/*', route => {
-      const url = new URL(route.request().url());
-      const path = url.pathname.slice(1);
-      if (url.origin !== 'https://poster.test') return route.abort();
-      if (!path) return route.fulfill({ contentType: 'text/html', body: html });
-      if (!files.has(path) || !path.startsWith('assets/')) return route.abort();
-      return route.fulfill({ path });
-    });
-    await page.goto('https://poster.test/');
-    async function render(poster, filename, width, height) {
-      await page.setViewportSize({ width, height });
-      await page.evaluate(async ({ title, images, lang, artist, by, category }) => {
-        document.documentElement.lang = lang;
-        document.querySelector('.sheet').classList.toggle('shop', !title);
-        document.querySelector('.credit span').textContent = category;
-        document.querySelector('.credit b').textContent = by;
-        document.querySelector('.credit u').textContent = artist;
-        const name = document.querySelector('.name');
-        name.textContent = title;
-        const prints = document.querySelector('.prints');
-        prints.replaceChildren();
-        for (const src of images.reverse()) {
-          const print = document.createElement('div');
-          print.className = 'print';
-          const image = new Image();
-          image.className = 'store-product-card__image';
-          image.src = src;
-          print.append(image);
-          prints.append(print);
-          if (getComputedStyle(image).getPropertyValue('--edge')) print.classList.add('cut');
-        }
-        await Promise.all([...document.images].map(image => image.decode()));
-        await document.fonts.ready;
-        if (!(await document.fonts.load('100px Anton')).length) throw Error('Missing poster font');
-        name.style.fontSize = '';
-        for (let px = 144; px > 12 && (name.scrollWidth > name.clientWidth || name.offsetHeight > 295); px -= 2) {
-          name.style.fontSize = px + 'px';
-        }
-      }, poster);
-      const path = poster.directory + filename;
-      mkdirSync(dirname(path), { recursive: true });
-      const bytes = await page.screenshot({ path, quality: 91, type: 'jpeg' });
-      assert.equal(detectImageType(bytes), poster.type);
-      assert.deepEqual(imageDimensions(bytes, poster.type), { width, height });
-      files.add(path);
-      return createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+  const assets = new Map([...files].filter(file => file.startsWith('assets/')).map(file => [file, file]));
+  const jobs = [...posters].flatMap(data => [
+    {data, key:'landscape', filename:'poster.jpg', width:data.width, height:data.height},
+    {data, key:'story', filename:'story.jpg', width:1080, height:1920}
+  ]);
+  await render({
+    launch: () => chromium.launch(), html, assets, jobs, quality: 91,
+    compose({ title, images, lang, artist, by, category }) {
+      document.documentElement.lang = lang;
+      document.querySelector('.sheet').classList.toggle('shop', !title);
+      document.querySelector('.credit span').textContent = category;
+      document.querySelector('.credit b').textContent = by;
+      document.querySelector('.credit u').textContent = artist;
+      const name = document.querySelector('.name');
+      name.textContent = title;
+      const prints = document.querySelector('.prints');
+      prints.replaceChildren();
+      for (const src of images.reverse()) {
+        const print = document.createElement('div');
+        print.className = 'print';
+        const image = new Image();
+        image.className = 'store-product-card__image';
+        image.src = src;
+        print.append(image);
+        prints.append(print);
+        if (getComputedStyle(image).getPropertyValue('--edge')) print.classList.add('cut');
+      }
+    },
+    async layout() {
+      const name = document.querySelector('.name');
+      if (!(await document.fonts.load('100px Anton')).length) throw Error('Missing poster font');
+      name.style.fontSize = '';
+      for (let px = 144; px > 12 && (name.scrollWidth > name.clientWidth || name.offsetHeight > 295); px -= 2) {
+        name.style.fontSize = px + 'px';
+      }
+    },
+    write({data, key, filename, width, height}, bytes) {
+      assert.equal(detectImageType(bytes), data.type);
+      assert.deepEqual(imageDimensions(bytes, data.type), {width, height});
+      const file = data.directory + filename;
+      mkdirSync(dirname(file), {recursive:true});
+      writeFileSync(file, bytes);
+      files.add(file);
+      data[key] = createHash('sha256').update(bytes).digest('hex').slice(0, 12);
     }
-    for (const poster of posters) {
-      poster.landscape = await render(poster, 'poster.jpg', poster.width, poster.height);
-      poster.story = await render(poster, 'story.jpg', 1080, 1920);
-    }
-  } finally {
-    await browser.close();
-  }
+  });
 }

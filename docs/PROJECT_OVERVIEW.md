@@ -22,12 +22,36 @@ The [software licensing pilot](SOFTWARE_LICENSING.md) uses the Store checkout an
 
 ## Shared Foundations and Ownership
 
-Whole Card Burners pins Dust Wave Platform `0.69.1` (Admin Shell `0.22.0`, Site Shell `0.6.1`, Tax Core `0.4.1`, Design Core `0.3.1`) at exact commit
-`c2fda166d0d4b9ba1fd8ee1ddf9442cb208539ec` and Dust Wave Jekyll Template
+The [Platform pin test](../tests/unit/platform-pin.test.ts) records the exact
+Platform commit and package versions. This checkout pins Dust Wave Jekyll Template
 `v0.1.0` at exact commit `351281a5aec60fa85653a3d23391e66fb860aae6`.
 Platform supplies characterized Worker, admin, browser, design, build, release,
 shipping, tax, inventory, media, and test primitives. The Jekyll Template owns
 17 manifest-bound source-upgrade files whose runtime copies remain checked in.
+
+Store owns the [catalog and coupon fields](../assets/js/store-admin-fields.js).
+The dashboard supplies labels, field behavior and media URL resolution. Admin
+Shell handles multi-item inputs, tabs, block editing and dirty controls. Coupon
+Core receives the eligible subtotal in cents and either a fixed discount in
+cents or a percentage in basis points. Store owns eligibility and allocation.
+Use the shared discount cases before changing either side.
+
+The [Store source test](../tests/unit/store-source.test.ts) pins the Store
+revision and Git blob IDs for the shared admin fields and coupon Worker.
+It detects local edits without a Store checkout. Set `DUSTWAVE_STORE` to a
+local Store repository to check both pins against the upstream commit.
+Bring shared fixes to Store first. When upgrading, copy the two files from
+the reviewed revision and use `git ls-tree` in Store to update the pins.
+Keep card-specific stock rules,
+classification, staging and publication policy here.
+
+The Pages build supplies its own bilingual designs and allowed assets to
+Build Core. Test Core checks social fields, sample price exclusion and the
+finished file list. Use `npm run test:premerge` for the full preview gate.
+The inherited Worker security suite uses the fixture catalog from
+`tests/unit/helpers/store-products.ts` on a local test Worker. The binder
+catalog intentionally has no Store test T-shirt.
+
 
 Store still owns its catalog and order models, routes, storage, content,
 localization, templates, credentials, provider policy, builds, deployment, and
