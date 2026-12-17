@@ -602,7 +602,12 @@ test.describe('Store Public Page Controls', () => {
       await expect(cart).toContainText('Buggin Out');
       await expect(cart.locator('[data-cart-continue]')).toBeDisabled();
       await expect(cart.locator('input[type="email"]')).toHaveCount(0);
-      await expect(cart.locator('[data-remove-item]')).toHaveCount(1);
+      await expect(cart.getByRole('group', { name: /Buggin Out/ }).getByRole('spinbutton')).toHaveValue('1');
+      await expect(cart.locator('[data-remove-item]')).toHaveAccessibleName(/Buggin Out/);
+      await expect(page.locator('#header-cart-btn')).toHaveAttribute('aria-label', /\$50\.00/);
+      await page.keyboard.press('Escape');
+      await expect(add).toBeFocused();
+      await expect(page.locator('#header-cart-btn')).toHaveAccessibleName(/\$50\.00/);
       await expectNoHorizontalOverflow(page);
       expect(calls).toEqual([]);
     });

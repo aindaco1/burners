@@ -26,6 +26,9 @@ admin:
   login_title: Iniciar sesión de administración
   email_label: Correo de administración
   challenge_aria_label: Comprobación de seguridad para iniciar sesión como administrador
+  challenge_failed: La comprobación de seguridad falló. Vuelve a intentarlo.
+  challenge_expired: La comprobación de seguridad caducó. Vuelve a intentarlo.
+  challenge_required: Completa la comprobación de seguridad antes de solicitar el enlace de acceso.
   send_link: Enviar enlace mágico
   login_email_sent: Revisa tu correo para encontrar el enlace de inicio de sesión.
   login_local_ready: El enlace local de inicio de sesión está listo.
@@ -192,6 +195,13 @@ admin:
   store_order_status: Estado
   store_order_fulfillment: Cumplimiento
   filter_all: Todos
+  select_all_products: "Seleccionar todos los productos"
+  select_product: "Seleccionar %{name}"
+  product_row: "Fila de %{name}. Arrastra para reordenar o usa las flechas arriba y abajo cuando la fila tenga el foco."
+  reorder_product: "Arrastra la fila para reordenar. En una pantalla táctil, mantén pulsado antes de arrastrar."
+  price: "Precio"
+  inventory: "Inventario"
+  actions: "Acciones"
   filter_product: Producto
   filter_all_products: Todos los productos
   search_label: Buscar

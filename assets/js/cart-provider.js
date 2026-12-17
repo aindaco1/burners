@@ -3660,11 +3660,12 @@
     function getDisplayedCartSummary() {
       const state = store.getState();
       const pricing = getCurrentDisplayedFirstPartyPricing(state);
-
+      // The studio shows only the artwork subtotal, without a shipping estimate.
+      const totalCents = studioPreview ? pricing.subtotalCents : pricing.totalCents;
       return {
         count: Number(state?.cart?.items?.count || 0),
-        total: pricing.totalCents / 100,
-        totalCents: pricing.totalCents
+        total: totalCents / 100,
+        totalCents
       };
     }
 
@@ -3766,7 +3767,7 @@
 
       root.hidden = false;
       root.setAttribute('data-store-cart-root', 'true');
-      root.id = 'store-first-party-cart-root';
+      root.id ||= 'store-first-party-cart-root';
       root.classList.add('store-first-party-cart-root');
       return root;
     }
@@ -4188,6 +4189,8 @@
       `;
       const itemMarkup = items.length > 0 ? items.map((item) => {
         const metaLines = getCartItemMetaLines(item);
+        const itemName = item.name || item.id || getRuntimeMessage('cart.untitledItem', 'Untitled item');
+        const quantityLabel = escapeAttribute(getRuntimeMessage('cart.quantityInput', 'Quantity for %{item}').replace('%{item}', itemName));
         const itemQuantity = Math.max(1, Number(item.quantity || 1));
         const itemMaxQuantity = getItemQuantityCap(item);
         const hasFiniteMaxQuantity = Number.isFinite(itemMaxQuantity);
@@ -4199,19 +4202,19 @@
             </div>
           ` : ''}
           <div class="store-first-party-cart__item-main">
-            <strong class="store-first-party-cart__item-name">${escapeHtml(item.name || item.id || getRuntimeMessage('cart.untitledItem', 'Untitled item'))}</strong>
+            <strong class="store-first-party-cart__item-name">${escapeHtml(itemName)}</strong>
             ${item.description ? `<p class="store-first-party-cart__item-description">${escapeHtml(item.description)}</p>` : ''}
             ${metaLines.map((line) => `<span class="store-first-party-cart__item-meta">${escapeHtml(line)}</span>`).join('')}
           </div>
           <div class="store-first-party-cart__item-actions">
             <span class="store-first-party-cart__item-price">${formatCurrency((item.price || 0) * itemQuantity)}</span>
-            ${isContributionItem(item) ? '' : `<div class="store-first-party-cart__quantity" aria-label="${escapeAttribute(getRuntimeMessage('cart.quantityInput', 'Quantity for %{item}').replace('%{item}', item.name || item.id))}">
+            ${isContributionItem(item) ? '' : `<div class="store-first-party-cart__quantity" role="group" aria-label="${quantityLabel}">
               <button type="button" class="store-first-party-cart__quantity-button" data-cart-item-quantity-step="-1" data-cart-item-id="${escapeAttribute(item.uniqueId)}" aria-label="${escapeAttribute(getRuntimeMessage('cart.decreaseQuantity', 'Decrease quantity'))}"${itemQuantity <= 1 ? ' disabled' : ''}>-</button>
-              <input class="store-first-party-cart__quantity-input" type="number" inputmode="numeric" min="1"${hasFiniteMaxQuantity ? ` max="${escapeAttribute(String(itemMaxQuantity))}"` : ''} value="${escapeAttribute(String(itemQuantity))}" data-cart-item-quantity data-cart-item-id="${escapeAttribute(item.uniqueId)}" aria-label="${escapeAttribute(getRuntimeMessage('cart.quantityInput', 'Quantity for %{item}').replace('%{item}', item.name || item.id))}">
+              <input class="store-first-party-cart__quantity-input" type="number" inputmode="numeric" min="1"${hasFiniteMaxQuantity ? ` max="${escapeAttribute(String(itemMaxQuantity))}"` : ''} value="${escapeAttribute(String(itemQuantity))}" data-cart-item-quantity data-cart-item-id="${escapeAttribute(item.uniqueId)}" aria-label="${quantityLabel}">
               <button type="button" class="store-first-party-cart__quantity-button" data-cart-item-quantity-step="1" data-cart-item-id="${escapeAttribute(item.uniqueId)}" aria-label="${escapeAttribute(getRuntimeMessage('cart.increaseQuantity', 'Increase quantity'))}"${hasFiniteMaxQuantity && itemQuantity >= itemMaxQuantity ? ' disabled' : ''}>+</button>
             </div>
             `}
-            <button type="button" class="store-first-party-cart__remove" data-remove-item="${item.uniqueId}">${escapeHtml(getRuntimeMessage('cart.remove', 'Remove'))}</button>
+            <button type="button" class="store-first-party-cart__remove" data-remove-item="${item.uniqueId}">${escapeHtml(getRuntimeMessage('cart.remove', 'Remove'))}<span class="sr-only"> ${escapeHtml(itemName)}</span></button>
           </div>
         </li>
       `;

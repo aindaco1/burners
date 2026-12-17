@@ -38,7 +38,6 @@ $dustwave-brand-title-xsm-max-width: 12ch;
 // Import partials - content & utilities
 // Short text and photos only in this storefront.
 .long-content :is(img,video,iframe) { max-width:100%; }
-@import "utilities";
 @import "partials/accessibility";
 @import "partials/cart-ui";
 

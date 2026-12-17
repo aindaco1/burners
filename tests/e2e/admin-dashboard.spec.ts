@@ -1,3 +1,4 @@
+import { expectNoAxeViolations } from './helpers/accessibility';
 import { useStoreFixture } from './helpers/store';
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
@@ -13,7 +14,6 @@ const JSON_HEADERS = {
   'access-control-allow-origin': SITE_BASE,
   'access-control-allow-credentials': 'true'
 };
-const axePath = path.resolve(process.cwd(), 'node_modules', 'axe-core', 'axe.min.js');
 const performanceBudgets = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'config', 'performance-budgets.json'), 'utf8')).dashboard;
 
 type AdminRole = 'super_admin' | 'limited_admin';
@@ -47,33 +47,6 @@ function withFieldHelp<T extends { label: string; help?: string }>(row: T): T {
 
 function settingsRow(row: Record<string, any>) {
   return withFieldHelp(row as { label: string; help?: string });
-}
-
-async function runAxe(page: any, selector = '') {
-  await page.route('**/__axe-core.js', async (route: any) => {
-    await route.fulfill({
-      path: axePath,
-      contentType: 'application/javascript'
-    });
-  });
-  await page.addScriptTag({ url: '/__axe-core.js' });
-  return page.evaluate(async (contextSelector: string) => {
-    const context = contextSelector ? document.querySelector(contextSelector) : document;
-    if (!context) throw new Error(`Missing axe context: ${contextSelector}`);
-    return (window as any).axe.run(context, {
-      rules: {
-        'color-contrast': { enabled: false }
-      }
-    });
-  }, selector);
-}
-
-async function expectNoAxeViolations(page: any, selector = '') {
-  const results = await runAxe(page, selector);
-  expect(
-    results.violations,
-    results.violations.map((violation: any) => `${violation.id}: ${violation.help}`).join('\n')
-  ).toEqual([]);
 }
 
 async function routeAdminWorker(page: any, options: { role?: AdminRole; productStatus?: string; localCatalog?: boolean; productsPayload?: ReturnType<typeof storeProductsPayload> } = {}) {
@@ -2378,6 +2351,31 @@ test.describe('Admin Dashboard', () => {
     expect(calls.storeProductPublishes[0]).toMatchObject({ createProduct: true, fields: {
       fulfillmentType: 'service', pricingMode: 'pay_what_you_want', suggestedAmounts: [10, 25, 50, 100], price: 10, inventoryTracking: false
     }, variants: [] });
+  });
+
+  test('the Spanish card editor fits a small phone at normal and enlarged text sizes', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const productsPayload = storeProductsPayload();
+    Object.assign(productsPayload.rows[0], { label: 'Buggin Out', shippingPreset: 'card' });
+    Object.assign(productsPayload.products[0], { name: 'Buggin Out', shippingPreset: 'card' });
+    await routeAdminWorker(page, { productsPayload });
+    await gotoDomReady(page, '/es/admin/?admin_login=card-editor');
+    await expect(page.getByRole('checkbox', { name: 'Seleccionar todos los productos' })).toBeVisible();
+    const price = page.locator('tr[data-store-product-order-row] td[data-label="Precio"]').first();
+    await expect.poll(() => price.evaluate(el => getComputedStyle(el, '::before').content)).toBe('"Precio"');
+    await page.locator('tr[data-store-product-order-row]').filter({ hasText: 'Buggin Out' })
+      .getByRole('button', { name: 'Edit', exact: true }).click();
+    const editor = page.locator('[data-store-product-editor]');
+    await expect(editor.getByRole('heading', { name: 'Buggin Out', level: 2 })).toBeVisible();
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalOverflow(page);
+    await applyTextScale(page);
+    await expectNoHorizontalOverflow(page);
+    const controls = page.locator('.admin-store-products__inventory-adjust button, [data-store-product-editor] button');
+    expect(await controls.evaluateAll(buttons => buttons.filter(button => {
+      const rect = button.getBoundingClientRect();
+      return rect.width && (rect.left < -1 || rect.right > document.documentElement.clientWidth + 1);
+    }).map(button => button.textContent))).toEqual([]);
   });
 
   test('edits Whole Card Burners metadata and publishes only valid seasons', async ({ page }) => {
@@ -4696,9 +4694,11 @@ test.describe('Admin Dashboard', () => {
     await expect.poll(() => productsResults.locator('.admin-store-products__table').evaluate((table: HTMLElement) => {
       return getComputedStyle(table).display === 'block' && table.scrollWidth <= table.clientWidth + 2;
     })).toBe(true);
-    await expect.poll(() => productsResults.locator('.admin-store-products__table thead').evaluate((thead: HTMLElement) => {
-      return getComputedStyle(thead).display;
-    })).toBe('none');
+    const selectAll = productsResults.getByRole('checkbox', { name: 'Select all products' });
+    await selectAll.check();
+    await expect(productsResults.locator('[data-store-product-select]:checked')).toHaveCount(4);
+    await selectAll.uncheck();
+    await expect(productsResults.locator('[data-store-product-select]:checked')).toHaveCount(0);
 
     const productListRows = productsResults.locator('tbody > tr[data-store-product-order-row]');
     await expect(productListRows).toHaveCount(4);

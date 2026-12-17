@@ -1,42 +1,13 @@
+import { expectNoAxeViolations } from './helpers/accessibility';
 import { useStoreFixture } from './helpers/store';
 import { test, expect } from '@playwright/test';
-import path from 'node:path';
 import { expectNoHorizontalOverflow } from './helpers/mobile';
 import { gotoDomReady } from './helpers/navigation';
 import { routeCheckoutHold } from './helpers/checkout';
 import { applyTextScale } from './helpers/rendering';
 
-const axePath = path.resolve(process.cwd(), 'node_modules', 'axe-core', 'axe.min.js');
 const SITE_BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:4002';
 const CART_ROOT = '[data-store-cart-root]';
-
-async function runAxe(page: any) {
-  await page.route('**/__axe-core.js', async (route: any) => {
-    await route.fulfill({
-      path: axePath,
-      contentType: 'application/javascript'
-    });
-  });
-  await page.addScriptTag({ url: '/__axe-core.js' });
-  return page.evaluate(async () => {
-    // @ts-ignore
-    return window.axe.run(document, {
-      rules: {
-        'color-contrast': { enabled: false }
-      }
-    });
-  });
-}
-
-async function expectNoAxeViolations(page: any) {
-  const results = await runAxe(page);
-  expect(
-    results.violations,
-    results.violations
-      .map((violation: any) => `${violation.id}: ${violation.help}`)
-      .join('\n')
-  ).toEqual([]);
-}
 
 async function expectAriaSnapshotToContain(locator: any, fragments: string[]) {
   const snapshot = await locator.ariaSnapshot();
@@ -46,6 +17,53 @@ async function expectAriaSnapshotToContain(locator: any, fragments: string[]) {
 }
 
 test.describe('Public Page Accessibility', () => {
+  for (const prefix of ['', '/es']) {
+    test(`gallery and share panel stay operable at phone sizes (${prefix || 'en'})`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await gotoDomReady(page, prefix + '/');
+      await page.keyboard.press('Tab');
+      await expect(page.locator('.skip-link')).toBeFocused();
+      await expect(page.locator('.skip-link')).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press('Enter');
+      await expect(page.locator('main')).toBeFocused();
+      const toggle = page.locator('.album-toggle');
+      await toggle.press('Enter');
+      const sport = page.locator('[data-filter-options="sport"] button[value="football"]');
+      await sport.press('Space');
+      await expect(sport).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('[data-store-filter-status]')).toContainText('1/6');
+      await expectNoAxeViolations(page);
+      await page.locator('[data-store-filter-clear]').press('Enter');
+      await expect(toggle).toBeFocused();
+      await expectNoHorizontalOverflow(page);
+      for (const link of await page.locator('footer nav a').all()) {
+        if (await link.isVisible()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+      }
+      await page.setViewportSize({ width: 568, height: 320 });
+      await gotoDomReady(page, prefix + '/products/buggin-out/');
+      await expect(page.locator('main a.store-product-card__media')).toHaveCount(0);
+      const share = page.locator('.share-open');
+      await share.press('Enter');
+      const dialog = page.locator('#share');
+      await expect(dialog.locator('[data-close]')).toBeFocused();
+      await expect(dialog.locator('[data-copy]')).toBeInViewport({ ratio: 1 });
+      await expectNoAxeViolations(page);
+      await page.keyboard.press('Escape');
+      await expect(share).toBeFocused();
+    });
+
+    test(`admin login fits a narrow phone with enlarged text (${prefix || 'en'})`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await gotoDomReady(page, prefix + '/admin/');
+      await applyTextScale(page);
+      await expect(page.locator('label[for="admin-email"]')).toBeInViewport();
+      await expect(page.locator('#admin-email')).toHaveAccessibleName(/\S/);
+      await expect(page.locator('.site-footer__logo')).toHaveCSS('width', '40px');
+      await expectNoHorizontalOverflow(page);
+      await expectNoAxeViolations(page);
+    });
+  }
+
   test('home page stays tidy on a small phone viewport', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await gotoDomReady(page, '/');

@@ -40,7 +40,7 @@
 <link rel="dns-prefetch" href="//js.stripe.com">
 <link rel="dns-prefetch" href="//api.stripe.com">
 {% endunless %}
-<div hidden data-store-cart-root="true"></div>
+<div id="store-first-party-cart-root" hidden data-store-cart-root="true"></div>
 <script
   data-cfasync="false"
   src="{{ site.baseurl }}/assets/js/cart-runtime-loader.js?v={{ asset_version }}"

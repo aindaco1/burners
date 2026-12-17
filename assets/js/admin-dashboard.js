@@ -389,12 +389,12 @@
       'expired-callback': function() {
         if (adminLoginAttemptStarted) return;
         adminTurnstileToken = '';
-        setStatus($('#admin-auth-status'), 'Security check expired. Please try again.', true);
+        setStatus($('#admin-auth-status'), localizedAdminText('challengeExpired'), true);
       },
       'error-callback': function() {
         if (adminLoginAttemptStarted) return;
         adminTurnstileToken = '';
-        setStatus($('#admin-auth-status'), 'Security check failed. Please try again.', true);
+        setStatus($('#admin-auth-status'), localizedAdminText('challengeFailed'), true);
       }
     });
   }
@@ -428,7 +428,7 @@
     if (!hasAdminTurnstile()) return;
     ensureAdminTurnstile().catch(function(error) {
       logger.warn('Admin challenge failed to load', error);
-      setStatus($('#admin-auth-status'), 'Security check failed. Please try again.', true);
+      setStatus($('#admin-auth-status'), localizedAdminText('challengeFailed'), true);
     });
   }
 
@@ -1290,7 +1290,7 @@
       setStatus($('#admin-auth-status'), localizedAdminText('adminLoginSending'));
       adminTurnstileTokenForSubmit().then(function(challengeToken) {
         if (hasAdminTurnstile() && !challengeToken) {
-          setStatus($('#admin-auth-status'), 'Complete the security check before requesting a sign-in link.', true);
+          setStatus($('#admin-auth-status'), localizedAdminText('challengeRequired'), true);
           return null;
         }
         adminLoginAttemptStarted = true;
@@ -1303,9 +1303,9 @@
       }).catch(function(error) {
         var code = error && error.data ? String(error.data.code || '') : '';
         if (code === 'admin_challenge_required') {
-          setStatus($('#admin-auth-status'), 'Complete the security check before requesting a sign-in link.', true);
+          setStatus($('#admin-auth-status'), localizedAdminText('challengeRequired'), true);
         } else if (code.indexOf('admin_challenge') === 0) {
-          setStatus($('#admin-auth-status'), 'Security check failed. Please try again.', true);
+          setStatus($('#admin-auth-status'), localizedAdminText('challengeFailed'), true);
         } else {
           setStatus($('#admin-auth-status'), formatError(error), true);
         }
@@ -6149,13 +6149,16 @@
     var selectAll = document.createElement('input');
     selectAll.type = 'checkbox';
     selectAll.dataset.storeProductsSelectAll = 'true';
-    selectAll.setAttribute('aria-label', 'Select all products');
+    var selectLabel = createElement('label');
+    selectAll.setAttribute('aria-label', localizedAdminText('selectAllProducts'));
     selectAll.checked = currentStoreProducts.length > 0 && selectedStoreProductIds.size === currentStoreProducts.length;
     selectAll.indeterminate = selectedStoreProductIds.size > 0 && selectedStoreProductIds.size < currentStoreProducts.length;
-    selectHeader.appendChild(selectAll);
+    selectLabel.appendChild(selectAll);
+    selectLabel.appendChild(createElement('span', '', localizedAdminText('selectAllProducts')));
+    selectHeader.appendChild(selectLabel);
     header.appendChild(selectHeader);
-    ['Product', 'Fulfillment', 'Price', 'Inventory', 'Status', 'Actions'].forEach(function(text) {
-      header.appendChild(createElement('th', '', text));
+    ['filterProduct', 'storeOrderFulfillment', 'price', 'inventory', 'storeOrderStatus', 'actions'].forEach(function(key) {
+      header.appendChild(createElement('th', '', localizedAdminText(key)));
     });
     thead.appendChild(header);
     table.appendChild(thead);
@@ -6178,15 +6181,16 @@
       tr.dataset.storeProductOrderRow = row.productId || '';
       tr.draggable = true;
       tr.tabIndex = 0;
-      tr.setAttribute('aria-label', 'Product row for ' + (row.productName || row.label || row.productId || 'product') + '. Drag to reorder. Use Arrow Up or Arrow Down to move while focused.');
-      tr.setAttribute('title', 'Drag row to reorder. On touch, hold briefly before dragging.');
+      var productLabel = { name: row.productName || row.label || row.productId || localizedAdminText('filterProduct') };
+      tr.setAttribute('aria-label', localizedAdminText('productRow', productLabel));
+      tr.setAttribute('title', localizedAdminText('reorderProduct'));
       if (row.productId === editingProductId) tr.classList.add('is-editing');
       var selectCell = document.createElement('td');
       var select = document.createElement('input');
       select.type = 'checkbox';
       select.dataset.storeProductSelect = row.productId || '';
       select.checked = selectedStoreProductIds.has(row.productId);
-      select.setAttribute('aria-label', 'Select ' + (row.productName || row.label || row.productId || 'product'));
+      select.setAttribute('aria-label', localizedAdminText('selectProduct', productLabel));
       selectCell.appendChild(select);
       tr.appendChild(selectCell);
       tr.appendChild(renderStoreProductIdentityCell(row));
@@ -6200,6 +6204,7 @@
       edit.dataset.storeProductEdit = row.productId || '';
       actions.appendChild(edit);
       tr.appendChild(actions);
+      Array.from(tr.cells).forEach(function(cell, i) { cell.dataset.label = header.cells[i].textContent; });
       tbody.appendChild(tr);
       if (row.productId === editingProductId) {
         var editing = currentStoreProducts.find(function(product) { return product.productId === editingProductId; });
@@ -8145,7 +8150,7 @@
     form.dataset.storeProductInitialStatus = String(product.status || (isNewProduct ? 'draft' : 'active'));
     form.dataset.storeProductActionLabel = isNewProduct ? 'Create product' : 'Publish changes';
     var header = createElement('div', 'admin-store-products__editor-header');
-    header.appendChild(createElement('h3', 'admin-store-products__editor-title', isNewProduct ? 'Create product' : product.name || product.productId || 'Product'));
+    header.appendChild(createElement('h2', 'admin-store-products__editor-title', isNewProduct ? 'Create product' : product.name || product.productId || 'Product'));
     var actions = createElement('div', 'admin-store-products__editor-actions');
     var saveHint = createElement('small', 'admin-store-products__editor-save-hint', '');
     saveHint.dataset.storeProductSaveHint = 'true';

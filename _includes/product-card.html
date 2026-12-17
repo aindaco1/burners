@@ -210,14 +210,16 @@
   data-store-category="{{ product_category | escape }}"
   data-store-category-label="{{ product_category_label | escape }}"
   data-store-tags="{{ product.tags | join: ',' | escape }}">
-  <a class="store-product-card__media" href="{{ product_path | relative_url }}">
+  {%- if page.layout == 'product-preview' -%}
+    {%- assign product_image_sizes = '(min-width: 761px) 420px, calc(100vw - 32px)' -%}
+    <div class="store-product-card__media">
+  {%- else -%}
     {%- capture product_image_sizes -%}{% include product-card-image-sizes.html src=product.image %}{%- endcapture -%}
-    {%- if page.layout == 'product-preview' -%}
-      {%- assign product_image_sizes = '(min-width: 761px) 420px, calc(100vw - 32px)' -%}
-    {%- endif -%}
+    <a class="store-product-card__media" href="{{ product_path | relative_url }}">
+  {%- endif -%}
     {% assign card_alt = translated_product.image_alt | default: product.image_alt | default: product_display_name %}
     {% include responsive-image.html src=product.image alt=card_alt class="store-product-card__image" loading=product_image_loading decoding=include.image_decoding fetchpriority=product_image_fetchpriority sizes=product_image_sizes %}
-  </a>
+  {% if page.layout == 'product-preview' %}</div>{% else %}</a>{% endif %}
   <div class="store-product-card__body">
     {%- if show_product_eyebrow or show_product_title -%}
     <div class="store-product-card__header">
