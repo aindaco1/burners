@@ -68,60 +68,28 @@ test.describe('Public Page Accessibility', () => {
     ]);
   });
 
-  test('policy links stay in the footer on larger screens and move below Terms in the mobile menu', async ({ page }) => {
-    await gotoDomReady(page, '/');
-
-    for (const viewport of [
-      { name: 'desktop', width: 1280, height: 900 },
-      { name: 'tablet', width: 820, height: 1180 }
-    ]) {
-      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+  for (const [home, shipping, returns] of [
+    ['/', 'Shipping', 'Return Policy'],
+    ['/es/', 'Envío', 'Política de devoluciones']
+  ]) {
+    test('policy links stay in the card shop footer at every size on ' + home, async ({ page }) => {
+      await gotoDomReady(page, home);
       const footer = page.locator('.site-footer');
-      const copyright = footer.locator('.site-footer__copyright');
-      const shipping = footer.getByRole('link', { name: 'Shipping', exact: true });
-      const returns = footer.getByRole('link', { name: 'Return Policy', exact: true });
-      await expect(shipping, viewport.name).toBeVisible();
-      await expect(returns, viewport.name).toBeVisible();
-      await expect(shipping).toHaveAttribute('href', '/terms/#shipping-policy');
-      await expect(returns).toHaveAttribute('href', '/terms/#returns-refunds');
-      await expect(page.locator('#mobile-nav .site-header__mobile-policy-link').first()).toBeHidden();
-      await expectNoHorizontalOverflow(page);
-
-      expect(await copyright.evaluate((element) => {
-        const copyrightBox = element.getBoundingClientRect();
-        const policiesBox = element.parentElement?.querySelector('.site-footer__policies')?.getBoundingClientRect();
-        return Boolean(policiesBox && policiesBox.left >= copyrightBox.right);
-      }), viewport.name).toBe(true);
-    }
-
-    await page.setViewportSize({ width: 390, height: 844 });
-    const footer = page.locator('.site-footer');
-    await expect(footer.locator('.site-footer__policies')).toBeHidden();
-    const menu = page.locator('#mobile-nav');
-    const terms = menu.getByRole('link', { name: 'Terms', exact: true });
-    const shipping = menu.getByRole('link', { name: 'Shipping', exact: true });
-    const returns = menu.getByRole('link', { name: 'Return Policy', exact: true });
-    await expect(shipping).toBeHidden();
-    await page.getByRole('button', { name: 'Open menu' }).click();
-    await expect(shipping).toBeVisible();
-    await expect(returns).toBeVisible();
-    await expect(shipping).toHaveAttribute('href', '/terms/#shipping-policy');
-    await expect(returns).toHaveAttribute('href', '/terms/#returns-refunds');
-    expect(await terms.evaluate((element) => {
-      const shippingLink = element.parentElement?.querySelector('.site-header__mobile-policy-link');
-      return Boolean(shippingLink && (element.compareDocumentPosition(shippingLink) & Node.DOCUMENT_POSITION_FOLLOWING));
-    })).toBe(true);
-    expect((await shipping.boundingBox())?.y || 0).toBeGreaterThan((await terms.boundingBox())?.y || 0);
-    await expectNoHorizontalOverflow(page);
-
-    await gotoDomReady(page, '/es/');
-    await expect(page.locator('.site-footer__policies')).toBeHidden();
-    await page.getByRole('button', { name: 'Abrir menú' }).click();
-    const spanishMenu = page.locator('#mobile-nav');
-    await expect(spanishMenu.getByRole('link', { name: 'Envío', exact: true })).toBeVisible();
-    await expect(spanishMenu.getByRole('link', { name: 'Política de devoluciones', exact: true })).toBeVisible();
-    await expectNoHorizontalOverflow(page);
-  });
+      for (const width of [1280, 820, 390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        for (const [name, id] of [[shipping, 'shipping-policy'], [returns, 'returns-refunds']]) {
+          const link = footer.getByRole('link', { name, exact: true });
+          await expect(link).toBeVisible();
+          await expect(link).toHaveAttribute('href', home + 'terms/#' + id);
+        }
+        await expectNoHorizontalOverflow(page);
+      }
+      await footer.getByRole('link', { name: shipping, exact: true }).click();
+      await expect(page.locator('#shipping-policy')).toBeInViewport();
+      await footer.getByRole('link', { name: returns, exact: true }).click();
+      await expect(page.locator('#returns-refunds')).toBeInViewport();
+    });
+  }
 
   test('product detail page has no obvious axe violations', async ({ page }) => {
     await gotoDomReady(page, '/products/fronteras-poster-big/');

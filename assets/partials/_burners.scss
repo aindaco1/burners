@@ -68,7 +68,6 @@
 .studio-login { margin-bottom:15px; font-size:14px; }
 .album-page .page-content { width:100%; padding:0; max-width:none; margin:0; }
 .album-page .site-footer__logo { max-width:48px; }
-.album-page .site-footer__policies { flex-wrap:wrap; }
 .album-page .site-footer__logo img { width:40px; height:40px; }
 .album-page .store-product-card { background:transparent; border:0; border-radius:0; }
 .album-page .store-product-card__field--quantity { display:none; }
@@ -199,6 +198,9 @@
   .binder .storefront__grid { grid-template-columns:repeat(2,minmax(0,1fr)); background:linear-gradient(to right, transparent calc(50% - .5px),#cbc8be 50%,transparent calc(50% + .5px)); }
 }
 @media(max-width:760px) {
+  // The card shop keeps policies in the footer at every size.
+  .album-page .site-footer__brand-details { flex-direction:column; align-items:flex-start; gap:8px; }
+  .album-page .site-footer__policies { display:flex; row-gap:8px; font-size:14px; overflow-wrap:anywhere; }
   .album-width, .album-page #main-content { width:calc(100% - 32px); }
   .album-head:not(.album-head--admin) {
     padding:18px 0 12px; display:grid; grid-template-columns:1fr auto; gap:13px;
@@ -239,6 +241,9 @@
 }
 @media(max-width:510px) {
   .album-tools > div:first-child { width:100%; justify-content:space-between; }
+  .album-page .site-footer__content { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start; }
+  .album-page .site-footer__brand { display:contents; }
+  .album-page .site-footer__meta { grid-column:2; margin:0; }
 }
 @media(prefers-reduced-motion:reduce) {
   .binder .store-product-card__media, .binder .store-product-card__media img { transition:none; }
