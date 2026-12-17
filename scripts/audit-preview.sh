@@ -7,6 +7,7 @@ npm run test:content-security
 npm run test:i18n
 npm run test:preview
 npm run build:preview
+npm run assets:minify:check -- --site-dir=dist
 npm run test:performance:budgets -- --site-dir=dist
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT

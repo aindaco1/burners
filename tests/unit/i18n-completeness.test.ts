@@ -2,18 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
+import { readYaml } from './helpers/config';
+
 function loadLocale(lang: string) {
-  const output = execFileSync('ruby', [
-    '-ryaml',
-    '-rjson',
-    '-e',
-    'puts JSON.generate(YAML.load_file(ARGV.fetch(0)))',
-    `_data/i18n/${lang}.yml`
-  ], {
-    cwd: process.cwd(),
-    encoding: 'utf8'
-  });
-  return JSON.parse(output);
+  return readYaml('_data/i18n/' + lang + '.yml');
 }
 
 function valueAt(catalog: Record<string, any>, keyPath: string) {

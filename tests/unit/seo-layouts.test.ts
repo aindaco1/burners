@@ -15,7 +15,7 @@ function readOptionalRepoFile(...segments: string[]) {
   return fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : '';
 }
 
-describe('Store SEO templates', () => {
+describe('Whole Card Burners SEO templates', () => {
   it('reports missing HTML language links and an inactive canonical sitemap directive', () => {
     const site = fs.mkdtempSync(path.join(os.tmpdir(), 'seo-alternates-'));
     try {
@@ -37,7 +37,7 @@ describe('Store SEO templates', () => {
     }
   });
 
-  it('routes Store public pages through shared SEO, cart, and prefetch includes', () => {
+  it('routes card pages through shared SEO, cart, and prefetch includes', () => {
     const defaultLayout = readRepoFile('_layouts', 'default.html');
     const productLayout = readRepoFile('_layouts', 'product-preview.html');
     const header = readRepoFile('_includes', 'header.html');
@@ -84,11 +84,12 @@ describe('Store SEO templates', () => {
     expect(productCard).toContain('loading=product_image_loading');
     expect(productCard).toContain('{{ desc_text | truncate: 170 | escape }}');
     expect(productCard).toContain('data-item-description="{{ desc_text | escape }}"');
-    expect(header).toContain("translation_key='orders'");
-    expect(header).toContain("translation_key='terms'");
+    expect(header).toContain('include burners-mark.html');
+    expect(header).toContain('include cart-icon.html');
+    expect(header).toContain('site.seo.same_as.first | escape');
+    expect(header).toContain('home_url | strip | relative_url');
     expect(header).not.toContain("translation_key='about'");
     expect(header).not.toContain("translation_key='campaigns_index'");
-    expect(header).toContain('/shared/dust-wave-platform/packages/site-shell/src/header-nav-browser.js?v={{ asset_version }}');
     expect(header).toContain('/shared/dust-wave-platform/packages/site-shell/src/a11y-live-browser.js?v={{ asset_version }}');
     expect(footer).toContain('responsive-image.html src=footer_logo_path');
     expect(responsiveImage).toContain('local_image_dimensions');
@@ -98,9 +99,8 @@ describe('Store SEO templates', () => {
     expect(storefrontLcpPreload).toContain('local_responsive_image_srcset');
     expect(storefrontLcpPreload).toContain('imagesrcset="{{ lcp_srcset | escape }}"');
     expect(imageFilters).toContain('def local_responsive_image_srcset');
-    expect(cartRuntimeHead).toContain('<link rel="preconnect" href="https://use.typekit.net" crossorigin>');
-    expect(cartRuntimeHead).toContain('data-deferred-stylesheet="true"');
-    expect(cartRuntimeHead).toContain('/shared/dust-wave-platform/packages/site-shell/src/deferred-stylesheets-browser.js');
+    expect(cartRuntimeHead).toContain('{{ site.baseurl }}/assets/main.css?v={{ asset_version }}');
+    expect(cartRuntimeHead).not.toContain('use.typekit.net');
     expect(cartRuntimeHead).not.toContain('fonts.googleapis.com');
     expect(cartRuntimeFoot).toContain('/assets/js/store-config.js?v={{ asset_version }}');
     expect(cartRuntimeFoot).toContain('{% include form-control-identity-script.html asset_version=asset_version %}');
@@ -126,7 +126,7 @@ describe('Store SEO templates', () => {
     expect(seoMeta).toContain('page.content | default: site.description');
     expect(seoMeta).toContain('page.image | default: site.platform.default_social_image_path');
     expect(seoMeta).toContain('is_store_product and product_display_name');
-    expect(seoMeta).toContain('assign image_alt_source = product_display_name');
+    expect(seoMeta).toContain('assign image_alt_source = page.image_alt | default: product_display_name');
     expect(seoMeta).toContain('og:image:alt');
     expect(seoMeta).toContain('twitter:image:alt');
     expect(seoMeta).toContain('assign og_type = "product"');
@@ -224,7 +224,6 @@ describe('Store SEO templates', () => {
 
   it('keeps first-party admin scripts free of dynamic string evaluation', () => {
     const adminRuntime = [
-      ['shared', 'dust-wave-platform', 'packages', 'site-shell', 'src', 'header-nav-browser.js'],
       ['shared', 'dust-wave-platform', 'packages', 'site-shell', 'src', 'a11y-live-browser.js'],
       ['assets', 'js', 'store-config.js'],
       ['assets', 'js', 'logger.js'],
@@ -265,7 +264,7 @@ describe('Store SEO templates', () => {
     expect(adminRuntime).not.toMatch(/\bset(?:Timeout|Interval)\s*\(\s*['"`]/);
   });
 
-  it('keeps locale and navigation plumbing on canonical Store pages', () => {
+  it('links localized studio policies from the card shop footer', () => {
     const header = readRepoFile('_includes', 'header.html');
     const footer = readRepoFile('_includes', 'site-footer.html');
     const policyLinks = readRepoFile('_includes', 'policy-links.html');
@@ -281,26 +280,27 @@ describe('Store SEO templates', () => {
     expect(footer.indexOf('site-footer__policies')).toBeGreaterThan(footer.indexOf('site-footer__copyright'));
     expect(footer.indexOf('site-footer__policies')).toBeLessThan(footer.indexOf('site-footer__meta'));
     expect(footer).toContain('{% include policy-links.html lang=current_lang %}');
-    expect(header).toContain('{% include policy-links.html lang=current_lang link_class="site-header__mobile-policy-link" %}');
-    expect(header.indexOf('policy-links.html')).toBeGreaterThan(header.indexOf('key="nav.terms"'));
+    expect(header).toContain('site.staging_admin_origin');
+    expect(header).toContain("localized-url.html lang=current_lang translation_key='admin'");
+    expect(footer).toContain('language-switcher.html position="footer"');
     expect(policyLinks).toContain('#shipping-policy');
     expect(policyLinks).toContain('#returns-refunds');
     expect(policyLinks).toContain('key="nav.shipping_policy"');
     expect(policyLinks).toContain('key="nav.return_policy"');
     expect(readRepoFile('_data', 'i18n', 'en.yml')).toContain('shipping_policy: Shipping');
     expect(readRepoFile('_data', 'i18n', 'es.yml')).toContain('return_policy: Política de devoluciones');
-    expect(englishTerms).toContain('# Terms & Store Policies');
-    expect(englishTerms).toContain('{: #shipping-policy}');
-    expect(englishTerms).toContain('{: #returns-refunds}');
-    expect(englishTerms).toContain('https://schema.org/MerchantReturnNotPermitted');
-    expect(englishTerms).toContain('https://schema.org/MerchantReturnFiniteReturnWindow');
-    expect(englishTerms).toContain('https://schema.org/MerchantReturnUnlimitedWindow');
-    expect(englishTerms).toContain('ask whether you agree to the delay or cancel the unshipped merchandise');
-    expect(englishTerms).toContain('We do not sell customer personal information.');
-    expect(spanishTerms).toContain('# Términos y políticas de la tienda');
-    expect(spanishTerms).toContain('{: #shipping-policy}');
-    expect(spanishTerms).toContain('{: #returns-refunds}');
-    expect(spanishTerms).toContain('te pediremos que aceptes el retraso o cancelaremos la mercancía no enviada');
+    const policies = readRepoFile('_includes', 'studio-policies.html');
+    for (const [page, permalink] of [[englishTerms, '/terms/'], [spanishTerms, '/es/terms/']]) {
+      expect(page).toContain('permalink: ' + permalink);
+      expect(page).toContain('indexable: false');
+      expect(page).toContain('sitemap: false');
+      expect(page).toContain('{% include studio-policies.html %}');
+    }
+    for (const anchor of ['shipping-policy', 'returns-refunds']) {
+      expect(policies).toContain('id="' + anchor + '"');
+    }
+    expect(policies).toContain('key="burners.terms" lang=page.lang');
+    expect(policies).toContain('key="burners.noreturns" lang=page.lang');
     expect(switcher).toContain('switcher_target_count');
     expect(switcher).toContain('include.lang | default: page.lang');
     expect(switcher).toContain('include.localized_paths | default: page.localized_paths');

@@ -27,7 +27,8 @@
     "localization:review": "node ./scripts/localization-review.mjs",
     "production:posture": "node ./scripts/audit-production-posture.mjs",
     "launch:readiness": "ruby ./scripts/check-launch-readiness.rb",
-    "test:premerge": "./scripts/pre-merge-regression.sh",
+    "test:premerge": "npm run test:secrets && npm run check:preview",
+    "test:premerge:store": "./scripts/pre-merge-regression.sh",
     "release:smoke": "./scripts/release-smoke.sh",
     "release:a11y-evidence": "./scripts/release-a11y-evidence.sh",
     "release:i18n-seo-evidence": "node ./scripts/release-i18n-seo-evidence.mjs",
@@ -88,7 +89,7 @@
     "preview": "bash scripts/preview.sh",
     "build:preview": "bash scripts/build-preview.sh",
     "preview:stock": "node scripts/preview-stock.mjs",
-    "test:preview": "bash scripts/test-preview.sh",
+    "test:preview": "npm run jekyll-template:check && npm run test:unit",
     "check:preview": "bash scripts/audit-preview.sh"
   },
   "keywords": [],

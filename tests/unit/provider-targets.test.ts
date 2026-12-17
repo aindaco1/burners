@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { findRequiredStripeWebhook, resolveProviderTargets } from '../../scripts/lib/provider-targets.mjs';
+import { readWorkerConfig, readYaml } from './helpers/config';
 
 describe('release provider targets', () => {
   it('lets explicit release targets override checked-in local Wrangler values', () => {
@@ -49,10 +49,19 @@ describe('release provider targets', () => {
     });
   });
 
-  it('pins both production origins in the provider-evidence workflow', () => {
-    const workflow = readFileSync('.github/workflows/release-provider-evidence.yml', 'utf8');
-    expect(workflow).toContain('SITE_BASE: https://shop.dustwave.xyz');
-    expect(workflow).toContain('WORKER_BASE: https://checkout.dustwave.xyz');
+  it('keeps the Pages storefront static and the staging dashboard on its own Worker origin', () => {
+    const pages = readYaml('scripts/pages.yml');
+    const admin = readYaml('scripts/staging.yml');
+    const { vars } = readWorkerConfig('wrangler.staging.toml');
+    expect(pages.preview_only).toBe(true);
+    expect(pages.pages_preview).toBe(true);
+    expect(pages.platform.site_url).toBe(pages.url + pages.baseurl);
+    expect(pages.platform.worker_url).toBe('');
+    expect(pages.staging_admin_origin).toBe(vars.WORKER_BASE);
+    expect(vars.STOREFRONT).toBe(pages.platform.site_url);
+    expect(admin.preview_only).toBe(true);
+    expect(admin.url).toBe(vars.WORKER_BASE);
+    expect(admin.platform).toMatchObject({ site_url: admin.url, worker_url: admin.url });
   });
 });
 
