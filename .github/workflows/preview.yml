@@ -142,4 +142,4 @@ jobs:
           curl --fail --silent --show-error --max-time 30 --retry 2 \
             -X PUT -H "Authorization: Bearer $CATALOG_SECRET" \
             -H 'Content-Type: application/json' --data-binary @catalog.json \
-            https://whole-card-burners-staging.jogo.workers.dev/staging/catalog
+            https://burners-api.dustwave.xyz/staging/catalog

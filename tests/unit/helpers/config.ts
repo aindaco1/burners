@@ -6,7 +6,7 @@ export function readWorkerConfig(name = 'wrangler.toml') {
   return parseWranglerConfig(readFileSync('worker/' + name, 'utf8'));
 }
 
-// Use the same Ruby YAML parser as the site, including anchors in staging.yml.
+// Use the same Ruby YAML parser as the site, including anchors in pages.yml.
 export function readYaml(file: string) {
   return JSON.parse(execFileSync('ruby', [
     '-ryaml', '-rjson', '-e',

@@ -1,4 +1,4 @@
-// Only the admin shares the Worker's origin. The public site stays on Pages.
+// GitHub Pages serves the UI. Expose only the staging admin API and catalog sync.
 import { timingSafeEqual } from '../../shared/dust-wave-platform/packages/worker-core/src/crypto.js';
 import { readBoundedText } from '../../shared/dust-wave-platform/packages/worker-core/src/request-validation.js';
 import { storeWorker } from './index.js';
@@ -38,32 +38,20 @@ async function syncCatalog(request, env) {
 }
 
 async function route(request, env, ctx) {
-  const url = new URL(request.url);
-  const path = url.pathname;
-  const read = request.method === 'GET' || request.method === 'HEAD';
+  const { pathname: path } = new URL(request.url);
   if (path === '/staging/catalog' && request.method === 'PUT') return syncCatalog(request, env);
-  if (read && /^\/(es\/)?admin$/.test(path)) return Response.redirect(url.origin + path + '/', 302);
-  if (read && /^\/(es\/)?(products\/[\w-]+\/|terms\/)?$/.test(path)) {
-    return Response.redirect(env.STOREFRONT + path, 302);
-  }
-  if (read && /^\/assets\/images\/[\w/-]+\.(jpg|jpeg|webp|png|gif|avif)$/i.test(path)) {
-    // Forward just the image path. Never send admin credentials to Pages.
-    const image = await fetch(env.STOREFRONT + path, { redirect: 'manual' });
-    return image.ok && image.headers.get('Content-Type')?.startsWith('image/')
-      ? image : new Response('Image not found', { status: 404 });
-  }
-  if (read && (/^\/(es\/)?admin\/(email-preview-frame\/)?$/.test(path) ||
-      path.startsWith('/assets/') || path.startsWith('/shared/'))) {
-    return env.ASSETS.fetch(new Request(url.origin + path, { method: request.method }));
-  }
   const routeName = path.slice('/admin/'.length);
-  if (!path.startsWith('/admin/') || !(request.method === 'GET' && reads.has(routeName) ||
-      request.method === 'POST' && writes.has(routeName))) {
+  const preflight = request.method === 'OPTIONS';
+  const method = preflight ? request.headers.get('Access-Control-Request-Method') : request.method;
+  if (!path.startsWith('/admin/') || !(method === 'GET' && reads.has(routeName) ||
+      method === 'POST' && writes.has(routeName))) {
     return new Response('Not found', { status: 404 });
   }
-  if (request.method === 'POST' && request.headers.get('Origin') !== env.SITE_BASE) {
+  const origin = request.headers.get('Origin');
+  if ((preflight || method === 'POST' || origin) && origin !== env.SITE_BASE) {
     return new Response('Forbidden', { status: 403 });
   }
+  // Store handles credentialed CORS, authentication and CSRF for these routes.
   const catalog = request.headers.has('Cookie') && (routeName.startsWith('store/') || routeName === 'dashboard/summary')
     ? await env.STORE_STATE.get(CATALOG) : null;
   return storeWorker.fetch(request, {
@@ -86,9 +74,7 @@ export default {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
     response.headers.set('X-Frame-Options', 'SAMEORIGIN');
     response.headers.set('X-Content-Type-Options', 'nosniff');
-    if (!/^\/(assets|shared)\//.test(new URL(request.url).pathname)) {
-      response.headers.set('Cache-Control', 'private, no-store');
-    }
+    response.headers.set('Cache-Control', 'private, no-store');
     return response;
   }
 };

@@ -2,15 +2,15 @@ name = "whole-card-burners-staging"
 main = "src/staging.js"
 compatibility_date = "2026-07-09"
 compatibility_flags = ["nodejs_compat"]
-workers_dev = true
+workers_dev = false
+routes = [{ pattern = "burners-api.dustwave.xyz/*", zone_name = "dustwave.xyz" }]
 preview_urls = false
 
 [vars]
 APP_MODE = "test"
-SITE_BASE = "https://whole-card-burners-staging.jogo.workers.dev"
-WORKER_BASE = "https://whole-card-burners-staging.jogo.workers.dev"
-CORS_ALLOWED_ORIGIN = "https://whole-card-burners-staging.jogo.workers.dev"
-STOREFRONT = "https://aindaco1.github.io/whole-card-burners"
+SITE_BASE = "https://burners.dustwave.xyz"
+WORKER_BASE = "https://burners-api.dustwave.xyz"
+CORS_ALLOWED_ORIGIN = "https://burners.dustwave.xyz"
 SITE_TITLE = "Whole Card Burners"
 PLATFORM_NAME = "Whole Card Burners"
 PLATFORM_COMPANY_NAME = "Whole Card Burners"
@@ -44,8 +44,3 @@ id = "2a1264c903994c66bd12c4c5dbdd9ef7"
 [[kv_namespaces]]
 binding = "RATELIMIT"
 id = "8b6c339e2801473d81b48e485075fcc6"
-
-[assets]
-directory = "../dist/studio"
-binding = "ASSETS"
-run_worker_first = true

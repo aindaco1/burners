@@ -2,6 +2,7 @@
 {%- capture runtime_messages_json -%}{% include runtime-messages-json.html lang=current_lang admin_analytics=true %}{%- endcapture -%}
 {%- assign asset_version = site.time | date: "%s" -%}
 {%- assign admin_config = site["admin"] | default: empty -%}
+{%- assign admin_worker_url = admin_config.worker_url | default: site.platform.worker_url -%}
 {%- assign admin_turnstile_site_key = admin_config.turnstile_site_key | default: "" | strip -%}
 {%- assign admin_platform_name = site.platform.name | default: site.title | default: "Store" | strip -%}
 <!doctype html>
@@ -310,7 +311,7 @@
     data-current-lang="{{ current_lang }}"
     data-runtime-messages="{{ runtime_messages_json | strip | escape }}"
     data-site-url="{{ site.platform.site_url | default: site.url }}"
-    data-worker-base="{{ site.platform.worker_url }}"
+    data-worker-base="{{ admin_worker_url | escape }}"
     data-platform-name="{{ site.platform.name | default: site.title | escape }}"
     data-platform-company-name="{{ site.platform.company_name | default: site.author | escape }}"
     data-platform-author="{{ site.author | default: site.platform.company_name | escape }}"

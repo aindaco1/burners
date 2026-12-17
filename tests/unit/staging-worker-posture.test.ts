@@ -8,22 +8,31 @@ const production = readWorkerConfig();
 const staging = readWorkerConfig('wrangler.staging.toml');
 
 describe('Whole Card Burners staging Worker', () => {
-  it('serves only the staging entry point and studio assets on workers.dev', () => {
+  it('serves only the API on a dedicated same-site hostname', () => {
     expect(staging).toMatchObject({
       name: 'whole-card-burners-staging',
       main: 'src/staging.js',
-      workers_dev: true,
-      preview_urls: false,
-      assets: { binding: 'ASSETS', directory: '../dist/studio', run_worker_first: true }
+      workers_dev: false,
+      preview_urls: false
     });
-    expect(staging.route).toBeUndefined();
-    expect(staging.routes ?? []).toEqual([]);
+    expect(staging.assets).toBeUndefined();
     expect(staging.triggers?.crons ?? []).toEqual([]);
-    const origin = 'https://whole-card-burners-staging.jogo.workers.dev';
-    expect(staging.vars).toMatchObject({
-      SITE_BASE: origin, WORKER_BASE: origin, CORS_ALLOWED_ORIGIN: origin
-    });
-    expect(origin).not.toBe(production.vars.WORKER_BASE);
+    const { SITE_BASE, WORKER_BASE, CORS_ALLOWED_ORIGIN } = staging.vars;
+    const api = new URL(WORKER_BASE);
+    const site = new URL(SITE_BASE);
+    expect(api.protocol).toBe('https:');
+    expect(site.protocol).toBe('https:');
+    expect(api.origin).not.toBe(site.origin);
+    expect(CORS_ALLOWED_ORIGIN).toBe(site.origin);
+    expect(staging.routes).toHaveLength(1);
+    const [{ pattern, zone_name }] = staging.routes;
+    expect(pattern).toBe(api.hostname + '/*');
+    for (const host of [site.hostname, api.hostname]) {
+      expect(host === zone_name || host.endsWith('.' + zone_name)).toBe(true);
+    }
+    expect(WORKER_BASE).not.toBe(production.vars.WORKER_BASE);
+    const workflow = fs.readFileSync(path.join(root, '.github/workflows/preview.yml'), 'utf8');
+    expect(workflow).toContain(WORKER_BASE + '/staging/catalog');
   });
 
   it('isolates mutable storage and has no downloads bucket', () => {

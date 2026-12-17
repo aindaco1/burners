@@ -4,7 +4,8 @@ import worker from '../../worker/src/staging.js';
 import catalog from '../../worker/src/generated/catalog-snapshot.js';
 import { createAdminLoginUrl } from '../../worker/src/admin-auth.js';
 
-const origin = 'https://admin.example.com';
+const origin = 'https://cards.example.com';
+const api = 'https://api.example.com';
 const email = 'owner@example.com';
 function fixture() {
   const values = new Map();
@@ -20,12 +21,12 @@ function fixture() {
   const env = {
     APP_MODE: 'test', ADMIN_SESSION_SECRET: 'session-test-only', ADMIN_BOOTSTRAP_EMAILS: email,
     ADMIN_EXPOSE_LOGIN_LINK: 'true', ADMIN_LOCAL_REPO_WRITES_ENABLED: 'true',
-    SITE_BASE: origin, WORKER_BASE: origin, CORS_ALLOWED_ORIGIN: origin,
+    SITE_BASE: origin, WORKER_BASE: api, CORS_ALLOWED_ORIGIN: origin,
     STAGING_CATALOG_SECRET: 'test-catalog', STORE_STATE: kv, RATELIMIT: kv,
     GITHUB_TOKEN: 'test-fixture', GITHUB_WORKFLOW: 'preview.yml'
   };
   function call(path, body?, headers = {}, method = body ? 'POST' : 'GET') {
-    return worker.fetch(new Request(origin + path, {
+    return worker.fetch(new Request(api + path, {
       method, headers: { Origin: origin, 'Content-Type': 'application/json', ...headers },
       body: body ? JSON.stringify(body) : undefined
     }), env, {waitUntil() {}});
@@ -43,6 +44,28 @@ describe('Staging admin', () => {
     }
     expect((await call('/admin/store/products')).status).toBe(401);
     expect((await call('/admin/auth/start', {email}, {Origin: 'https://other.example.com'})).status).toBe(403);
+  });
+
+  it('uses Store CORS only for supported admin actions from the dashboard', async () => {
+    const {call} = fixture();
+    const preflight = (path, method, from = origin) => call(path, undefined, {
+      Origin: from, 'Access-Control-Request-Method': method,
+      'Access-Control-Request-Headers': 'content-type,x-store-admin-csrf'
+    }, 'OPTIONS');
+    for (const [path, method] of [['/admin/session', 'GET'], ['/admin/auth/exchange', 'POST'],
+      ['/admin/store/products/publish', 'POST']]) {
+      const allowed = await preflight(path, method);
+      expect(allowed.ok).toBe(true);
+      expect(allowed.headers.get('access-control-allow-origin')).toBe(origin);
+      expect(allowed.headers.get('access-control-allow-credentials')).toBe('true');
+      expect(allowed.headers.get('access-control-allow-headers')).toMatch(/x-store-admin-csrf/i);
+      expect((await preflight(path, method, 'https://other.example.com')).status).toBe(403);
+    }
+    expect((await preflight('/admin/store/products/publish', 'GET')).status).toBe(404);
+    expect((await preflight('/checkout/intent', 'POST')).status).toBe(404);
+    for (const path of ['/admin/', '/es/admin/', '/assets/js/admin-dashboard.js']) {
+      expect((await call(path)).status).toBe(404);
+    }
   });
 
   it('requires Store Turnstile verification before requesting a sign-in link, even in test mode', async () => {
@@ -77,10 +100,16 @@ describe('Staging admin', () => {
   it('exchanges one Store link, enforces CSRF and dispatches the exact WCB revision', async () => {
     const {call, env} = fixture();
     const url = new URL(await createAdminLoginUrl(env, {email}));
+    expect(url.origin).toBe(origin);
+    expect(url.pathname).toBe('/admin/');
     const token = url.searchParams.get('admin_login');
     const session = await call('/admin/auth/exchange', {token});
     expect(session.status).toBe(200);
-    expect(session.headers.get('set-cookie')).toMatch(/HttpOnly/i);
+    expect(session.headers.get('access-control-allow-origin')).toBe(origin);
+    expect(session.headers.get('access-control-allow-credentials')).toBe('true');
+    const cookie = session.headers.get('set-cookie')!;
+    for (const flag of ['Secure', 'HttpOnly', 'SameSite=Lax', 'Path=/admin']) expect(cookie).toContain(flag);
+    expect(cookie).not.toMatch(/Domain=/i);
     const Cookie = session.headers.get('set-cookie')!.split(';')[0];
     const csrf = (await session.json()).csrfToken;
     expect((await call('/admin/auth/exchange', {token})).ok).toBe(false);
