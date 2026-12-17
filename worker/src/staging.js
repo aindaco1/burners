@@ -70,6 +70,8 @@ async function route(request, env, ctx) {
     ...env,
     STORE_CATALOG_JSON: catalog || undefined,
     RESEND_API_KEY: routeName === 'auth/start' ? env.RESEND_API_KEY : undefined,
+    ADMIN_TURNSTILE_REQUIRED: 'true',
+    ADMIN_TURNSTILE_BYPASS: 'false',
     ADMIN_EXPOSE_LOGIN_LINK: 'false',
     ADMIN_DEV_LOGIN_LINKS: 'false',
     ADMIN_LOCAL_REPO_WRITES_ENABLED: 'false'

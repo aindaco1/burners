@@ -7,6 +7,7 @@ platform:
   worker_url: *origin
   support_email: orders@shop.dustwave.xyz
 admin:
+  turnstile_site_key: "0x4AAAAAAGzfIzZs6U354vNW"
   production_site_url: *origin
   production_worker_url: *origin
 admin_production_site_url: *origin

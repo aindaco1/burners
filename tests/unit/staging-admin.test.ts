@@ -43,7 +43,23 @@ describe('Staging admin', () => {
     }
     expect((await call('/admin/store/products')).status).toBe(401);
     expect((await call('/admin/auth/start', {email}, {Origin: 'https://other.example.com'})).status).toBe(403);
-    const response = await call('/admin/auth/start', {email});
+  });
+
+  it('requires Store Turnstile verification before requesting a sign-in link, even in test mode', async () => {
+    const {call, env} = fixture();
+    const start = (turnstileToken = '') => call('/admin/auth/start', {email, turnstileToken});
+    expect((await start()).status).toBe(503);
+    Object.assign(env, {ADMIN_TURNSTILE_SECRET_KEY:'fixture-only', ADMIN_TURNSTILE_BYPASS:'true'});
+    const verify = vi.fn()
+      .mockResolvedValueOnce(Response.json({success:true, action:'other'}))
+      .mockResolvedValueOnce(Response.json({success:true, action:'admin_login'}));
+    vi.stubGlobal('fetch', verify);
+    expect((await start()).status).toBe(400);
+    expect(verify).not.toHaveBeenCalled();
+    expect((await start('wrong-action')).status).toBe(400);
+    const response = await start('valid');
+    expect(verify).toHaveBeenCalledTimes(2);
+    expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toContain('no-store');
     expect(await response.json()).toEqual({success: true, sent: false});
   });

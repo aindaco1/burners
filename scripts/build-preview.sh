@@ -31,6 +31,7 @@ cp -R dist/assets/{*.css,fonts,icons,i18n.json} "$studio/assets/"
 cp dist/assets/js/{admin-*,logger,store-config,store-product-options,software-management}.js "$studio/assets/js/"
 for file in "$studio"/{,es/}admin/index.html; do
   grep -q 'data-worker-base="https://whole-card-burners-staging.jogo.workers.dev"' "$file"
+  grep -Eq 'data-admin-turnstile-site-key="0x[A-Za-z0-9_-]+"' "$file"
   grep -q 'name="robots" content="noindex' "$file"
   if grep -Eq 'studio@example.com|127\.0\.0\.1|wholecardburners\.invalid|stripe\.com' "$file"; then
     echo 'Unexpected local or commerce settings in staging admin' >&2
