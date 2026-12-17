@@ -68,25 +68,41 @@ describe('Staging admin', () => {
     const Cookie = session.headers.get('set-cookie')!.split(';')[0];
     const csrf = (await session.json()).csrfToken;
     expect((await call('/admin/auth/exchange', {token})).ok).toBe(false);
+    const refreshed = structuredClone(catalog);
+    refreshed.products[0].name = 'Dashboard refresh check';
+    await env.STORE_STATE.put('staging:catalog', JSON.stringify(refreshed));
+    const library = await call('/admin/store/products', undefined, {Cookie});
+    expect(library.status).toBe(200);
+    const cards = (await library.json()).products;
+    expect(cards).toHaveLength(catalog.products.length);
+    expect(cards).toContainEqual(expect.objectContaining({name: refreshed.products[0].name}));
     const product = catalog.products[0];
     const source = readFileSync('_products/' + product.id + '.md', 'utf8');
     const sha = 'a'.repeat(40);
     const github = vi.fn(async (url, init) => {
       const path = String(url).split('/repos/aindaco1/whole-card-burners/')[1];
       if (path?.startsWith('contents/_products/')) {
-        return Response.json({type:'file', encoding:'base64', content:Buffer.from(source).toString('base64'), sha});
+        if (init.method === 'PUT') return Response.json({commit:{sha},content:{sha:'c'.repeat(40)}});
+        return Response.json({type:'file', encoding:'base64', content:Buffer.from(source).toString('base64'), sha:'b'.repeat(40)});
       }
-      if (path === 'git/ref/heads/main') return Response.json({object:{sha}});
       if (path === 'actions/workflows/preview.yml/dispatches') return new Response(null, {status:204});
       throw new Error('Unexpected outbound request');
     });
     vi.stubGlobal('fetch', github);
     const post = (headers) => call('/admin/store/products/publish',
-      {intent:'publish', productId:product.id, prepareMedia:true, fields:{}}, headers);
+      {intent:'publish', productId:product.id, fields:{name:'Test card edit'}}, headers);
     expect((await post({Cookie})).status).toBe(403);
     expect(github).not.toHaveBeenCalled();
     const result = await post({Cookie, 'x-store-admin-csrf': csrf});
     expect(await result.json()).toMatchObject({published:true, repositoryMode:'github', deployment:{commitSha:sha}});
+    expect(github.mock.calls.map(([, options]) => options.method)).toEqual(['GET', 'PUT', 'POST']);
+    const update = JSON.parse(github.mock.calls[1][1].body);
+    expect(update).toMatchObject({branch:'main',sha:'b'.repeat(40)});
+    const markdown = Buffer.from(update.content,'base64').toString('utf8');
+    expect(markdown).toContain('Test card edit');
+    for (const line of source.split('\n').filter(line => line.startsWith('instagram_post:'))) {
+      expect(markdown).toContain(line);
+    }
     expect(JSON.parse(github.mock.calls.at(-1)![1].body)).toMatchObject({ref:'main',inputs:{ref:sha}});
   });
 });
