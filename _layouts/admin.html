@@ -30,9 +30,9 @@
         <p class="studio-login">{% include t.html key='burners.login' lang=current_lang %} <strong>{{ admin_config.users.first.email | escape }}</strong></p>
         {% endif %}
         <form id="admin-login-form" class="admin-auth__form"{% if admin_turnstile_site_key != "" %} data-admin-turnstile-site-key="{{ admin_turnstile_site_key | escape }}"{% endif %}>
-          <label for="admin-email" class="sr-only">{% include t.html key="admin.email_label" lang=current_lang %}</label>
+          <label for="admin-email">{% include t.html key="admin.email_label" lang=current_lang %}</label>
           <div class="admin-auth__row">
-            <input id="admin-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+            <input id="admin-email" class="admin-settings__input" name="email" type="email" autocomplete="email" required>
             <button class="btn" type="submit">{% include t.html key="admin.send_link" lang=current_lang %}</button>
           </div>
           {% if admin_turnstile_site_key != "" %}

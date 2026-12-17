@@ -26,6 +26,9 @@ admin:
   login_title: Admin sign-in
   email_label: Admin email
   challenge_aria_label: Admin sign-in security check
+  challenge_failed: Security check failed. Please try again.
+  challenge_expired: Security check expired. Please try again.
+  challenge_required: Complete the security check before requesting a sign-in link.
   send_link: Send magic link
   login_email_sent: Check your email for a login link.
   login_local_ready: Local login link ready.
@@ -192,6 +195,13 @@ admin:
   store_order_status: Status
   store_order_fulfillment: Fulfillment
   filter_all: All
+  select_all_products: "Select all products"
+  select_product: "Select %{name}"
+  product_row: "Product row for %{name}. Drag to reorder or use Arrow Up or Arrow Down while focused."
+  reorder_product: "Drag row to reorder. On touch, hold briefly before dragging."
+  price: "Price"
+  inventory: "Inventory"
+  actions: "Actions"
   filter_product: Product
   filter_all_products: All products
   search_label: Search

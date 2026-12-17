@@ -94,6 +94,8 @@ The preview creates ignored files `_config.local.yml` and `worker/.dev.vars` on 
 
 Run `npx playwright install chromium --only-shell` once, then `npm run test:e2e`. Pull requests run this full browser suite. Playwright builds the card shop locally at port 4002 with checkout disabled. Inherited Store scenarios use temporary local fixtures and mock external services. Dashboard publications run the preview checks below without depending on specific sample cards.
 
+The browser suite uses Dust Wave Platform’s text scaling and layout checks alongside axe with contrast enabled. It covers keyboard navigation, the landscape share panel, the preview cart subtotal, sign-in and the narrow card editor. The mobile product list keeps bulk selection available and draws its row labels from the same translated headings as the desktop table.
+
 `npm run test:premerge` runs the secret audit and `npm run check:preview`. The preview checks cover the template pin, the full unit suite, product content and translation checks, media verification, static packaging, asset budgets, the Pages link and privacy checks and local dry runs of both Worker bundles. Store-specific products used in tests are fixtures and never enter the card catalog. It tests indexable metadata in an isolated temporary build that is never served. The Pages package in `dist/pages/` stays noindex. [The GitHub workflow](.github/workflows/preview.yml) runs the same checks. It requires read access to both submodules.
 
 The Worker still owns checkout validation, inventory holds, payment reconciliation and order emails. The storefront reuses Store’s cart and the dashboard uses Store’s existing role and session checks. The preview uses local storage and no external payment or mail keys.

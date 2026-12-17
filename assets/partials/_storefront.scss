@@ -27,6 +27,7 @@
 
 .storefront h1 {
   margin: 0;
+  overflow-wrap: anywhere;
   color: var(--color-text-strong);
   font-size: clamp(2rem, 5vw, 4.25rem);
   line-height: 0.95;

@@ -1,6 +1,6 @@
+import { expectNoAxeViolations } from './helpers/accessibility';
 import { storeTest as test } from './helpers/store';
 import { expect, type Page } from '@playwright/test';
-import path from 'node:path';
 import { expectNoHorizontalOverflow } from './helpers/mobile';
 
 const orderToken = `store-order-${'a'.repeat(64)}`;
@@ -69,12 +69,6 @@ async function fixture(page: Page, options: { paid?: boolean; enabled?: boolean;
   });
   return calls;
 }
-async function axe(page: Page, selector: string) {
-  await page.route('**/__management-axe.js', route => route.fulfill({path:path.resolve('node_modules/axe-core/axe.min.js'),contentType:'application/javascript'}));
-  await page.addScriptTag({url:'/__management-axe.js'});
-  const violations = await page.evaluate(async selector => (await (window as any).axe.run(document.querySelector(selector), {rules:{'color-contrast':{enabled:false}}})).violations,selector);
-  expect(violations).toEqual([]);
-}
 for (const lang of ['en','es']) test(`private order license controls, scoped download and explicit cancellation (${lang})`, async ({page}, testInfo) => {
   await page.setViewportSize({width:390,height:844});
   const calls = await fixture(page);
@@ -92,7 +86,7 @@ for (const lang of ['en','es']) test(`private order license controls, scoped dow
   await root.getByRole('button',{name:lang === 'en' ? 'Confirm' : 'Confirmar',exact:true}).click();
   await expect(root.locator('details')).toHaveCount(0);
   expect(calls.find(call => call.path.endsWith('/cancel'))?.body.token).toBe('private-management-token');
-  await axe(page,'.store-software'); await expectNoHorizontalOverflow(page);
+  await expectNoAxeViolations(page,'.store-software'); await expectNoHorizontalOverflow(page);
   await page.screenshot({path:testInfo.outputPath('customer.png'),fullPage:true});
 });
 test('hosted setup returns through verified completion and existing invoice recovery',async ({page}, testInfo) => {
@@ -163,7 +157,7 @@ test('operator refund retries preserve money request identity and complimentary 
   await root.getByRole('checkbox').last().check(); await root.getByRole('button',{name:'Issue license',exact:true}).click();
   await expect(root.getByRole('heading',{name:'recipient@example.test'})).toBeVisible();
   expect(calls.find(call=>call.path.endsWith('/complimentary'))?.body.policy).toEqual({kind:'lifetime'});
-  await axe(page,'#admin-software-management');await expectNoHorizontalOverflow(page);
+  await expectNoAxeViolations(page,'#admin-software-management');await expectNoHorizontalOverflow(page);
   await page.screenshot({path:testInfo.outputPath('admin.png'),fullPage:true});
 });
 test('operator withdrawal retries preserve identity and history pages append',async ({page})=>{
@@ -226,7 +220,7 @@ for(const lang of ['en','es'])test(`key replacement retry and device administrat
   await manage();await expect(root.getByText('test-mac',{exact:true})).toHaveCount(0);
   await root.getByRole('button',{name:lang==='en'?'Show license history':'Mostrar historial de licencia'}).click();
   await expect(root.getByText(lang==='en'?/Key replaced/:/Clave reemplazada/)).toBeVisible();
-  await expectNoHorizontalOverflow(page);await axe(page,'.store-software');
+  await expectNoHorizontalOverflow(page);await expectNoAxeViolations(page,'.store-software');
   await page.screenshot({path:testInfo.outputPath(`license-administration-${lang}.png`),fullPage:true});
 });
 
@@ -245,7 +239,7 @@ for(const lang of ['en','es'])test(`licenses have a dedicated tab and dashboard 
   await help.press('Escape');await expect(page.locator('#'+tooltipId)).toBeHidden();await expect(help).toBeFocused();
   await root.getByLabel(lang==='es'?'Token del pedido':'Order token',{exact:true}).fill(orderToken);
   await root.getByRole('button',{name:lang==='es'?'Cargar pedido':'Load order',exact:true}).click();
-  await axe(page,'#admin-panel-store-licenses');await expectNoHorizontalOverflow(page);
+  await expectNoAxeViolations(page,'#admin-panel-store-licenses');await expectNoHorizontalOverflow(page);
   await page.setViewportSize({width:390,height:844});
   await expect(root).toBeVisible();await expectNoHorizontalOverflow(page);
   const mobileTabs=page.locator('.admin-mobile-tab-select select').first();

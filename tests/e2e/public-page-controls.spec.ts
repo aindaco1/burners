@@ -269,7 +269,7 @@ test.describe('Store Public Page Controls', () => {
     });
   }
 
-  for (const width of [390, 1280]) {
+  for (const width of [390, 768, 1280]) {
     test('unique originals and sold artwork have correct preview controls at ' + width, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await gotoDomReady(page, '/');
@@ -279,6 +279,14 @@ test.describe('Store Public Page Controls', () => {
       await expect(page.locator('#love-lizard [data-store-availability]')).toBeVisible();
       await expect(page.locator('#love-lizard .store-add-item')).toBeDisabled();
       await expect(page.locator('#love-lizard .card-facts')).toBeVisible();
+      await waitForStableRendering(page);
+      for (const add of await page.locator('.binder .store-add-item:enabled').all()) {
+        await add.scrollIntoViewIfNeeded();
+        expect(await add.evaluate(button => {
+          const { x, y, width } = button.getBoundingClientRect();
+          return button.contains(document.elementFromPoint(x + width / 2, y + 5));
+        })).toBe(true);
+      }
       await expectNoHorizontalOverflow(page);
     });
   }
@@ -420,11 +428,13 @@ test.describe('Store Public Page Controls', () => {
     await expect(cart.locator('input[type="number"]').first()).toHaveValue('2');
     await expect(cart).toContainText('Subtotal $60.00');
 
-    await cart.locator('button', { hasText: '+' }).click();
+    const increase = cart.getByRole('button', { name: 'Increase quantity' });
+    await increase.press('Enter');
+    await expect(increase).toBeFocused();
     await expect(cart.locator('input[type="number"]').first()).toHaveValue('3');
     await expect(cart).toContainText('Subtotal $90.00');
 
-    await cart.locator('button', { hasText: '-' }).click();
+    await cart.getByRole('button', { name: 'Decrease quantity' }).click();
     await expect(cart.locator('input[type="number"]').first()).toHaveValue('2');
     await expect(cart).toContainText('Subtotal $60.00');
     await expectNoHorizontalOverflow(page);
@@ -602,7 +612,17 @@ test.describe('Store Public Page Controls', () => {
       await expect(cart).toContainText('Buggin Out');
       await expect(cart.locator('[data-cart-continue]')).toBeDisabled();
       await expect(cart.locator('input[type="email"]')).toHaveCount(0);
-      await expect(cart.locator('[data-remove-item]')).toHaveCount(1);
+      await expect(cart.getByRole('group', { name: /Buggin Out/ }).getByRole('spinbutton')).toHaveValue('1');
+      await expect(cart.locator('[data-remove-item]')).toHaveAccessibleName(/Buggin Out/);
+      await expect(page.locator('#header-cart-btn')).toHaveAttribute('aria-label', /\$50\.00/);
+      await page.keyboard.press('Escape');
+      await expect(add).toBeFocused();
+      await expect(page.locator('#header-cart-btn')).toHaveAccessibleName(/\$50\.00/);
+      await page.locator('#header-cart-btn').press('Enter');
+      await cart.locator('[data-remove-item]').press('Enter');
+      await expect(cart.locator('button.store-first-party-cart__close')).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#header-cart-btn')).toBeFocused();
       await expectNoHorizontalOverflow(page);
       expect(calls).toEqual([]);
     });

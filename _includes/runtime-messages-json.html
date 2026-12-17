@@ -160,6 +160,19 @@
   {%- endif -%}
 {%- else -%}
   "admin": {
+    "selectAllProducts": {{ site.data.i18n[lang].admin.select_all_products | jsonify }},
+    "selectProduct": {{ site.data.i18n[lang].admin.select_product | jsonify }},
+    "productRow": {{ site.data.i18n[lang].admin.product_row | jsonify }},
+    "reorderProduct": {{ site.data.i18n[lang].admin.reorder_product | jsonify }},
+    "price": {{ site.data.i18n[lang].admin.price | jsonify }},
+    "inventory": {{ site.data.i18n[lang].admin.inventory | jsonify }},
+    "actions": {{ site.data.i18n[lang].admin.actions | jsonify }},
+    "filterProduct": {{ site.data.i18n[lang].admin.filter_product | jsonify }},
+    "storeOrderFulfillment": {{ site.data.i18n[lang].admin.store_order_fulfillment | jsonify }},
+    "storeOrderStatus": {{ site.data.i18n[lang].admin.store_order_status | jsonify }},
+    "challengeFailed": {{ site.data.i18n[lang].admin.challenge_failed | jsonify }},
+    "challengeExpired": {{ site.data.i18n[lang].admin.challenge_expired | jsonify }},
+    "challengeRequired": {{ site.data.i18n[lang].admin.challenge_required | jsonify }},
     "tableRows": {{ site.data.i18n[lang].admin.tableRows | default: site.data.i18n.en.admin.tableRows | jsonify }},
     "tableRowsAll": {{ site.data.i18n[lang].admin.tableRowsAll | default: site.data.i18n.en.admin.tableRowsAll | jsonify }},
     "tableCounts": {{ site.data.i18n[lang].admin.tableCounts | default: site.data.i18n.en.admin.tableCounts | jsonify }},
