@@ -23,7 +23,7 @@ The [software licensing pilot](SOFTWARE_LICENSING.md) uses the Store checkout an
 ## Shared Foundations and Ownership
 
 Whole Card Burners pins Dust Wave Platform `0.69.0` (Admin Shell `0.22.0`, Site Shell `0.6.1`, Tax Core `0.4.1`, Design Core `0.3.1`) at exact commit
-`186fde3d04959e8b11298fb2660f6c778a695209` and Dust Wave Jekyll Template
+`622b5e5d49ee8d7913455e343983411d9b93e2db` and Dust Wave Jekyll Template
 `v0.1.0` at exact commit `351281a5aec60fa85653a3d23391e66fb860aae6`.
 Platform supplies characterized Worker, admin, browser, design, build, release,
 shipping, tax, inventory, media, and test primitives. The Jekyll Template owns
