@@ -11,7 +11,8 @@
     {%- endcase -%}
     {%- if values.size > 0 -%}
       {%- assign key = 'burners.' | append: group -%}
-      <div><span>{% include t.html key=key lang=page.lang %}</span>
+      {%- capture kind -%}{% include t.html key=key lang=page.lang %}{%- endcapture -%}
+      <div class="card-facts__{{ group }}">
         {%- for value in values -%}
           {%- assign label = value -%}
           {%- if group == 'collection' -%}
@@ -23,7 +24,10 @@
           {%- elsif group == 'sport' -%}
             {%- assign label = product_category_label -%}
           {%- endif -%}
-          <a data-card-filter="{{ group }}" href="{{ card_home | strip | relative_url }}?{{ group }}={{ value | downcase | url_encode }}{% if group == 'team' and product.storefront_category %}&amp;sport={{ product.storefront_category | url_encode }}{% endif %}">{{ label | strip | escape }}</a>
+          <a data-card-filter="{{ group }}" aria-label="{{ kind | strip | escape }} · {{ label | strip | escape }}" href="{{ card_home | strip | relative_url }}?{{ group }}={{ value | downcase | url_encode }}{% if group == 'team' and product.storefront_category %}&amp;sport={{ product.storefront_category | url_encode }}{% endif %}">
+            {% include card-symbol.html %}
+            <span>{{ label | strip | escape }}</span>
+          </a>
         {%- endfor -%}
       </div>
     {%- endif -%}

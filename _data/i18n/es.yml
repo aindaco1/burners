@@ -865,7 +865,7 @@ burners:
   shared_teams: "Varios deportes"
   season: "Temporada"
   tag: "Etiquetas"
-  match: "Elige una o más colecciones o equipos. Las tarjetas deben tener todas las etiquetas elegidas."
+  match: "Cualquier colección o equipo y todas las etiquetas elegidas."
   clear: "Borrar filtros"
   matching: "Tarjetas que coinciden"
   preview: "Vista previa · Precios y stock de prueba"

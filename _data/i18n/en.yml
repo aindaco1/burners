@@ -865,7 +865,7 @@ burners:
   shared_teams: "Multiple sports"
   season: "Season"
   tag: "Tags"
-  match: "Choose any collection or team. Cards must match every selected tag."
+  match: "Match any collection or team and all selected tags."
   clear: "Clear all"
   matching: "Matching cards"
   preview: "Studio preview · Sample prices & stock"

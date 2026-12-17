@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { expectNoHorizontalOverflow } from './helpers/mobile';
 import { gotoDomReady } from './helpers/navigation';
-import { applyTextScale, waitForStableRendering } from './helpers/rendering';
+import { applyTextScale, expectInsetCaret, waitForStableRendering } from './helpers/rendering';
 
 const WORKER_BASE = process.env.PLAYWRIGHT_WORKER_BASE_URL || 'http://127.0.0.1:8989';
 const SITE_BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:4002';
@@ -2399,6 +2399,8 @@ test.describe('Admin Dashboard', () => {
     const sport = editor.locator('select[data-store-product-field="storefrontCategory"]');
     const team = field('teams').locator('select');
     await expect(sport).toHaveValue('football');
+    await expectInsetCaret(sport);
+    await expectInsetCaret(team);
     await expect(team.locator('option')).toHaveCount(53);
     await expect(team.locator('option[value="Cleveland Browns"]')).toBeDisabled();
     await expect(team.locator('option[value="Chicago Bulls"]')).toHaveCount(0);
