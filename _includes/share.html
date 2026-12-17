@@ -15,7 +15,7 @@
   <div>
     <button type="button" data-copy>{{ labels.copy }}</button>
     <button type="button" data-native hidden>{{ labels.share }} ↗</button>
-    <a download="{{ filename }}.jpg">{{ labels.save }}</a>
+    <a href="{{ share_image | relative_url | escape }}" download="{{ filename }}.jpg">{{ labels.save }}</a>
     {% if share_dir %}<a href="{{ share_dir }}story.jpg" download="{{ filename }}-story.jpg">{{ labels.story }}</a>{% endif %}
   </div>
   <span role="status" data-copied="{{ labels.copied }}" data-manual="{{ labels.manual_copy }}"></span>

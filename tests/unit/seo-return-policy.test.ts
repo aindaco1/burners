@@ -61,7 +61,8 @@ describe('card previews and offers', () => {
       const { meta, graph, title } = rendered[i];
       const card = { ...page, ...fields };
       const sport = card.lang === 'es' ? 'Fútbol americano' : 'Football';
-      expect(title).toBe('Ink & Paint · Whole Card Burners');
+      const art = card.lang === 'es' ? 'Arte en tarjeta de fútbol americano' : 'Football card art';
+      expect(title).toBe(`Ink & Paint · ${art} | Whole Card Burners`);
       for (const prefix of ['og', 'twitter']) {
         expect(meta(prefix + ':title')).toBe('Ink & Paint · ' + label);
         expect(meta(prefix + ':description')).toBe(`Dusty Deen · Cleveland Browns · ${sport} · 2022`);
@@ -82,9 +83,9 @@ describe('card previews and offers', () => {
       { page: { ...page, pricing_mode: 'pay_what_you_want' } },
       { page: { ...page, variants: [{ price: 12 }, { price: 24 }] } }
     ]);
-    for (const { meta, title } of results) {
-      expect(meta('og:title')).toBe(title);
-      expect(meta('twitter:title')).toBe(title);
+    for (const { meta } of results) {
+      expect(meta('og:title')).toBe('Ink & Paint · Whole Card Burners');
+      expect(meta('twitter:title')).toBe('Ink & Paint · Whole Card Burners');
       expect(meta('product:price:amount')).toBeUndefined();
     }
   });

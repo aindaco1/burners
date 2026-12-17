@@ -4,8 +4,9 @@ import { hasCanonicalSitemap } from '../shared/dust-wave-platform/packages/test-
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assertAbsoluteSiteUrl, auditHreflang, sitemapAlternateLanguages } from '../shared/dust-wave-platform/packages/test-core/src/hreflang.js';
+import { assertAbsoluteSiteUrl, auditHreflang } from '../shared/dust-wave-platform/packages/test-core/src/hreflang.js';
 import { JSDOM } from 'jsdom';
+import { listProductFiles, readTopLevelScalar, splitFrontMatter } from './audit-product-content.mjs';
 import {
   validateSitemapResponse,
   validateTextSitemapResponse
@@ -30,7 +31,7 @@ function siteBaseFromConfig() {
   if (platformSiteUrl) return platformSiteUrl[2].replace(/\/+$/, '');
   const rootUrl = config.match(/^url:\s*("?)(https?:\/\/[^\s"]+)\1\s*$/m);
   if (rootUrl) return rootUrl[2].replace(/\/+$/, '');
-  return 'https://shop.dustwave.xyz';
+  fail('Missing site URL in _config.yml');
 }
 
 function walkFiles(dir, suffix, files = []) {
@@ -46,9 +47,7 @@ function walkFiles(dir, suffix, files = []) {
 }
 
 function routeForHtml(filePath) {
-  let route = `/${path.relative(siteDir, filePath).split(path.sep).join('/')}`;
-  route = route.replace(/\/index\.html$/, '/').replace(/\.html$/, '/');
-  return route === '/index.html' ? '/' : route;
+  return '/' + path.relative(siteDir, filePath).split(path.sep).join('/').replace(/(^|\/)index\.html$/, '$1');
 }
 
 function isAdminRoute(route) {
@@ -84,24 +83,6 @@ function hasType(node, typeName) {
   return Array.isArray(type) ? type.includes(typeName) : type === typeName;
 }
 
-function parseProductFrontMatter() {
-  const productDir = path.join(repoRoot, '_products');
-  return fs.readdirSync(productDir)
-    .filter((name) => name.endsWith('.md'))
-    .map((name) => {
-      const raw = readFile(path.join(productDir, name));
-      const frontMatter = raw.match(/^---\n([\s\S]*?)\n---/);
-      const status = frontMatter?.[1].match(/^status:\s*("?)([^"\n]+)\1\s*$/m)?.[2]?.trim() || 'active';
-      const publicMatch = frontMatter?.[1].match(/^public:\s*(false|true)\s*$/m)?.[1];
-      const isPublic = publicMatch === 'false' ? false : true;
-      return {
-        slug: name.replace(/\.md$/, ''),
-        status,
-        public: isPublic
-      };
-    });
-}
-
 if (!fs.existsSync(siteDir)) {
   fail(`Built site not found at ${siteDir}. Run bundle exec jekyll build first.`);
 }
@@ -112,9 +93,17 @@ const textSitemapPath = path.join(siteDir, 'sitemap.txt');
 const robotsPath = path.join(siteDir, 'robots.txt');
 const errors = [];
 const sitemapLocs = new Set();
-let alternateLanguages = new Map();
 const sitemapUrls = [];
 const seenCanonicals = new Map();
+const titles = new Map();
+const descriptions = new Map();
+const alternates = new Map();
+const locales = ['en', 'es', 'x-default'];
+
+function checkUnique(seen, label, value, route) {
+  if (seen.has(value)) errors.push(`${route}: duplicate ${label} also used by ${seen.get(value)}`);
+  seen.set(value, route);
+}
 
 let siteBase = process.env.SEO_SITE_BASE || siteBaseFromConfig();
 if (!process.env.SEO_SITE_BASE && fs.existsSync(robotsPath)) {
@@ -146,7 +135,15 @@ if (fs.existsSync(sitemapPath)) {
     errors.push('sitemap.xml: missing xhtml namespace for hreflang alternates');
   }
   const sitemapDocument = new JSDOM(sitemapText, { contentType: 'text/xml' }).window.document;
-  alternateLanguages = sitemapAlternateLanguages(sitemapDocument);
+  for (const entry of sitemapDocument.getElementsByTagName('url')) {
+    const url = entry.querySelector('loc')?.textContent.trim();
+    const links = entry.querySelectorAll('[rel="alternate"][hreflang]');
+    const targets = new Map(Array.from(links, link => [link.getAttribute('hreflang'), link.getAttribute('href')]));
+    if (targets.size !== links.length || targets.size !== locales.length || targets.get('x-default') !== targets.get('en')) {
+      errors.push(`sitemap.xml: duplicate or incorrect default language for ${url}`);
+    }
+    alternates.set(url, targets);
+  }
   if (sitemapDocument.querySelector('parsererror')) errors.push('sitemap.xml: malformed XML');
   if (!sitemapText.includes('xhtml:link rel="alternate"')) {
     errors.push('sitemap.xml: missing hreflang alternate links');
@@ -181,7 +178,6 @@ if (fs.existsSync(robotsPath)) {
 
 for (const filePath of htmlFiles) {
   const route = routeForHtml(filePath);
-  if (isAdminRoute(route)) continue;
 
   const dom = new JSDOM(readFile(filePath));
   const { document } = dom.window;
@@ -190,6 +186,11 @@ for (const filePath of htmlFiles) {
 
   const noindex = isNoindex(document);
   const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute('href') || '';
+  const description = document.querySelector('meta[name="description"]')?.content.trim() || '';
+  if (/\{[{%]/.test(description + document.title)) errors.push(`${route}: unresolved template in metadata`);
+  if (!noindex && (isAdminRoute(route) || /^\/(?:es\/)?(?:orders|order-success)\/|^\/404\.html$/.test(route))) {
+    errors.push(`${route}: expected noindex`);
+  }
 
   if (noindex) {
     if (canonical && sitemapLocs.has(canonical)) {
@@ -198,22 +199,25 @@ for (const filePath of htmlFiles) {
     continue;
   }
 
-  const description = document.querySelector('meta[name="description"]')?.getAttribute('content')?.trim() || '';
   const lang = document.documentElement.getAttribute('lang') || '';
   const h1Count = document.querySelectorAll('h1').length;
 
   if (!description || description.length < 40) errors.push(`${route}: missing or thin meta description`);
-  if (!lang) errors.push(`${route}: missing html lang`);
-  if (h1Count < 1) errors.push(`${route}: missing h1`);
+  if (lang !== (route.startsWith('/es/') ? 'es' : 'en')) errors.push(`${route}: incorrect html lang`);
+  if (h1Count !== 1 || !document.querySelector('h1')?.textContent.trim()) errors.push(`${route}: expected one nonempty h1`);
+  for (const selector of ['head title', 'meta[name="description"]', 'link[rel="canonical"]']) {
+    if (document.querySelectorAll(selector).length !== 1) errors.push(`${route}: expected one ${selector}`);
+  }
+  checkUnique(titles, 'title', document.title, route);
+  checkUnique(descriptions, 'description', description, route);
+  if (document.querySelector('a:not([href]), a[href=""]')) errors.push(`${route}: anchor missing href`);
+  if (canonical !== siteBase + route || document.querySelector('meta[property="og:url"]')?.content !== canonical) {
+    errors.push(`${route}: canonical and og:url must match the rendered URL`);
+  }
 
   const canonicalUrl = assertAbsoluteSiteUrl(canonical, siteBase, 'canonical', route, errors);
   if (canonicalUrl) {
-    const previous = seenCanonicals.get(canonical);
-    if (previous && previous !== route) {
-      errors.push(`${route}: duplicate canonical also used by ${previous}`);
-    } else {
-      seenCanonicals.set(canonical, route);
-    }
+    checkUnique(seenCanonicals, 'canonical', canonical, route);
     if (!sitemapLocs.has(canonical)) {
       errors.push(`${route}: indexable canonical is missing from sitemap`);
     }
@@ -221,8 +225,16 @@ for (const filePath of htmlFiles) {
 
   errors.push(...auditPageMetadata(document, route));
   errors.push(...auditHreflang(document, {
-    route, siteBase, lang, expectedLanguages: alternateLanguages.get(canonical)
+    route, siteBase, lang, expectedLanguages: locales
   }));
+  for (const locale of locales) {
+    const links = document.querySelectorAll(`link[rel="alternate"][hreflang="${locale}"]`);
+    const target = links[0]?.getAttribute('href');
+    if (links.length !== 1 || target !== alternates.get(canonical)?.get(locale) ||
+        (locale === lang && target !== canonical) || alternates.get(target)?.get(lang) !== canonical) {
+      errors.push(`${route}: hreflang ${locale} must match the sitemap and link back`);
+    }
+  }
 
   const graph = flattenGraph(parseJsonLd(document, route, errors));
   const organization = graph.find((node) => hasType(node, 'Organization'));
@@ -251,6 +263,11 @@ for (const filePath of htmlFiles) {
     if (!product) {
       errors.push(`${route}: JSON-LD missing Product`);
     } else {
+      const itemPage = graph.find(node => hasType(node, 'ItemPage'));
+      if (itemPage?.url !== canonical || product.url !== canonical || itemPage?.mainEntity?.['@id'] !== product['@id'] ||
+          !product.image?.contentUrl || itemPage?.primaryImageOfPage?.['@id'] !== product.image['@id']) {
+        errors.push(`${route}: ItemPage must identify this product and its primary image`);
+      }
       if (product.inLanguage !== lang) {
         errors.push(`${route}: Product JSON-LD inLanguage (${product.inLanguage || 'missing'}) does not match html lang (${lang})`);
       }
@@ -287,19 +304,29 @@ for (const filePath of htmlFiles) {
         assertAbsoluteSiteUrl(item.item, siteBase, `BreadcrumbList item ${index + 1}`, route, errors);
       }
     }
-  } else if (!graph.some((node) => hasType(node, 'WebSite'))) {
-    errors.push(`${route}: JSON-LD missing WebSite`);
+  } else {
+    if (!graph.some((node) => hasType(node, 'WebSite'))) errors.push(`${route}: JSON-LD missing WebSite`);
+    const list = graph.find(node => hasType(node, 'CollectionPage'))?.mainEntity;
+    const cards = Array.from(document.querySelectorAll('.store-product-card__title a'), a => siteBase + a.getAttribute('href'));
+    if (list?.numberOfItems !== cards.length || JSON.stringify(list?.itemListElement?.map(item => item.url)) !== JSON.stringify(cards)) {
+      errors.push(`${route}: ItemList must match the visible cards in order`);
+    }
   }
 }
 
-for (const product of parseProductFrontMatter()) {
-  const productUrl = `${siteBase}/products/${product.slug}/`;
-  const shouldIndex = product.public && ['active', 'sold_out'].includes(product.status);
-  if (!shouldIndex && sitemapLocs.has(productUrl)) {
-    errors.push(`sitemap.xml: archived/private product included (${product.slug})`);
-  }
-  if (shouldIndex && !sitemapLocs.has(productUrl)) {
-    errors.push(`sitemap.xml: active public product missing (${product.slug})`);
+for (const url of sitemapLocs) {
+  if (!seenCanonicals.has(url)) errors.push(`sitemap.xml: no indexable page for ${url}`);
+}
+
+for (const file of listProductFiles(repoRoot)) {
+  const { frontMatter } = splitFrontMatter(readFile(file));
+  const value = key => readTopLevelScalar(frontMatter, key);
+  const route = value('permalink') || '/products/' + path.basename(file, '.md') + '/';
+  const shouldIndex = ['active', 'sold_out'].includes(value('status') || 'active') && value('type') !== 'archive' &&
+    !['public', 'sitemap', 'indexable'].some(key => value(key) === 'false') &&
+    !['test_only', 'launch_test'].some(key => value(key) === 'true');
+  if (shouldIndex !== sitemapLocs.has(siteBase + route)) {
+    errors.push(`sitemap.xml: ${shouldIndex ? 'missing public' : 'unexpected hidden'} product ${route}`);
   }
 }
 
@@ -309,4 +336,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`SEO audit passed for ${htmlFiles.filter((file) => !isAdminRoute(routeForHtml(file))).length} non-admin HTML pages and ${sitemapLocs.size} sitemap URLs.`);
+console.log(`SEO audit passed for ${htmlFiles.length} HTML pages and ${sitemapLocs.size} sitemap URLs.`);

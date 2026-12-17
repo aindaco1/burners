@@ -877,6 +877,7 @@ burners:
   matching: "Tarjetas que coinciden"
   preview: "Vista previa · Precios y stock de prueba"
   category: "Grafiti en tarjetas deportivas"
+  card_art: "Arte en tarjeta de %{category}"
   by: "por"
   view_store: "Ver tienda"
   availability: "Filtrar por disponibilidad"

@@ -59,7 +59,7 @@ module StoreLocalizedProductPages
 
   def localized_paths(site, product)
     supported_langs(site).each_with_object({}) do |lang, paths|
-      paths[lang] = product_path(site, product, lang)
+      paths[lang] = lang == default_lang(site) ? product.url : product_path(site, product, lang)
     end
   end
 

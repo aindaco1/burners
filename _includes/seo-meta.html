@@ -53,9 +53,24 @@
 {%- assign platform_title_clean = platform_title | default: "" | strip -%}
 {%- capture title_prefix -%}{% if raw_title_clean != "" and raw_title_clean != platform_title_clean %}{{ raw_title }} · {% endif %}{%- endcapture -%}
 {%- assign seo_title = title_prefix | append: platform_title | escape -%}
-{%- capture raw_description -%}{{ include.description | default: page.description | default: page.short_blurb | default: page.excerpt | default: page.content | default: site.description }}{%- endcapture -%}
+{%- assign search_title = seo_title -%}
+{%- if is_store_product and page.shipping_preset == 'card' -%}
+  {%- assign medium = site.data.i18n[current_lang].burners.category -%}
+  {%- if page.storefront_category -%}
+    {%- capture sport_label -%}{% include product-taxonomy.html product=page mode="category_label" %}{%- endcapture -%}
+    {%- assign sport = sport_label | strip -%}
+    {%- if current_lang == 'es' -%}{%- assign sport = sport | downcase -%}{%- endif -%}
+    {%- capture medium -%}{% include t.html key="burners.card_art" lang=current_lang category=sport %}{%- endcapture -%}
+  {%- endif -%}
+  {%- assign search_title = title_prefix | append: medium | append: ' | ' | append: platform_title | escape -%}
+{%- endif -%}
+{%- assign raw_description = include.description | default: page.description | default: page.short_blurb -%}
+{%- if translation_key == 'terms' -%}
+  {%- assign raw_description = raw_description | default: site.data.i18n[current_lang].burners.terms -%}
+{%- endif -%}
+{%- assign raw_description = raw_description | default: page.image_alt | default: page.excerpt | default: site.description -%}
 {%- assign seo_description = raw_description | strip_html | strip_newlines | replace: '  ', ' ' | strip | truncate: 160 -%}
-{%- assign image_path = include.image | default: page.hero_image | default: page.image | default: site.platform.default_social_image_path | default: '/assets/images/logo.svg' -%}
+{%- assign image_path = include.image | default: share_image | default: page.hero_image | default: page.image | default: site.platform.default_social_image_path | default: '/assets/images/logo.svg' -%}
 {%- assign image_url = image_path -%}
 {%- unless image_url contains '://' or image_url contains 'data:' -%}
   {%- assign image_url = site_base | append: image_url -%}
@@ -74,7 +89,6 @@
 {%- assign image_height = include.image_height | default: page.social_image_height -%}
 {%- assign image_type = include.image_type | default: page.social_image_type -%}
 {%- if share_dir and social -%}
-  {%- assign image_url = site_base | append: share_dir | append: 'poster.jpg' -%}
   {%- assign image_width = 1200 -%}
   {%- assign image_height = 630 -%}
   {%- assign image_type = 'image/jpeg' -%}
@@ -104,7 +118,8 @@
     {%- assign twitter_card = "summary" -%}
   {%- endif -%}
 {%- endif -%}
-<title>{{ seo_title }}</title>
+<title>{{ search_title }}</title>
+{% if social and site.author %}<meta name="author" content="{{ site.author | escape }}">{% endif %}
 <meta name="language" content="{{ current_lang }}">
 <meta name="application-name" content="{{ platform_title | escape }}">
 <meta name="apple-mobile-web-app-title" content="{{ platform_title | escape }}">
@@ -157,7 +172,7 @@
 {%- if is_store_product and page.shipping_preset == 'card' -%}
   {%- capture details -%}
     {{ site.author }}{% if page.teams.size > 0 %} · {{ page.teams | join: ", " }}{% endif %}
-    {%- if page.storefront_category %} · {% include product-taxonomy.html product=page mode="category_label" %}
+    {%- if page.storefront_category %} · {{ sport_label | strip }}
     {%- elsif page.store_collection %} · {% include product-taxonomy.html product=page mode="collection_label" %}
     {%- endif -%}
     {% if page.season %} · {{ page.season }}{% endif %}

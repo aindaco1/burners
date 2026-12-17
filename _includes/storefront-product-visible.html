@@ -1,7 +1,7 @@
 {%- assign storefront_product = include.product -%}
 {%- assign storefront_product_status = storefront_product.status | default: "active" -%}
 {%- assign storefront_product_public = true -%}
-{%- if storefront_product.public == false -%}
+{%- if storefront_product.public == false or storefront_product.test_only == true or storefront_product.launch_test == true -%}
   {%- assign storefront_product_public = false -%}
 {%- endif -%}
 {%- if storefront_product.type != "archive" and storefront_product_public -%}

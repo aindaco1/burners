@@ -16,6 +16,12 @@ The card share panel uses the same title and description as Open Graph and X. St
 
 `npm run build:preview` generates the artwork in both languages with the existing Playwright Chromium install. Run `npx playwright install chromium --only-shell` once before building. Inspect `dist/pages/assets/share/` for the results. The development server uses the original photos. The build uses the public card order, the wordmark, local fonts and the same cut lines as the binder. Keep the generated images out of Git.
 
+### Search visibility
+
+Staging uses `noindex` and serves no sitemap. Filtered views point to the unfiltered binder in the same language. Card search titles describe the artwork and include the sport when known. Share titles follow the pricing rules above.
+
+`npm run test:premerge` also builds an isolated, indexable copy and runs `npm run test:seo`. It checks both sitemaps against the rendered English and Spanish pages, language links, card lists, artwork and offers. When the production domain is ready, run `SEO_SITE_DIR=dist SEO_SITE_BASE=https://your-domain.example npm run test:seo` against the production build before release.
+
 ## Publish from staging
 
 Open [Admin](https://burners.dustwave.xyz/admin/) or [Administración](https://burners.dustwave.xyz/es/admin/) and request a single-use email link. Store’s managed Turnstile check runs before the Worker requests email delivery. Use the link within 15 minutes.

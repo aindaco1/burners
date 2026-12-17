@@ -16,13 +16,20 @@ function readOptionalRepoFile(...segments: string[]) {
 }
 
 describe('Whole Card Burners SEO templates', () => {
-  it('reports missing HTML language links and an inactive canonical sitemap directive', () => {
+  it('rejects broken language links, unresolved markup, orphan sitemap URLs and private pages', () => {
     const site = fs.mkdtempSync(path.join(os.tmpdir(), 'seo-alternates-'));
     try {
-      fs.writeFileSync(path.join(site, 'index.html'), '<html lang="en"><head><link rel="canonical" href="https://site.test/"></head></html>');
+      fs.writeFileSync(path.join(site, 'index.html'), `<html lang="en"><head>
+        <link rel="canonical" href="https://site.test/">
+        <link rel="alternate" hreflang="en" href="https://site.test/es/">
+        <meta name="description" content="{% include studio-policies.html %}">
+        </head><body><a download>Save image</a></body></html>`);
+      fs.mkdirSync(path.join(site, 'admin'));
+      fs.writeFileSync(path.join(site, 'admin/index.html'), '<meta name="robots" content="index">');
       fs.writeFileSync(path.join(site, 'sitemap.xml'), `
         <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
           <url><loc>https://site.test/</loc><xhtml:link rel="alternate" hreflang="es" href="https://site.test/es/"/></url>
+          <url><loc>https://site.test/es/</loc></url>
         </urlset>`);
       fs.writeFileSync(path.join(site, 'robots.txt'), 'Sitemap: https://site.test/sitemap.xml.old\n');
       const audit = spawnSync(process.execPath, ['scripts/audit-seo.mjs'], {
@@ -30,8 +37,15 @@ describe('Whole Card Burners SEO templates', () => {
         env: { ...process.env, SEO_SITE_DIR: site, SEO_SITE_BASE: 'https://site.test' },
         encoding: 'utf8'
       });
-      expect(audit.stderr + audit.stdout).toContain('/: hreflang alternates missing es');
-      expect(audit.stderr + audit.stdout).toContain('robots.txt: sitemap directive is missing or not canonical');
+      const output = audit.stderr + audit.stdout;
+      expect(audit.status).toBe(1);
+      expect(output).toContain('/: hreflang alternates missing es');
+      expect(output).toContain('/: hreflang en must match the sitemap and link back');
+      expect(output).toContain('/: unresolved template in metadata');
+      expect(output).toContain('/: anchor missing href');
+      expect(output).toContain('/admin/: expected noindex');
+      expect(output).toContain('sitemap.xml: no indexable page for https://site.test/es/');
+      expect(output).toContain('robots.txt: sitemap directive is missing or not canonical');
     } finally {
       fs.rmSync(site, { recursive: true, force: true });
     }
@@ -123,7 +137,8 @@ describe('Whole Card Burners SEO templates', () => {
     expect(seoMeta).toContain('page.store_product == true');
     expect(seoMeta).toContain('assign product_display_name = page.product_name');
     expect(seoMeta).toContain('assign raw_title = product_display_name');
-    expect(seoMeta).toContain('page.content | default: site.description');
+    expect(seoMeta).not.toContain('page.content');
+    expect(seoMeta).toContain('site.data.i18n[current_lang].burners.terms');
     expect(seoMeta).toContain('page.image | default: site.platform.default_social_image_path');
     expect(seoMeta).toContain('is_store_product and product_display_name');
     expect(seoMeta).toContain('assign image_alt_source = page.image_alt | default: product_display_name');
@@ -204,17 +219,14 @@ describe('Whole Card Burners SEO templates', () => {
     expect(sitemap).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">');
     expect(sitemap).toContain("seo-sitemap-items.liquid format='xml'");
     expect(textSitemap).toContain("seo-sitemap-items.liquid format='text'");
-    expect(sitemapItems).toContain('assign sitemap_products = site.products');
-    expect(sitemapItems).toContain('assign sitemap_localized_products = site.pages');
-    expect(sitemapItems).toContain("item.sitemap != false");
-    expect(sitemapItems).toContain("item.indexable != false");
-    expect(sitemapItems).toContain("item.test_only != true");
-    expect(sitemapItems).toContain('assign product_public = true');
-    expect(sitemapItems).toContain('product_status == "active" or product_public and product_status == "sold_out"');
+    expect(sitemapItems).toContain('sitemap_pages | concat: site.products');
+    expect(sitemapItems).toContain('item.store_product == true');
+    expect(sitemapItems).toContain('item.sitemap == false');
+    expect(sitemapItems).toContain('item.indexable == false');
+    expect(sitemapItems).toContain('item.test_only == true');
+    expect(sitemapItems).toContain('storefront-product-visible.html product=item');
     expect(sitemapItems).toContain('seo-sitemap-url.xml');
     expect(sitemapItems).toContain('seo-sitemap-url.txt');
-    expect(sitemapItems).toContain('{%- for item in sitemap_products -%}');
-    expect(sitemapItems).toContain('{%- for item in sitemap_localized_products -%}');
     expect(sitemapItems).not.toContain('site.campaigns');
     const sitemapUrlInclude = readRepoFile('_includes', 'seo-sitemap-url.xml');
     expect(sitemapUrlInclude).toContain('xhtml:link rel="alternate"');
