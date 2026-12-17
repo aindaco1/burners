@@ -859,7 +859,7 @@ burners:
   collection: "Collections"
   storefront_category: "Categories"
   tags: "Tags"
-  match: "Cards must match every selected tag."
+  match: "Cards can match any selected collection and must have every selected tag."
   clear: "Clear all"
   matching: "Matching cards"
   preview: "Studio preview · Sample prices & stock"

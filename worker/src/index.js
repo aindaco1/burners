@@ -9368,7 +9368,8 @@ function buildAdminStoreEditableProduct(product = {}, overrides = {}, env = {}) 
     public: product?.public !== false,
     launchTest: product?.launch_test === true,
     order: Number.isFinite(Number(product?.order)) ? Number(product.order) : null,
-    collection: String(product?.collection_label || product?.collection || product?.event || '').trim(),
+    collection: String(product?.collection || product?.event || '').trim(),
+    collections: [product.collection_label || product.collection || product.event, ...(product.additional_collections || [])].filter(Boolean),
     storefrontCategory: String(product?.category_label || product?.category || '').trim(),
     tags: product.tags || [],
     shippingPreset: String(product?.shipping_preset || '').trim(),
@@ -9858,31 +9859,46 @@ function normalizeAdminStoreProductPublishBody(body = {}, env = {}, options = {}
     return text;
   }
 
-  for (const [field, key, labelKey, label] of [
-    ['collection', 'store_collection', 'collection_label', 'Collection'],
-    ['storefrontCategory', 'storefront_category', 'category_label', 'Category']
-  ]) {
-    if (!hasAdminStoreProductPatchField(fields, field)) continue;
-    const name = filterName(fields[field], label);
+  function filterList(values, label) {
+    if (!Array.isArray(values) || values.length > 20) {
+      errors.push('Provide up to 20 ' + label.toLowerCase() + 's.');
+      return [];
+    }
+    const names = new Map();
+    for (const value of values) {
+      const name = filterName(value, label);
+      if (name.includes(',')) errors.push('Use commas only between items.');
+      if (!names.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
+    }
+    return [...names.values()];
+  }
+
+  function writeFilter(key, labelKey, name) {
     // Store requires lowercase IDs. Keep exact display names separate from the slug.
     const id = slugifyAdminId(name.normalize('NFKD').replace(/\p{M}/gu, ''));
     frontMatter.push({ key, replacement: adminStoreProductScalarLine(key, id, 'string') });
     frontMatter.push({ key: labelKey, remove: id === name, replacement: adminStoreProductScalarLine(labelKey, name, 'string') });
-    changedFields.push(field);
+  }
+
+  if (hasAdminStoreProductPatchField(fields, 'collections') || hasAdminStoreProductPatchField(fields, 'collection')) {
+    // The first membership remains Store's primary collection for older clients.
+    const [primary, ...extra] = filterList(fields.collections ?? [fields.collection], 'Collection');
+    if (primary) writeFilter('store_collection', 'collection_label', primary);
+    else errors.push('Choose or create at least one collection.');
+    if (hasAdminStoreProductPatchField(fields, 'collections')) {
+      frontMatter.push({ key: 'additional_collections', remove: !extra.length,
+        replacement: 'additional_collections: ' + JSON.stringify(extra) });
+    }
+    changedFields.push('collections');
+  }
+  if (hasAdminStoreProductPatchField(fields, 'storefrontCategory')) {
+    writeFilter('storefront_category', 'category_label', filterName(fields.storefrontCategory, 'Category'));
+    changedFields.push('storefrontCategory');
   }
   if (hasAdminStoreProductPatchField(fields, 'tags')) {
-    if (!Array.isArray(fields.tags) || fields.tags.length > 20) {
-      errors.push('Provide up to 20 tags.');
-    } else {
-      const tags = new Map();
-      for (const value of fields.tags) {
-        const name = filterName(value, 'Tag');
-        if (name.includes(',')) errors.push('Separate tags with commas.');
-        if (!tags.has(name.toLowerCase())) tags.set(name.toLowerCase(), name);
-      }
-      frontMatter.push({ key: 'tags', replacement: 'tags: ' + JSON.stringify([...tags.values()]) });
-      changedFields.push('tags');
-    }
+    const tags = filterList(fields.tags, 'Tag');
+    frontMatter.push({ key: 'tags', replacement: 'tags: ' + JSON.stringify(tags) });
+    changedFields.push('tags');
   }
 
   addScalarField('name', 'name', 'Product name', { required: true, max: 160 });

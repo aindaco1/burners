@@ -583,12 +583,15 @@
       en: {
         adminUserRoleHelp: 'Super admins can manage everything, including Store settings and users. Limited admins can manage all Store operations but cannot change settings or manage users.',
         about: 'About',
-        collection: 'Collection',
+        collections: 'Collections',
         storefrontCategory: 'Category',
         tags: 'Tags',
-        createCollection: 'Create new collection…',
+        newCollection: 'Type a new collection',
+        newTag: 'Type a new tag',
+        pickCollection: 'Add an existing collection…',
+        pickTag: 'Add an existing tag…',
         createCategory: 'Create new category…',
-        collectionName: 'New collection name',
+        collectionNote: 'Add one or more collections. The first is the primary collection.',
         categoryName: 'New category name',
         tagsNote: 'Press Enter or use a comma after each team, theme, year or 18+.',
         removeItem: 'Remove %{item}',
@@ -668,12 +671,15 @@
       es: {
         adminUserRoleHelp: 'Los superadministradores pueden gestionar todo, incluida la configuración de Store y los usuarios. Los administradores limitados pueden gestionar todas las operaciones de Store, pero no la configuración ni los usuarios.',
         about: 'Acerca de',
-        collection: 'Colección',
+        collections: 'Colecciones',
         storefrontCategory: 'Categoría',
         tags: 'Etiquetas',
-        createCollection: 'Crear colección…',
+        newCollection: 'Escribe una nueva colección',
+        newTag: 'Escribe una nueva etiqueta',
+        pickCollection: 'Añadir una colección existente…',
+        pickTag: 'Añadir una etiqueta existente…',
         createCategory: 'Crear categoría…',
-        collectionName: 'Nombre de la nueva colección',
+        collectionNote: 'Añade una o más colecciones. La primera es la principal.',
         categoryName: 'Nombre de la nueva categoría',
         tagsNote: 'Pulsa Intro o escribe una coma tras cada equipo, tema, año o 18+.',
         removeItem: 'Quitar %{item}',
@@ -8361,70 +8367,89 @@
     syncStoreProductEditorSections(form);
   }
 
-  // Keep Store's configured IDs on disk while showing their localized names.
-  var filterDefaults = {
-    collection: JSON.parse(script?.dataset.collections || '[]'),
-    storefrontCategory: JSON.parse(script?.dataset.categories || '[]')
-  };
+  var collectionDefaults = JSON.parse(script?.dataset.collections || '[]');
+  var categoryDefaults = JSON.parse(script?.dataset.categories || '[]');
 
   function filterLabel(item) {
     return item.localized?.[preferredLang()]?.label || item.label;
   }
 
+  function configuredId(defaults, name) {
+    return defaults.find(item => filterLabel(item).toLowerCase() === name.toLowerCase())?.id || name;
+  }
+
+  function collectionNames(card) {
+    var values = card.collections || [card.collection || collectionDefaults[0]?.id].filter(Boolean);
+    return values.map(value => {
+      var configured = collectionDefaults.find(item => item.id === value);
+      return configured ? filterLabel(configured) : value;
+    });
+  }
+
+  function filterItems(product, key, values, choices) {
+    var collections = key === 'collections';
+    var field = productItemField(product, key, {
+      values: values, key: value => value.toLowerCase(), help: false,
+      placeholder: localizedAdminText(collections ? 'newCollection' : 'newTag'),
+      note: localizedAdminText(collections ? 'collectionNote' : 'tagsNote')
+    });
+    var input = $('[data-store-product-field]', field);
+    var picker = createElement('select', 'admin-settings__input');
+    var title = localizedAdminText(collections ? 'pickCollection' : 'pickTag');
+    picker.setAttribute('aria-label', title);
+    picker.appendChild(new Option(title, ''));
+    var names = new Map(choices.map(name => [name.toLowerCase(), name]));
+    Array.from(names.values()).sort((a, b) => a.localeCompare(b)).forEach(name => picker.appendChild(new Option(name, name)));
+    function syncChoices() {
+      var selected = input.values().map(value => value.toLowerCase());
+      Array.from(picker.options).forEach(option => {
+        option.disabled = selected.includes(option.value.toLowerCase());
+      });
+      picker.value = '';
+    }
+    picker.addEventListener('change', function() {
+      if (picker.value) input.toggle(picker.value);
+    });
+    input.addEventListener('input', syncChoices);
+    syncChoices();
+    if (names.size) input.after(picker);
+    return field;
+  }
+
+  function categoryField(product) {
+    var options = new Map(categoryDefaults.map(item => [item.id, filterLabel(item)]));
+    currentStoreProducts.concat(product).forEach(card => {
+      var value = card.storefrontCategory;
+      if (value && !options.has(value)) options.set(value, value);
+    });
+    var choices = [...options].sort((a, b) => a[1].localeCompare(b[1]));
+    choices.push(['', localizedAdminText('createCategory')]);
+    var group = createElement('div');
+    var picker = productField(localizedAdminText('storefrontCategory'), 'storefrontCategory',
+      product.storefrontCategory || categoryDefaults[0]?.id || '', 'select', { options: choices, noHelp: true });
+    var editor = productField(localizedAdminText('categoryName'), 'storefrontCategory', '', 'text',
+      { required: true, maxLength: 60, noHelp: true });
+    var select = $('select', picker);
+    var name = $('input', editor);
+    function syncEditor() {
+      editor.hidden = name.disabled = Boolean(select.value);
+    }
+    select.addEventListener('change', function() {
+      syncEditor();
+      if (!editor.hidden) name.focus();
+    });
+    syncEditor();
+    group.append(picker, editor);
+    return group;
+  }
+
   function appendProductFilters(fields, product) {
     var section = createElement('div', 'admin-store-products__editor-section');
-    Object.entries(filterDefaults).forEach(function([key, defaults]) {
-      var isCollection = key === 'collection';
-      var options = new Map(defaults.map(item => [item.id, filterLabel(item)]));
-      currentStoreProducts.concat(product).forEach(card => {
-        if (card[key] && !options.has(card[key])) options.set(card[key], card[key]);
-      });
-      var choices = [...options].sort((a, b) => a[1].localeCompare(b[1]));
-      choices.push(['', localizedAdminText(isCollection ? 'createCollection' : 'createCategory')]);
-      var group = createElement('div');
-      var picker = productField(localizedAdminText(key), key, product[key] || defaults[0]?.id || '', 'select',
-        { options: choices, noHelp: true });
-      var editor = productField(localizedAdminText(isCollection ? 'collectionName' : 'categoryName'), key, '', 'text',
-        { required: true, maxLength: 60, noHelp: true });
-      var select = $('select', picker);
-      var name = $('input', editor);
-      function syncEditor() {
-        editor.hidden = name.disabled = Boolean(select.value);
-      }
-      select.addEventListener('change', function() {
-        syncEditor();
-        if (!editor.hidden) name.focus();
-      });
-      syncEditor();
-      group.append(picker, editor);
-      section.appendChild(group);
-    });
-
-    var tags = productItemField(product, 'tags', {
-      key: value => value.toLowerCase(), help: false, note: localizedAdminText('tagsNote')
-    });
-    section.appendChild(tags);
-    var input = $('[data-store-product-field="tags"]', tags);
-    var choices = createElement('div', 'admin-tags');
-    choices.setAttribute('role', 'group');
-    choices.setAttribute('aria-label', localizedAdminText('tags'));
-    var names = new Map();
-    currentStoreProducts.forEach(card => (card.tags || []).forEach(tag => names.set(tag.toLowerCase(), tag)));
-    Array.from(names.values()).sort().forEach(function(tag) {
-      var button = createElement('button', 'btn btn--secondary btn--small', tag);
-      button.type = 'button';
-      button.addEventListener('click', () => input.toggle(tag));
-      choices.appendChild(button);
-    });
-    function syncTags() {
-      var selected = input.values().map(value => value.toLowerCase());
-      choices.querySelectorAll('button').forEach(button =>
-        button.setAttribute('aria-pressed', selected.includes(button.textContent.toLowerCase())));
-    }
-    input.addEventListener('input', syncTags);
-    syncTags();
+    var collections = collectionDefaults.map(filterLabel).concat(currentStoreProducts.flatMap(collectionNames));
+    var tags = currentStoreProducts.flatMap(card => card.tags || []);
+    section.append(filterItems(product, 'collections', collectionNames(product), collections),
+      categoryField(product), filterItems(product, 'tags', product.tags || [], tags));
     fields.appendChild(section);
-    if (names.size) fields.appendChild(choices);
   }
 
   function productField(labelText, field, value, type, options) {
@@ -8777,11 +8802,10 @@
       var key = input.dataset.storeProductField;
       if (key === 'tags' || key === 'dailyReportEmails') fields[key] = input.values();
       else if (key === 'suggestedAmounts') fields[key] = input.values().map(Number);
-      else if (Object.hasOwn(filterDefaults, key)) {
+      else if (key === 'collections') fields[key] = input.values().map(value => configuredId(collectionDefaults, value));
+      else if (key === 'storefrontCategory') {
         if (input.tagName === 'SELECT' && !input.value) return;
-        var value = input.value.trim();
-        var configured = filterDefaults[key].find(item => filterLabel(item).toLowerCase() === value.toLowerCase());
-        fields[key] = configured?.id || value;
+        fields[key] = configuredId(categoryDefaults, input.value.trim());
       }
       else if (key === 'price') fields[key] = Number(input.value || 0);
       else if (key === 'inventory' || key === 'rsvpMaxPartySize') fields[key] = input.value === '' ? '' : Number(input.value);

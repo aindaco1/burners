@@ -203,8 +203,8 @@ describe('Store product options live inventory', () => {
 describe('Card filters', () => {
   it('combines metadata, tags and live stock, with independent view controls and reset', async () => {
     vi.resetModules();
-    const card = (name, collection, category, tags, stock) => `
-      <article data-store-product-card data-store-collection-label="${collection}"
+    const card = (name, collection, category, tags, stock, extra = '') => `
+      <article data-store-product-card data-store-collection-label="${collection}" data-store-additional-collections="${extra}"
         data-store-category-label="${category}" data-store-tags="${tags}">
         <span data-store-availability data-store-inventory-state="${stock}">${name}</span>
       </article>`;
@@ -218,7 +218,7 @@ describe('Card filters', () => {
         </div>
         <span data-store-filter-status data-label="Matching cards"></span><button data-store-filter-clear>Clear</button><p data-binder-empty hidden></p>
       </div>
-      ${card('One', 'A', 'Ink', 'Team,1991,18+', 'in-stock')}
+      ${card('One', 'A', 'Ink', 'Team,1991,18+', 'in-stock', 'C,D')}
       ${card('Two', 'A', 'Ink', 'team,1992', 'unavailable')}
       ${card('Three', 'B', 'Ink', '1991', 'in-stock')}
       ${card('Four', 'A', 'Oil', '1991', 'pending')}
@@ -248,11 +248,20 @@ describe('Card filters', () => {
     click('Sold');
     expect(visible()).toEqual(['One']);
     click('B');
+    expect(visible()).toEqual(['One']);
+    click('A');
     expect(visible()).toEqual([]);
+    click('C');
+    expect(visible()).toEqual(['One']);
     click('Clear');
     expect(visible()).toEqual(['One', 'Two', 'Three', 'Four']);
     expect(document.querySelector('.binder.work-mat')).toBeTruthy();
     expect(document.querySelector('[data-store-filter-status]')!.textContent).toBe('');
+    click('D');
+    expect(visible()).toEqual(['One']);
+    click('B');
+    expect(visible()).toEqual(['One', 'Three']);
+    click('Clear');
     click('1991');
     click('1991');
     expect(visible()).toHaveLength(4);

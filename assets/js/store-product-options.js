@@ -191,7 +191,7 @@
     const cards = Array.from(binder.querySelectorAll('[data-store-product-card]'), element => ({
       element,
       availability: element.querySelector('[data-store-availability]'),
-      collection: [element.dataset.storeCollectionLabel],
+      collection: [element.dataset.storeCollectionLabel, ...(element.dataset.storeAdditionalCollections || '').split(',')],
       storefront_category: [element.dataset.storeCategoryLabel],
       tags: (element.dataset.storeTags || '').split(',')
     }));
@@ -222,18 +222,22 @@
     function applyStorefrontFilter() {
       const stock = root.querySelector('[data-stock][aria-pressed=true]');
       const selected = Array.from(panel.querySelectorAll('[aria-pressed=true]'));
+      const collections = selected.filter(button => button.dataset.storeFilterGroup === 'collection');
+      const required = selected.filter(button => button.dataset.storeFilterGroup !== 'collection');
       let shown = 0;
       cards.forEach(card => {
         const state = card.availability?.dataset.storeInventoryState;
         const available = state !== 'unavailable' && state !== 'pending';
         const matches = stock.dataset.stock === 'all' ||
           (stock.dataset.stock === 'sold' ? state === 'unavailable' : available);
-        card.element.hidden = !matches || !selected.every(button =>
+        const inCollection = !collections.length || collections.some(button => card.collection.includes(button.value));
+        card.element.hidden = !matches || !inCollection || !required.every(button =>
           card[button.dataset.storeFilterGroup].includes(button.value));
         if (!card.element.hidden) shown++;
       });
-      if (stock.dataset.stock !== 'all') selected.unshift(stock);
-      const labels = selected.map(button => button.textContent.trim());
+      const labels = required.map(button => button.textContent.trim());
+      if (collections.length) labels.unshift(collections.map(button => button.textContent.trim()).join(' / '));
+      if (stock.dataset.stock !== 'all') labels.unshift(stock.textContent.trim());
       status.textContent = labels.length
         ? status.dataset.label + ' ' + shown + '/' + cards.length + ' · ' + labels.join(' + ') : '';
       clear.hidden = !labels.length;
@@ -256,7 +260,7 @@
       } else {
         const group = button.dataset.storeFilterGroup;
         const chosen = button.getAttribute('aria-pressed') === 'true';
-        if (group !== 'tags') {
+        if (group !== 'tags' && group !== 'collection') {
           button.parentElement.querySelectorAll('button').forEach(option => option.setAttribute('aria-pressed', 'false'));
         }
         button.setAttribute('aria-pressed', !group || !chosen);

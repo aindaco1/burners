@@ -207,6 +207,10 @@
   data-store-product-card
   data-store-collection="{{ product_collection | escape }}"
   data-store-collection-label="{{ product_collection_label | escape }}"
+  data-store-additional-collections="{%- for membership in product.additional_collections -%}
+    {%- capture extra_label -%}{% include product-taxonomy.html product=product mode="collection_label" membership=membership %}{%- endcapture -%}
+    {{- extra_label | strip | escape -}}{% unless forloop.last %},{% endunless %}
+  {%- endfor -%}"
   data-store-category="{{ product_category | escape }}"
   data-store-category-label="{{ product_category_label | escape }}"
   data-store-tags="{{ product.tags | join: ',' | escape }}">

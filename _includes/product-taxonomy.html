@@ -39,6 +39,11 @@
   {%- assign collection_id = "dustwave" -%}
 {%- endif -%}
 {%- assign collection_label = product.collection_label | default: "" | strip -%}
+{%- if include.membership -%}
+  {%- assign explicit_collection = include.membership -%}
+  {%- assign collection_id = explicit_collection | slugify -%}
+  {%- assign collection_label = "" -%}
+{%- endif -%}
 {%- if collection_label == "" -%}
   {%- for collection in site.storefront.collections -%}
     {%- assign configured_collection_id = collection.id | slugify -%}

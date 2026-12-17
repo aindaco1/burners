@@ -859,7 +859,7 @@ burners:
   collection: "Colecciones"
   storefront_category: "Categorías"
   tags: "Etiquetas"
-  match: "Las tarjetas deben tener todas las etiquetas elegidas."
+  match: "Las tarjetas pueden pertenecer a cualquiera de las colecciones seleccionadas y deben tener todas las etiquetas elegidas."
   clear: "Borrar filtros"
   matching: "Tarjetas que coinciden"
   preview: "Vista previa · Precios y stock de prueba"

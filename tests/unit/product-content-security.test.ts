@@ -50,7 +50,7 @@ status: active
     const edit = normalizeAdminStoreProductPublishBody({
       intent: 'publish', createProduct: true, productId: 'sample',
       fields: { name: 'Sample', price: 50, image: '/assets/images/sample.png', fulfillmentType: 'physical',
-        shippingPreset: 'card', status: 'active', collection: 'Test Series', storefrontCategory: 'Edición Especial',
+        shippingPreset: 'card', status: 'active', collections: ['Test Series', 'Extra Set'], storefrontCategory: 'Edición Especial',
         tags: ['1991', '18+', 'Test Team'] }
     });
     expect(edit.errors || []).toEqual([]);

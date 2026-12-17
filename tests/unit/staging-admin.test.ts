@@ -86,7 +86,7 @@ describe('Staging admin', () => {
     expect((await call('/admin/auth/exchange', {token})).ok).toBe(false);
     const refreshed = structuredClone(catalog);
     Object.assign(refreshed.products[0], {
-      name: 'Dashboard refresh check', collection_label: 'Series A', category_label: 'Red & Blue', tags: ['1991', '18+']
+      name: 'Dashboard refresh check', collection_label: 'Series A', additional_collections: ['burners'], category_label: 'Red & Blue', tags: ['1991', '18+']
     });
     await env.STORE_STATE.put('staging:catalog', JSON.stringify(refreshed));
     const library = await call('/admin/store/products', undefined, {Cookie});
@@ -94,7 +94,7 @@ describe('Staging admin', () => {
     const cards = (await library.json()).products;
     expect(cards).toHaveLength(catalog.products.length);
     expect(cards).toContainEqual(expect.objectContaining({
-      name: refreshed.products[0].name, collection: 'Series A', storefrontCategory: 'Red & Blue', tags: ['1991', '18+']
+      name: refreshed.products[0].name, collections: ['Series A', 'burners'], storefrontCategory: 'Red & Blue', tags: ['1991', '18+']
     }));
     const product = catalog.products[0];
     let source = readFileSync('_products/' + product.id + '.md', 'utf8');
@@ -110,14 +110,14 @@ describe('Staging admin', () => {
     });
     vi.stubGlobal('fetch', github);
     const fields = {
-      name: 'Test card edit', collection: 'Series "A"', storefrontCategory: 'Red &  Blue',
+      name: 'Test card edit', collections: ['Series "A"', 'burners', 'Series B', 'series b'], storefrontCategory: 'Red &  Blue',
       tags: [' 1991 ', '18+', 'Red Sox', 'red sox']
     };
     const post = (headers, values = fields) => call('/admin/store/products/publish',
       {intent:'publish', productId:product.id, fields:values}, headers);
     const headers = {Cookie, 'x-store-admin-csrf': csrf};
     for (const invalid of [{tags: 'bad'}, {tags: ['one,two']}, {tags: [{}]}, {tags: Array(21).fill('tag')},
-      {tags: ['<img>']}, {collection: '  '}, {storefrontCategory: 'a'.repeat(61)}]) {
+      {tags: ['<img>']}, {collections: ['  ']}, {collections: []}, {collections: ['One, Two']}, {storefrontCategory: 'a'.repeat(61)}]) {
       expect((await post(headers, {...fields, ...invalid})).status).toBe(422);
     }
     expect((await post({Cookie})).status).toBe(403);
@@ -130,6 +130,7 @@ describe('Staging admin', () => {
     const markdown = Buffer.from(update.content,'base64').toString('utf8');
     expect(markdown).toContain('Test card edit');
     expect(markdown).toContain('store_collection: "series-a"');
+    expect(markdown).toContain('additional_collections: ["burners","Series B"]');
     expect(markdown).toContain('collection_label: "Series \\"A\\""');
     expect(markdown).toContain('storefront_category: "red-and-blue"');
     expect(markdown).toContain('category_label: "Red & Blue"');
@@ -140,10 +141,10 @@ describe('Staging admin', () => {
     expect(JSON.parse(github.mock.calls.at(-1)![1].body)).toMatchObject({ref:'main',inputs:{ref:sha}});
     github.mockClear();
     source = markdown;
-    expect((await post(headers, {collection:'burners', storefrontCategory:'cards', tags:[]})).ok).toBe(true);
+    expect((await post(headers, {collections:['burners'], storefrontCategory:'cards', tags:[]})).ok).toBe(true);
     const cleared = Buffer.from(JSON.parse(github.mock.calls[1][1].body).content, 'base64').toString('utf8');
     expect(cleared.match(/^tags: .*$/gm)).toEqual(['tags: []']);
-    expect(cleared).not.toMatch(/^(collection|category)_label:/m);
+    expect(cleared).not.toMatch(/^(collection_label|category_label|additional_collections):/m);
     expect(cleared).toContain('store_collection: "burners"');
     expect(cleared).toContain('storefront_category: "cards"');
   });

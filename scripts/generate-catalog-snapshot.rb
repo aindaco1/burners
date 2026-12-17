@@ -245,6 +245,7 @@ products = Dir.glob(File.join(PRODUCTS_DIR, '*.md')).sort.filter_map do |path|
     'collection' => default_collection(product, config),
     'category' => default_storefront_category(product, config),
     'collection_label' => present_string(product['collection_label']),
+    'additional_collections' => Array(product['additional_collections']).map(&:to_s),
     'category_label' => present_string(product['category_label']),
     'tags' => Array(product['tags']).map(&:to_s),
     'localized_paths' => product_localized_paths(config, product, slug),
