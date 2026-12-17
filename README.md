@@ -2,13 +2,21 @@
 
 Dusty Deen’s sports card graffiti shop. This studio preview starts from [Dust Wave Store v1.4.0](https://github.com/aindaco1/store/tree/1b38e41), with the existing Dust Wave Platform and Jekyll template submodules. The six photos come from [@dustydeensdraws](https://www.instagram.com/dustydeensdraws/). Each card links back to its original post.
 
-**Sample data only.** The $50 prices, four available cards, two sold examples, shipping settings, tax settings and policies are provisional. All six files ship with zero inventory. The local Worker holds demo overrides. The static Pages build shows a sample copy of each active card. Checkout is disabled, email is dry-run and public indexing is off.
+**Sample data only.** The $50 prices, four available cards, two sold examples, shipping settings, tax settings and policies are provisional. All six files ship with zero inventory. The local Worker holds demo overrides. The static Pages build shows a sample copy of each active card. Checkout and indexing are disabled. Email is dry-run locally. Only staging admin sign-in uses Resend.
 
 ## Share the staging preview
 
-[Whole Card Burners on GitHub Pages](https://aindaco1.github.io/whole-card-burners/) is a public design review. Visitors can switch views, filter the six cards, inspect individual works and try the cart. It cannot take payments or collect orders. Admin access stays local. The source repository is public too, including draft files. Keep unpublished images, personal information and credentials out of Git.
+[Whole Card Burners on GitHub Pages](https://aindaco1.github.io/whole-card-burners/) is a public design review. Visitors can switch views, filter the six cards, inspect individual works and try the cart. It cannot take payments or collect orders. The source repository is public too, including draft files. Keep unpublished images, personal information and credentials out of Git.
 
-Use the [staging workflow](https://github.com/aindaco1/whole-card-burners/actions/workflows/preview.yml) on main to update Pages after reviewing changes. Pull requests run checks only. The workflow uses Store’s pinned deployment actions, Jekyll, media checks and minifier. Only the files in `dist/pages/` go to Pages. The static preview has no live API, external email service or Cloudflare deployment.
+Use the [staging workflow](https://github.com/aindaco1/whole-card-burners/actions/workflows/preview.yml) on main to update Pages after reviewing changes. Pull requests run checks only. The workflow uses Store’s pinned deployment actions, Jekyll, media checks and minifier. Only the files in `dist/pages/` go to Pages. The storefront has no live API or Stripe connection.
+
+## Publish from staging
+
+Open [Admin](https://whole-card-burners-staging.jogo.workers.dev/admin/) or [Administración](https://whole-card-burners-staging.jogo.workers.dev/es/admin/) and request a single-use email link. Use it within 15 minutes. The admin shell and the Store API share an origin for secure cookies and CSRF protection. The Worker restricts requests to the staging admin routes. Checkout, Stripe webhooks, customer email and adding administrators are unavailable.
+
+In **Products**, preview a change, then **Publish changes**. This writes to public GitHub immediately. The dashboard tracks the saved revision through Store’s media preparation, checks and Pages deployment. After a successful release the workflow refreshes the generated catalog in the staging Worker’s isolated KV. Allow time for caches to refresh. The public design preview still shows one sample copy of each active card, independent of the dashboard’s private inventory controls. Publish a sold-out status to show a sale.
+
+For changes to the dashboard code or Worker itself, run `npm run check:preview` then `(cd worker && ./node_modules/.bin/wrangler deploy --config wrangler.staging.toml)`. Only `dist/studio/` is bound to this Worker. Keep `ADMIN_BOOTSTRAP_EMAILS`, `ADMIN_SESSION_SECRET`, `RESEND_API_KEY` and `GITHUB_TOKEN` in Worker secrets. Restrict the GitHub token to this repository with Contents and Actions read/write. Set a matching random `STAGING_CATALOG_SECRET` on the Worker and in Actions. Never copy local login flags, Store infrastructure credentials or Stripe keys into staging.
 
 ## Open the local preview
 
@@ -56,7 +64,7 @@ The Worker still owns checkout validation, inventory holds, payment reconciliati
 
 - Confirm the venture name, domain, image permissions and original scans with Dusty. Verify what is for sale, prices, packing dimensions, shipping destinations, returns and tax settings.
 - Provision separate bindings, routes and admin identities for [Store’s API Worker](worker/wrangler.toml). Keep the GitHub Pages link for design review under [GitHub’s hosting limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). Choose compliant production hosting before processing orders.
-- Configure remote admin publishing, the Stripe test account and webhook, and a verified Resend sender. Test two buyers competing for one card, payment retries, cancellation, refunds, shipping, receipts and recovery. Run the full Store pre-merge and release checks in an isolated environment.
+- Verify production admin publishing separately and configure a Stripe test account, webhook and verified transactional sender. Test two buyers competing for one card, payment retries, cancellation, refunds, shipping, receipts and recovery. Run the full Store pre-merge and release checks in an isolated environment.
 - Replace placeholder origins, configure a separate production build, enable indexing and verify canonical URLs and stock metadata on staging before opening checkout.
 
 Store code retains its [license](LICENSE). The photos and artwork belong to their respective rights holders. This preview makes no grant to redistribute them.

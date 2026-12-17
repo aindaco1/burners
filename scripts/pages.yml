@@ -9,3 +9,4 @@ platform:
   support_email: ""
 performance:
   intent_prefetch_enabled: false
+staging_admin_origin: https://whole-card-burners-staging.jogo.workers.dev

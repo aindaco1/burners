@@ -15,6 +15,10 @@ function add(link) {
   if (!link || link.startsWith('#')) return;
   const url = new URL(link, base);
   if (url.origin !== base.origin) {
+    if (url.origin === 'https://whole-card-burners-staging.jogo.workers.dev') {
+      assert.match(url.pathname, /^\/(es\/)?admin\/$/);
+      return;
+    }
     assert.equal(url.origin, 'https://www.instagram.com');
     return;
   }

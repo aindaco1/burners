@@ -15,3 +15,4 @@ JEKYLL_ENV=production bundle exec jekyll build --config "_config.yml,$scratch/se
 SEO_SITE_DIR="$scratch/site" npm run test:seo
 export WRANGLER_SEND_METRICS=false
 (cd worker && ./node_modules/.bin/wrangler deploy --dry-run --env dev --outdir "$scratch/api-worker")
+(cd worker && ./node_modules/.bin/wrangler deploy --dry-run --config wrangler.staging.toml --outdir "$scratch/staging-worker")

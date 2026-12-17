@@ -9,8 +9,8 @@
     <span>{% include t.html key='burners.preview' lang=current_lang %}</span>
     {% if include.hide_cart %}
       <a href="{{ home_url | strip | relative_url }}">{% include t.html key='nav.home' lang=current_lang %} ↗</a>
-    {% elsif site.pages_preview != true %}
-      <a href="{% include localized-url.html lang=current_lang translation_key='admin' %}">Admin ↗</a>
+    {% else %}
+      <a href="{{ site.staging_admin_origin }}{% include localized-url.html lang=current_lang translation_key='admin' %}">Admin ↗</a>
     {% endif %}
   </div>
 </div>

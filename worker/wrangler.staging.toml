@@ -1,0 +1,51 @@
+name = "whole-card-burners-staging"
+main = "src/staging.js"
+compatibility_date = "2026-07-09"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+
+[vars]
+APP_MODE = "test"
+SITE_BASE = "https://whole-card-burners-staging.jogo.workers.dev"
+WORKER_BASE = "https://whole-card-burners-staging.jogo.workers.dev"
+CORS_ALLOWED_ORIGIN = "https://whole-card-burners-staging.jogo.workers.dev"
+STOREFRONT = "https://aindaco1.github.io/whole-card-burners"
+SITE_TITLE = "Whole Card Burners"
+PLATFORM_NAME = "Whole Card Burners"
+PLATFORM_COMPANY_NAME = "Whole Card Burners"
+PLATFORM_AUTHOR = "Dusty Deen"
+PLATFORM_DEFAULT_CREATOR_NAME = "Dusty Deen"
+PLATFORM_TIMEZONE = "America/Denver"
+PLATFORM_FAVICON_PATH = "/assets/icons/ball.svg"
+EMAIL_LOGO_PATH = "/assets/icons/ball.svg"
+SUPPORT_EMAIL = "orders@shop.dustwave.xyz"
+ORDERS_EMAIL_FROM = "Whole Card Burners <orders@shop.dustwave.xyz>"
+UPDATES_EMAIL_FROM = "Whole Card Burners <orders@shop.dustwave.xyz>"
+EMAIL_OUTBOX_ENABLED = "false"
+PAYMENT_RECONCILIATION_ENABLED = "false"
+GITHUB_OWNER = "aindaco1"
+GITHUB_REPO = "whole-card-burners"
+GITHUB_REF = "main"
+GITHUB_WORKFLOW = "preview.yml"
+
+[[durable_objects.bindings]]
+name = "STORE_INVENTORY_COORDINATOR"
+class_name = "StoreInventoryCoordinator"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["StoreInventoryCoordinator"]
+
+[[kv_namespaces]]
+binding = "STORE_STATE"
+id = "2a1264c903994c66bd12c4c5dbdd9ef7"
+
+[[kv_namespaces]]
+binding = "RATELIMIT"
+id = "8b6c339e2801473d81b48e485075fcc6"
+
+[assets]
+directory = "../dist/studio"
+binding = "ASSETS"
+run_worker_first = true

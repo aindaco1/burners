@@ -1,0 +1,13 @@
+# Build the existing Store admin at the same origin as its session cookie.
+url: &origin https://whole-card-burners-staging.jogo.workers.dev
+baseurl: ""
+preview_only: true
+platform:
+  site_url: *origin
+  worker_url: *origin
+  support_email: orders@shop.dustwave.xyz
+admin:
+  production_site_url: *origin
+  production_worker_url: *origin
+admin_production_site_url: *origin
+admin_production_worker_url: *origin
