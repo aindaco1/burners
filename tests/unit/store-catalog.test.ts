@@ -17,7 +17,7 @@ describe('Store catalog snapshot and validation', () => {
     expect(cards.length).toBeGreaterThan(0);
     for (const card of cards) {
       expect(card).toMatchObject({ fulfillment_type: 'physical', shipping_preset: 'card', inventory_tracking: true });
-      expect(card.tags.map(tag => tag.toLowerCase())).not.toContain(card.category);
+      expect((card.tags ?? []).map(tag => tag.toLowerCase())).not.toContain(card.category);
       if (card.teams) expect(card.teams).toEqual(expect.arrayContaining([expect.any(String)]));
       expect(card.localized_paths).toEqual({ en: `/products/${card.slug}/`, es: `/es/products/${card.slug}/` });
     }
