@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readYaml } from './helpers/config';
 import { storeFixtures } from './helpers/store-products';
 import STORE_CATALOG_SNAPSHOT from '../../worker/src/generated/catalog-snapshot.js';
 import {
@@ -19,6 +20,18 @@ describe('Store catalog snapshot and validation', () => {
       expect(card.tags.map(tag => tag.toLowerCase())).not.toContain(card.category);
       if (card.teams) expect(card.teams).toEqual(expect.arrayContaining([expect.any(String)]));
       expect(card.localized_paths).toEqual({ en: `/products/${card.slug}/`, es: `/es/products/${card.slug}/` });
+    }
+  });
+
+  it('keeps current and historical teams in the right sport across the site and Worker', () => {
+    const sports = readYaml('_config.yml').storefront.categories;
+    const sizes = { NBA: 30, NFL: 32, MLS: 30, NHL: 32, MLB: 30 };
+    expect(sports.map(sport => sport.league).sort()).toEqual(Object.keys(sizes).sort());
+    for (const { id, league, teams, former_teams } of sports) {
+      expect(teams).toHaveLength(sizes[league]);
+      const names = [...teams, ...former_teams].map(name => name.toLowerCase());
+      expect(new Set(names).size).toBe(names.length);
+      expect(STORE_CATALOG_SNAPSHOT.defaults.teams_by_sport[id]).toEqual(expect.arrayContaining(names));
     }
   });
 

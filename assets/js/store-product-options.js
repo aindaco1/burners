@@ -200,18 +200,76 @@
       return { element, values, availability: element.querySelector('[data-store-availability]') };
     });
     const many = new Set(['collection', 'team', 'tag']);
+    const sports = JSON.parse(root.dataset.sports || '[]');
+    const sportNames = new Map(sports.map(item => [item.id, item.localized?.[document.documentElement.lang]?.label || item.label]));
+    const teamPicker = panel.querySelector('[data-team-picker]');
+    const teamRow = panel.querySelector('[data-filter-options="team"]');
+    const teams = new Map();
+    // A shared name like New York Giants belongs to both baseball and football.
+    function addTeam(id, name, sport, group) {
+      if (!teams.has(id)) teams.set(id, { name, groups: new Map() });
+      const entries = teams.get(id).groups;
+      if (!entries.has(sport)) entries.set(sport, group);
+    }
+    for (const { values } of cards) {
+      const sport = values.get('sport')?.keys().next().value;
+      for (const [id, name] of values.get('team') || []) addTeam(id, name, sport, teamPicker.dataset.listed);
+    }
+    for (const { id, league, teams: roster, former_teams: former } of sports) {
+      for (const name of roster || []) addTeam(name.toLowerCase(), name, id, league);
+      for (const name of former || []) addTeam(name.toLowerCase(), name, id, league + ' · ' + teamPicker.dataset.former);
+    }
+
+    function addChoice(row, value, label, pressed = false) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.storeFilterGroup = row.dataset.filterOptions;
+      button.value = value;
+      button.textContent = label;
+      button.setAttribute('aria-pressed', pressed);
+      row.appendChild(button);
+    }
     groups.forEach(row => {
       const key = row.dataset.filterOptions;
+      if (key === 'team') {
+        row.hidden = !teams.size;
+        return;
+      }
       const choices = new Map(cards.flatMap(card => Array.from(card.values.get(key) || [])));
+      if (key === 'sport') sportNames.forEach((name, id) => choices.set(id, name));
       row.hidden = !choices.size;
-      Array.from(choices).sort((a, b) => a[1].localeCompare(b[1])).forEach(([value, label]) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.dataset.storeFilterGroup = key;
-        button.value = value;
-        button.textContent = label;
-        row.appendChild(button);
-      });
+      Array.from(choices).sort((a, b) => a[1].localeCompare(b[1])).forEach(([id, name]) => addChoice(row, id, name));
+    });
+
+    function updateTeams(selected) {
+      const sport = panel.querySelector('[data-filter-options="sport"] button[aria-pressed=true]')?.value;
+      const sections = new Map();
+      teamPicker.replaceChildren(teamPicker.options[0]);
+      teamPicker.value = '';
+      teamRow.querySelectorAll('button').forEach(button => button.remove());
+      for (const [id, team] of teams) {
+        if (sport && !team.groups.has(sport)) continue;
+        const label = sport ? team.groups.get(sport) :
+          team.groups.size > 1 ? teamPicker.dataset.shared : team.groups.values().next().value;
+        if (!sections.has(label)) {
+          const group = document.createElement('optgroup');
+          group.label = label;
+          sections.set(label, group);
+          teamPicker.appendChild(group);
+        }
+        const option = new Option(team.name, id);
+        if (selected.includes(id)) {
+          option.disabled = true;
+          addChoice(teamRow, id, team.name, true);
+        }
+        sections.get(label).appendChild(option);
+      }
+      teamRow.hidden = !sections.size;
+    }
+    const selectedTeams = () => Array.from(teamRow.querySelectorAll('button[aria-pressed=true]'), button => button.value);
+    teamPicker.addEventListener('change', () => {
+      updateTeams([...selectedTeams(), teamPicker.value]);
+      applyStorefrontFilter(true);
     });
 
     function applyStorefrontFilter(save = false) {
@@ -219,6 +277,7 @@
       const stock = root.querySelector('[data-stock][aria-pressed=true]');
       const labels = [];
       const matches = [];
+      url.searchParams.delete('year');
       url.searchParams.delete('stock');
       if (stock.dataset.stock !== 'all') {
         labels.push(stock.textContent.trim());
@@ -254,6 +313,7 @@
       clear.hidden = !labels.length;
       empty.hidden = shown > 0;
       scheduleProductTitleFit();
+      return url;
     }
 
     function restore(params) {
@@ -266,10 +326,18 @@
         row.querySelectorAll('button').forEach(button =>
           button.setAttribute('aria-pressed', many.has(key) ? selected.includes(button.value) : selected[0] === button.value));
       });
+      updateTeams(params.getAll('team').map(value => value.toLowerCase()));
     }
     function readUrl() {
-      restore(new URLSearchParams(location.search));
-      applyStorefrontFilter();
+      const params = new URLSearchParams(location.search);
+      // Bookmarked year filters and full year ranges predate the single Season field.
+      const season = params.get('season') || params.get('year');
+      if (season) params.set('season', season.replace(/^(\d{4})-\d{2}(\d{2})$/, '$1-$2'));
+      restore(params);
+      const url = applyStorefrontFilter();
+      if (params.has('year') || season !== params.get('season') || params.getAll('team').length !== selectedTeams().length) {
+        history.replaceState(null, '', url);
+      }
     }
     root.addEventListener('click', event => {
       const button = event.target.closest('button');
@@ -289,6 +357,8 @@
           button.parentElement.querySelectorAll('button').forEach(option => option.setAttribute('aria-pressed', 'false'));
         }
         button.setAttribute('aria-pressed', !group || !chosen);
+        if (group === 'sport' || group === 'team') updateTeams(selectedTeams());
+        if (group === 'team') teamPicker.focus();
         if (button.dataset.view) binder.classList.toggle('work-mat', button.dataset.view === 'mat');
       }
       applyStorefrontFilter(true);

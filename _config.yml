@@ -201,7 +201,7 @@ performance:
   intent_prefetch_delay_ms: 90
   intent_prefetch_limit: 3
 storefront:
-  filters: [collection, sport, team, year, season, tag]
+  filters: [collection, sport, team, season, tag]
   collections:
   - id: creature-features
     label: Creature Features
@@ -219,21 +219,325 @@ storefront:
       es:
         label: Recortes
   categories:
-  - id: football
-    label: Football
-    localized:
-      es:
-        label: Fútbol americano
   - id: basketball
     label: Basketball
     localized:
       es:
         label: Baloncesto
+    league: NBA
+    teams:
+    - Atlanta Hawks
+    - Boston Celtics
+    - Brooklyn Nets
+    - Charlotte Hornets
+    - Chicago Bulls
+    - Cleveland Cavaliers
+    - Dallas Mavericks
+    - Denver Nuggets
+    - Detroit Pistons
+    - Golden State Warriors
+    - Houston Rockets
+    - Indiana Pacers
+    - LA Clippers
+    - Los Angeles Lakers
+    - Memphis Grizzlies
+    - Miami Heat
+    - Milwaukee Bucks
+    - Minnesota Timberwolves
+    - New Orleans Pelicans
+    - New York Knicks
+    - Oklahoma City Thunder
+    - Orlando Magic
+    - Philadelphia 76ers
+    - Phoenix Suns
+    - Portland Trail Blazers
+    - Sacramento Kings
+    - San Antonio Spurs
+    - Toronto Raptors
+    - Utah Jazz
+    - Washington Wizards
+    former_teams:
+    - Anderson Packers
+    - Baltimore Bullets
+    - Buffalo Braves
+    - Capital Bullets
+    - Charlotte Bobcats
+    - Chicago Packers
+    - Chicago Stags
+    - Chicago Zephyrs
+    - Cincinnati Royals
+    - Cleveland Rebels
+    - Detroit Falcons
+    - Fort Wayne Pistons
+    - Indianapolis Jets
+    - Indianapolis Olympians
+    - Kansas City Kings
+    - Kansas City-Omaha Kings
+    - Milwaukee Hawks
+    - Minneapolis Lakers
+    - New Jersey Nets
+    - New Orleans Hornets
+    - New Orleans Jazz
+    - New Orleans/Oklahoma City Hornets
+    - New York Nets
+    - Philadelphia Warriors
+    - Pittsburgh Ironmen
+    - Providence Steamrollers
+    - Rochester Royals
+    - San Diego Clippers
+    - San Diego Rockets
+    - San Francisco Warriors
+    - Seattle SuperSonics
+    - Sheboygan Red Skins
+    - St. Louis Bombers
+    - St. Louis Hawks
+    - Syracuse Nationals
+    - Toronto Huskies
+    - Tri-Cities Blackhawks
+    - Vancouver Grizzlies
+    - Washington Bullets
+    - Washington Capitols
+    - Waterloo Hawks
+  - id: football
+    label: Football
+    localized:
+      es:
+        label: Fútbol americano
+    league: NFL
+    teams:
+    - Arizona Cardinals
+    - Atlanta Falcons
+    - Baltimore Ravens
+    - Buffalo Bills
+    - Carolina Panthers
+    - Chicago Bears
+    - Cincinnati Bengals
+    - Cleveland Browns
+    - Dallas Cowboys
+    - Denver Broncos
+    - Detroit Lions
+    - Green Bay Packers
+    - Houston Texans
+    - Indianapolis Colts
+    - Jacksonville Jaguars
+    - Kansas City Chiefs
+    - Las Vegas Raiders
+    - Los Angeles Chargers
+    - Los Angeles Rams
+    - Miami Dolphins
+    - Minnesota Vikings
+    - New England Patriots
+    - New Orleans Saints
+    - New York Giants
+    - New York Jets
+    - Philadelphia Eagles
+    - Pittsburgh Steelers
+    - San Francisco 49ers
+    - Seattle Seahawks
+    - Tampa Bay Buccaneers
+    - Tennessee Titans
+    - Washington Commanders
+    former_teams:
+    - Baltimore Colts
+    - Boston Patriots
+    - Boston Yanks
+    - Chicago Cardinals
+    - Cleveland Rams
+    - Dallas Texans
+    - Houston Oilers
+    - Los Angeles Raiders
+    - New York Bulldogs
+    - New York Titans
+    - New York Yanks
+    - Oakland Raiders
+    - Phoenix Cardinals
+    - San Diego Chargers
+    - St. Louis Cardinals
+    - St. Louis Rams
+    - Tennessee Oilers
+    - The Yanks
+    - Washington Football Team
+    - Washington Redskins
+  - id: soccer
+    label: Soccer
+    localized:
+      es:
+        label: Fútbol
+    league: MLS
+    teams:
+    - Atlanta United
+    - Austin FC
+    - CF Montréal
+    - Charlotte FC
+    - Chicago Fire FC
+    - Colorado Rapids
+    - Columbus Crew
+    - D.C. United
+    - FC Cincinnati
+    - FC Dallas
+    - Houston Dynamo FC
+    - Inter Miami CF
+    - LA Galaxy
+    - Los Angeles Football Club
+    - Minnesota United FC
+    - Nashville SC
+    - New England Revolution
+    - New York City Football Club
+    - Orlando City
+    - Philadelphia Union
+    - Portland Timbers
+    - Real Salt Lake
+    - Red Bull New York
+    - San Diego FC
+    - San Jose Earthquakes
+    - Seattle Sounders FC
+    - Sporting Kansas City
+    - St. Louis CITY SC
+    - Toronto FC
+    - Vancouver Whitecaps FC
+    former_teams:
+    - Chicago Fire
+    - Chivas USA
+    - Columbus Crew SC
+    - Columbus SC
+    - Dallas Burn
+    - Houston Dynamo
+    - Kansas City Wiz
+    - Kansas City Wizards
+    - MetroStars
+    - Miami Fusion
+    - Montreal Impact
+    - New York Red Bulls
+    - NY/NJ MetroStars
+    - San Jose Clash
+    - Tampa Bay Mutiny
+  - id: hockey
+    label: Hockey
+    localized:
+      es:
+        label: Hockey
+    league: NHL
+    teams:
+    - Anaheim Ducks
+    - Boston Bruins
+    - Buffalo Sabres
+    - Calgary Flames
+    - Carolina Hurricanes
+    - Chicago Blackhawks
+    - Colorado Avalanche
+    - Columbus Blue Jackets
+    - Dallas Stars
+    - Detroit Red Wings
+    - Edmonton Oilers
+    - Florida Panthers
+    - Los Angeles Kings
+    - Minnesota Wild
+    - Montréal Canadiens
+    - Nashville Predators
+    - New Jersey Devils
+    - New York Islanders
+    - New York Rangers
+    - Ottawa Senators
+    - Philadelphia Flyers
+    - Pittsburgh Penguins
+    - San Jose Sharks
+    - Seattle Kraken
+    - St. Louis Blues
+    - Tampa Bay Lightning
+    - Toronto Maple Leafs
+    - Utah Mammoth
+    - Vancouver Canucks
+    - Vegas Golden Knights
+    - Washington Capitals
+    - Winnipeg Jets
+    former_teams:
+    - Arizona Coyotes
+    - Atlanta Flames
+    - Atlanta Thrashers
+    - Bay Area Seals
+    - California Golden Seals
+    - California Seals
+    - Chicago Black Hawks
+    - Cleveland Barons
+    - Colorado Rockies
+    - Hartford Whalers
+    - Kansas City Scouts
+    - Mighty Ducks of Anaheim
+    - Minnesota North Stars
+    - Oakland Seals
+    - Phoenix Coyotes
+    - Quebec Nordiques
+    - Utah Hockey Club
   - id: baseball
     label: Baseball
     localized:
       es:
         label: Béisbol
+    league: MLB
+    teams:
+    - Arizona Diamondbacks
+    - Athletics
+    - Atlanta Braves
+    - Baltimore Orioles
+    - Boston Red Sox
+    - Chicago Cubs
+    - Chicago White Sox
+    - Cincinnati Reds
+    - Cleveland Guardians
+    - Colorado Rockies
+    - Detroit Tigers
+    - Houston Astros
+    - Kansas City Royals
+    - Los Angeles Angels
+    - Los Angeles Dodgers
+    - Miami Marlins
+    - Milwaukee Brewers
+    - Minnesota Twins
+    - New York Mets
+    - New York Yankees
+    - Philadelphia Phillies
+    - Pittsburgh Pirates
+    - San Diego Padres
+    - San Francisco Giants
+    - Seattle Mariners
+    - St. Louis Cardinals
+    - Tampa Bay Rays
+    - Texas Rangers
+    - Toronto Blue Jays
+    - Washington Nationals
+    former_teams:
+    - Anaheim Angels
+    - Baltimore Elite Giants
+    - Birmingham Black Barons
+    - Boston Braves
+    - Brooklyn Dodgers
+    - California Angels
+    - Chicago American Giants
+    - Cincinnati Redlegs
+    - Cincinnati-Indianapolis Clowns
+    - Cleveland Buckeyes
+    - Cleveland Indians
+    - Florida Marlins
+    - Homestead Grays
+    - Houston Colt .45s
+    - Indianapolis Clowns
+    - Kansas City Athletics
+    - Kansas City Monarchs
+    - Los Angeles Angels of Anaheim
+    - Memphis Red Sox
+    - Milwaukee Braves
+    - Montreal Expos
+    - New York Black Yankees
+    - New York Cubans
+    - New York Giants
+    - Newark Eagles
+    - Oakland Athletics
+    - Philadelphia Athletics
+    - Philadelphia Stars
+    - Seattle Pilots
+    - St. Louis Browns
+    - Tampa Bay Devil Rays
+    - Washington Senators
 i18n:
   default_lang: en
   supported_langs:

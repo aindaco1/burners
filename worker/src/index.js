@@ -9372,7 +9372,6 @@ function buildAdminStoreEditableProduct(product = {}, overrides = {}, env = {}) 
     collections: [product.collection_label || product.collection || product.event, ...(product.additional_collections || [])].filter(Boolean),
     storefrontCategory: String(product?.category_label || product?.category || '').trim(),
     teams: product.teams || [],
-    cardYear: product.card_year || '',
     season: product.season || '',
     tags: product.tags || [],
     shippingPreset: String(product?.shipping_preset || '').trim(),
@@ -9881,6 +9880,7 @@ function normalizeAdminStoreProductPublishBody(body = {}, env = {}, options = {}
     const id = slugifyAdminId(name.normalize('NFKD').replace(/\p{M}/gu, ''));
     frontMatter.push({ key, replacement: adminStoreProductScalarLine(key, id, 'string') });
     frontMatter.push({ key: labelKey, remove: id === name, replacement: adminStoreProductScalarLine(labelKey, name, 'string') });
+    return id;
   }
 
   if (hasAdminStoreProductPatchField(fields, 'collections') || hasAdminStoreProductPatchField(fields, 'collection')) {
@@ -9894,17 +9894,21 @@ function normalizeAdminStoreProductPublishBody(body = {}, env = {}, options = {}
     }
     changedFields.push('collections');
   }
+  let sport = product?.category || '';
+  let teams = product?.teams || [];
   if (hasAdminStoreProductPatchField(fields, 'storefrontCategory')) {
     if (fields.storefrontCategory === '') {
+      sport = '';
       frontMatter.push({ key: 'storefront_category', remove: true }, { key: 'category_label', remove: true });
     } else {
-      writeFilter('storefront_category', 'category_label', filterName(fields.storefrontCategory, 'Sport'));
+      sport = writeFilter('storefront_category', 'category_label', filterName(fields.storefrontCategory, 'Sport'));
     }
     changedFields.push('storefrontCategory');
   }
   for (const [key, label] of [['teams', 'Team'], ['tags', 'Tag']]) {
     if (!hasAdminStoreProductPatchField(fields, key)) continue;
     const values = filterList(fields[key], label);
+    if (key === 'teams') teams = values;
     if (key === 'tags') {
       const sports = new Set([...(catalog.defaults.sports || []), fields.storefrontCategory,
         ...Array.from(catalog.productById.values()).flatMap(card => [card.category, card.category_label])]
@@ -9914,16 +9918,32 @@ function normalizeAdminStoreProductPublishBody(body = {}, env = {}, options = {}
     frontMatter.push({ key, remove: key === 'teams' && !values.length, replacement: key + ': ' + JSON.stringify(values) });
     changedFields.push(key);
   }
-  for (const [field, key] of [['cardYear', 'card_year'], ['season', 'season']]) {
-    if (!hasAdminStoreProductPatchField(fields, field)) continue;
-    const value = typeof fields[field] === 'string' ? fields[field].trim() : null;
-    const valid = field === 'cardYear' ? /^[1-9]\d{3}$/ : /^[1-9]\d{3}(-[1-9]\d{3})?$/;
-    if (value === null || (value && (!valid.test(value) || (value.includes('-') && value.slice(0, 4) >= value.slice(5))))) {
-      errors.push(field === 'cardYear' ? 'Use a four-digit card year.' : 'Use a year or an increasing season range, e.g. 1973-1974.');
-      continue;
+  if (teams.length && !sport) errors.push('Choose a sport before adding teams.');
+  const rosters = catalog.defaults.teams_by_sport || {};
+  const roster = Object.hasOwn(rosters, sport) ? rosters[sport] : [];
+  for (const team of teams) {
+    const key = team.normalize().toLowerCase();
+    if (sport && !roster.includes(key) && Object.values(rosters).some(list => list.includes(key))) {
+      errors.push(team + ' does not play the selected sport.');
     }
-    frontMatter.push({ key, remove: !value, replacement: adminStoreProductScalarLine(key, value, 'string') });
-    changedFields.push(field);
+  }
+  if (hasAdminStoreProductPatchField(fields, 'season')) {
+    let value = typeof fields.season === 'string' ? fields.season.trim() : null;
+    const match = value?.match(/^([1-9]\d{3})(?:-(\d{2}|[1-9]\d{3}))?$/);
+    if (value !== '' && !match) {
+      errors.push('Use a season like 1974 or 1986-87.');
+    } else if (match?.[2]) {
+      const [, first, last] = match;
+      const end = last.slice(-2);
+      const rollover = first.endsWith('99') && end === '00';
+      if ((!rollover && end <= first.slice(-2)) ||
+          (last.length === 4 && last !== (rollover ? String(Number(first) + 1) : first.slice(0, 2) + end))) {
+        errors.push('The season must end after it starts.');
+      }
+      value = first + '-' + end;
+    }
+    frontMatter.push({ key: 'season', remove: !value, replacement: adminStoreProductScalarLine('season', value || '', 'string') });
+    changedFields.push('season');
   }
 
   addScalarField('name', 'name', 'Product name', { required: true, max: 160 });

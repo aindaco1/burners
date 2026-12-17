@@ -187,6 +187,15 @@ site_url = String(config['url'] || '').sub(%r{/+\z}, '')
 shipping_config = config['shipping'].is_a?(Hash) ? config['shipping'] : {}
 shipping_presets = shipping_config['presets'].is_a?(Hash) ? shipping_config['presets'] : {}
 
+sports = Array(config.dig('storefront', 'categories'))
+# Names can belong to multiple sports (e.g. baseball and football Giants).
+teams_by_sport = sports.to_h do |sport|
+  names = Array(sport['teams']) + Array(sport['former_teams'])
+  keys = names.map { |team| team.unicode_normalize.downcase }
+  raise "Duplicate team in #{sport['id']}" unless keys.uniq == keys
+  [sport.fetch('id'), keys]
+end
+
 products = Dir.glob(File.join(PRODUCTS_DIR, '*.md')).sort.filter_map do |path|
   product, body = load_front_matter(path)
   filename_slug = File.basename(path, '.md')
@@ -195,12 +204,24 @@ products = Dir.glob(File.join(PRODUCTS_DIR, '*.md')).sort.filter_map do |path|
   status = present_string(product['status']) || 'active'
   next if status == 'archive'
 
-  year = present_string(product['card_year'])
+  sport = default_storefront_category(product, config)
+  teams = Array(product['teams']).map(&:to_s)
+  teams.each do |team|
+    raise "Choose a sport for #{team} in #{path}" if sport.empty?
+    # Published custom teams join the same directory as the league defaults.
+    key = team.unicode_normalize.downcase
+    roster = teams_by_sport[sport] ||= []
+    next if roster.include?(key)
+
+    raise "Wrong sport for #{team} in #{path}" if teams_by_sport.values.any? { |list| list.include?(key) }
+    roster << key
+  end
+
   season = present_string(product['season'])
-  raise "Invalid card year in #{path}" if year && !year.match?(/\A[1-9]\d{3}\z/)
   if season
     first, last = season.split('-')
-    raise "Invalid season in #{path}" unless season.match?(/\A[1-9]\d{3}(-[1-9]\d{3})?\z/) && (!last || first < last)
+    raise "Invalid season in #{path}" unless season.match?(/\A[1-9]\d{3}(-\d{2})?\z/) &&
+      (!last || last > first[-2..] || (first.end_with?('99') && last == '00'))
   end
 
   type = present_string(product['fulfillment_type']) || present_string(product['type']) || 'physical'
@@ -252,12 +273,11 @@ products = Dir.glob(File.join(PRODUCTS_DIR, '*.md')).sort.filter_map do |path|
     'launch_test' => product.fetch('launch_test', false) == true,
     'order' => numeric(product['order'], 1_000_000),
     'collection' => default_collection(product, config),
-    'category' => default_storefront_category(product, config),
+    'category' => sport,
     'collection_label' => present_string(product['collection_label']),
     'additional_collections' => Array(product['additional_collections']).map(&:to_s),
     'category_label' => present_string(product['category_label']),
-    'teams' => Array(product['teams']).map(&:to_s),
-    'card_year' => year,
+    'teams' => teams,
     'season' => season,
     'tags' => Array(product['tags']).map(&:to_s),
     'localized_paths' => product_localized_paths(config, product, slug),
@@ -286,7 +306,8 @@ snapshot_body = {
   'source' => '_products',
   'defaults' => {
     'currency' => 'USD',
-    'sports' => Array(config.dig('storefront', 'categories')).flat_map do |sport|
+    'teams_by_sport' => teams_by_sport,
+    'sports' => sports.flat_map do |sport|
       [sport['id'], sport['label'], *sport.fetch('localized', {}).values.map { |label| label['label'] }]
     end.compact.map(&:downcase).uniq,
     'tax_category' => 'standard'
