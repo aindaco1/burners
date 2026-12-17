@@ -7,7 +7,7 @@ price: 50
 image: "/assets/images/buggin-out.jpg"
 type: "product"
 fulfillment_type: "physical"
-status: "active"
+status: "archived"
 category: "dustwave"
 order: 1000
 shipping_preset: "card"
