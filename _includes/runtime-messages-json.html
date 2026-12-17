@@ -1,5 +1,8 @@
 {%- assign lang = include.lang | default: page.lang | default: site.i18n.default_lang | default: site.lang | default: "en" -%}
 {
+{%- if include.admin or page.order_success_script -%}
+  "software": {{ site.data.i18n[lang].software | default: site.data.i18n.en.software | jsonify }},
+{%- endif -%}
 {%- unless include.admin -%}
 {%- assign platform_title = site.platform.name | default: site.title -%}
 {%- assign platform_company = site.platform.company_name | default: site.author | default: platform_title -%}
@@ -156,7 +159,6 @@
   "orderSuccess": {{ site.data.i18n[lang].runtime.order_success | default: site.data.i18n.en.runtime.order_success | jsonify }}
   {%- endif -%}
 {%- else -%}
-  "software": {{ site.data.i18n[lang].software | default: site.data.i18n.en.software | jsonify }},
   "admin": {
     "tableRows": {{ site.data.i18n[lang].admin.tableRows | default: site.data.i18n.en.admin.tableRows | jsonify }},
     "tableRowsAll": {{ site.data.i18n[lang].admin.tableRowsAll | default: site.data.i18n.en.admin.tableRowsAll | jsonify }},

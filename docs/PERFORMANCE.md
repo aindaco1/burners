@@ -6,7 +6,7 @@ Whole Card Burners serves the storefront and admin UI from GitHub Pages. The sta
 
 - The binder and first image preload share the same responsive sizes. The two-column mobile layout gives a card 44% of the space inside the page margins. At 390px and 2× density, a square card needs the 320px WebP. The detail page has its own larger image slot.
 - The filter toolbar reserves its height while the script loads. An unfiltered visit builds team options when the picker first opens. Sport changes rebuild the roster. Team selections reuse it.
-- Storefront pages send cart messages, with lookup and confirmation messages on their own routes. The dashboard sends admin and software messages. The QR generator and drawing tools load when Marketing opens.
+- Storefront pages send cart messages, with lookup and confirmation messages on their own routes. Confirmation and admin pages also load the software messages used by the shared license controls. The QR generator and drawing tools load when Marketing opens.
 - The Pages packager hashes the shipped JavaScript and CSS to version their URLs and the cart loader. Publishing new card data keeps the same version. Editing a script or stylesheet changes it.
 - Staging deliberately uses `noindex`. Check Lighthouse performance, accessibility and best practices on the Pages package. The pre-merge SEO audit uses an isolated indexable build.
 
