@@ -5431,7 +5431,7 @@
     var choices = createElement('div', 'admin-store-products__rsvp-choices');
     choices.dataset.storeRsvpChoices = 'true';
     var choicesHeader = createElement('div', 'admin-store-products__rsvp-choices-header');
-    choicesHeader.appendChild(createHeadingWithHelp('h5', 'admin-store-products__rsvp-choices-title', localizedAdminText('rsvpChoicesTitle'), {
+    choicesHeader.appendChild(createHeadingWithHelp('h4', 'admin-store-products__rsvp-choices-title', localizedAdminText('rsvpChoicesTitle'), {
       path: 'store-product-rsvp-choices',
       help: localizedAdminText('rsvpChoicesHelp')
     }));
@@ -5561,7 +5561,7 @@
 
     var header = createElement('div', 'admin-store-products__rsvp-builder-header');
     var heading = createElement('div', 'admin-store-products__rsvp-builder-heading');
-    heading.appendChild(createHeadingWithHelp('h4', 'admin-store-products__rsvp-builder-title', localizedAdminText('rsvpQuestionsTitle'), {
+    heading.appendChild(createHeadingWithHelp('h3', 'admin-store-products__rsvp-builder-title', localizedAdminText('rsvpQuestionsTitle'), {
       path: 'store-product-rsvp-questions',
       help: localizedAdminText('rsvpQuestionsHelp')
     }));

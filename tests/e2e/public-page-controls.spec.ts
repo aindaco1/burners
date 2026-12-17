@@ -420,11 +420,13 @@ test.describe('Store Public Page Controls', () => {
     await expect(cart.locator('input[type="number"]').first()).toHaveValue('2');
     await expect(cart).toContainText('Subtotal $60.00');
 
-    await cart.locator('button', { hasText: '+' }).click();
+    const increase = cart.getByRole('button', { name: 'Increase quantity' });
+    await increase.press('Enter');
+    await expect(increase).toBeFocused();
     await expect(cart.locator('input[type="number"]').first()).toHaveValue('3');
     await expect(cart).toContainText('Subtotal $90.00');
 
-    await cart.locator('button', { hasText: '-' }).click();
+    await cart.getByRole('button', { name: 'Decrease quantity' }).click();
     await expect(cart.locator('input[type="number"]').first()).toHaveValue('2');
     await expect(cart).toContainText('Subtotal $60.00');
     await expectNoHorizontalOverflow(page);
@@ -608,6 +610,11 @@ test.describe('Store Public Page Controls', () => {
       await page.keyboard.press('Escape');
       await expect(add).toBeFocused();
       await expect(page.locator('#header-cart-btn')).toHaveAccessibleName(/\$50\.00/);
+      await page.locator('#header-cart-btn').press('Enter');
+      await cart.locator('[data-remove-item]').press('Enter');
+      await expect(cart.locator('button.store-first-party-cart__close')).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#header-cart-btn')).toBeFocused();
       await expectNoHorizontalOverflow(page);
       expect(calls).toEqual([]);
     });

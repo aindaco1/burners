@@ -62,6 +62,9 @@ select:focus {
   outline: 0;
 }
 
+// Inverting foreground and background together fades the label through grey.
+.btn { transition-property: transform, box-shadow; }
+
 // Disabled state - ensure sufficient contrast
 button:disabled,
 .btn:disabled,
