@@ -302,7 +302,8 @@ select.store-first-party-cart__input--select {
     [role=group] { padding-left:84px; gap:4px; }
     span { font-size:11px; }
     button { font-size:12px; padding-inline:6px; letter-spacing:-.015em; }
-    select { font-size:16px; width:203px; min-height:36px; }
+    // Match 12px Inter's x-height (0.545 × 12 / 16) without bypassing the platform's iOS focus-zoom guard.
+    select { font-size-adjust:.41; min-height:36px; }
     p { margin-left:0; }
   }
   .binder {
