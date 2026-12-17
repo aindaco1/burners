@@ -67,6 +67,21 @@
   }
 }
 .studio-login { margin-bottom:15px; font-size:14px; }
+.share-open, #share :is(button,a) {
+  border:2px solid; border-radius:32px; background:var(--stock); color:var(--ink);
+  min-height:42px; padding:8px 12px; font:700 14px Inter; cursor:pointer;
+  &:hover { background:var(--marker); }
+}
+.share-open { height:46px; padding:9px; }
+#share {
+  margin:auto; width:min(92vw,510px); padding:12px; background:var(--stock); color:var(--ink);
+  &::backdrop { background:#000a; }
+  img,input { width:100%; margin:10px 0; }
+  div { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  img + div > * { flex:1 0 40%; text-align:center; }
+  strong { margin-right:auto; font:24px var(--display); text-transform:uppercase; }
+  [data-copy] { background:var(--marker); }
+}
 .album-page .page-content { width:100%; padding:0; max-width:none; margin:0; }
 .album-page .site-footer__logo { max-width:48px; }
 .album-page .site-footer__logo img { width:40px; height:40px; }
@@ -269,6 +284,7 @@ select.store-first-party-cart__input--select {
   .binder .storefront__grid { background:linear-gradient(to right, transparent calc(33.333% - .5px),#d3cfc4 33.333%,transparent calc(33.333% + .5px),transparent calc(66.667% - .5px),#d3cfc4 66.667%, transparent calc(66.667% + .5px)); }
 }
 @media(max-width:980px) {
+  .album-head { gap:12px; }
   .album-head .album-artist img { display:none; }
   .binder .storefront__grid { grid-template-columns:repeat(2,minmax(0,1fr)); background:linear-gradient(to right, transparent calc(50% - .5px),#cbc8be 50%,transparent calc(50% + .5px)); }
 }
@@ -279,7 +295,7 @@ select.store-first-party-cart__input--select {
   .album-page .site-footer__policies { display:flex; row-gap:8px; font-size:14px; overflow-wrap:anywhere; }
   .album-width, .album-page #main-content { width:calc(100% - 32px); }
   .album-head:not(.album-head--admin) {
-    padding:18px 0 12px; display:grid; grid-template-columns:1fr auto; gap:13px;
+    padding:18px 0 12px; display:grid; grid-template-columns:1fr auto auto; gap:13px;
     .album-home { grid-column:1/-1; width:min(100%,460px); margin:auto; }
     .album-artist { font-size:15px; gap:8px; }
     .album-artist img { display:block; width:48px; }

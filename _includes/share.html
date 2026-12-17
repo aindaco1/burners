@@ -1,0 +1,22 @@
+{%- assign labels = site.data.i18n[current_lang].burners -%}
+{%- capture filename -%}whole-card-burners{% if is_store_product %}-{{ page.identifier | slugify }}{% endif %}{%- endcapture -%}
+<button type="button" class="share-open" aria-label="{{ labels.share }}" title="{{ labels.share }}" aria-haspopup="dialog" aria-controls="share" hidden>
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 15V2m-5 5 5-5 5 5M4 11v10h16V11"/>
+  </svg>
+</button>
+<dialog id="share" aria-labelledby="share-label" closedby="any">
+  <div>
+    <strong id="share-label">{{ labels.share }}</strong>
+    <button type="button" data-close aria-label="{{ labels.close }}">✕</button>
+  </div>
+  <img alt="">
+  <div>
+    <button type="button" data-copy>{{ labels.copy }}</button>
+    <button type="button" data-native hidden>{{ labels.share }} ↗</button>
+    <a download="{{ filename }}.jpg">{{ labels.save }}</a>
+    {% if share_dir %}<a href="{{ share_dir }}story.jpg" download="{{ filename }}-story.jpg">{{ labels.story }}</a>{% endif %}
+  </div>
+  <span role="status" data-copied="{{ labels.copied }}" data-manual="{{ labels.manual_copy }}"></span>
+  <input type="text" readonly hidden aria-label="{{ labels.manual_copy }}">
+</dialog>

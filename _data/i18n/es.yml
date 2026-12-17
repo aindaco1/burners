@@ -855,6 +855,13 @@ software:
   grant_reconcile: "El envío del correo requiere revisión"
 
 burners:
+  share: "Compartir"
+  copy: "Copiar enlace"
+  copied: "Enlace copiado"
+  manual_copy: "Selecciona y copia este enlace"
+  save: "Guardar imagen"
+  story: "Guardar historia"
+  close: "Cerrar"
   filters: "Filtros"
   collection: "Colecciones"
   sport: "Deportes"

@@ -11,7 +11,6 @@
   {%- unless default_image_url contains '://' or default_image_url contains 'data:' -%}
     {%- assign default_image_url = site_base | append: default_image_url -%}
   {%- endunless -%}
-  {%- assign default_description = site.description | strip_html | strip_newlines | replace: '  ', ' ' | strip -%}
   {%- assign jsonld_kind = include.kind -%}
   {%- assign is_store_product = false -%}
   {%- if page.collection == "products" or page.store_product == true -%}
@@ -44,11 +43,59 @@
   {%- if return_policy_category == "https://schema.org/MerchantReturnNotPermitted" -%}
     {%- assign returns_permitted = false -%}
   {%- endif -%}
-<script type="application/ld+json">
+  {%- assign page_url = site_base | append: page.url -%}
+  {%- assign page_id = page_url | append: '#page' -%}
+  {%- assign artist_id = site_base | append: '/#artist' -%}
+  {%- assign default_description = page.description | default: site.description | strip_html | strip_newlines | strip -%}
+  {%- capture graph -%}
 {
   "@context": "https://schema.org",
   "@graph": [
+    {
+      "@type": "Person",
+      "@id": {{ artist_id | jsonify }},
+      "name": {{ site.author | jsonify }}{% if same_as.size > 0 %},
+      "sameAs": {{ same_as | jsonify }}{% endif %}
+    },
+    {
+      "@type": "Organization",
+      "@id": {{ org_id | jsonify }},
+      "name": {{ platform_title | jsonify }},
+      "url": {{ site_base | jsonify }},
+      "logo": {{ default_image_url | jsonify }}{% unless site.preview_only %},
+      "email": {{ site.platform.support_email | default: '' | jsonify }},
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "email": {{ site.platform.support_email | default: '' | jsonify }},
+        "availableLanguage": {{ available_languages | jsonify }}
+      },
+      "hasMerchantReturnPolicy": {
+        "@type": "MerchantReturnPolicy",
+        "@id": {{ return_policy_id | jsonify }},
+        "applicableCountry": {{ return_policy_country | jsonify }},
+        "returnPolicyCategory": {{ return_policy_category | jsonify }}{% if finite_return_policy and return_policy_days > 0 %},
+        "merchantReturnDays": {{ return_policy_days | jsonify }}{% endif %}{% if returns_permitted and return_method != "" %},
+        "returnMethod": {{ return_method | jsonify }}{% endif %}{% if returns_permitted and return_fees != "" %},
+        "returnFees": {{ return_fees | jsonify }}{% endif %}
+      }{% endunless %}
+    },
+    {
+      "@type": "WebSite",
+      "@id": {{ website_id | jsonify }},
+      "url": {{ site_base | jsonify }},
+      "name": {{ platform_title | jsonify }},
+      "publisher": {"@id": {{ org_id | jsonify }}},
+      "inLanguage": {{ available_languages | jsonify }}
+    },
     {%- if jsonld_kind == "product" -%}
+    {%- if page.shipping_preset == 'card' -%}
+      {%- assign product = page -%}
+      {%- capture product_collection_label -%}{% include product-taxonomy.html product=page mode="collection_label" %}{%- endcapture -%}
+      {%- capture product_category_label -%}{% include product-taxonomy.html product=page mode="category_label" %}{%- endcapture -%}
+      {%- capture facts -%}{% include card-metadata.html structured=true %}{%- endcapture -%}
+      {%- assign facts = facts | strip -%}
+    {%- endif -%}
     {%- assign product_name = page.product_name | default: page.name | default: page.title | default: platform_title -%}
     {%- assign product_sku = page.sku | default: page.identifier | default: page.slug | default: product_name -%}
     {%- assign product_id = page.identifier | default: product_sku -%}
@@ -83,47 +130,42 @@
     {%- if product_variant_count > 0 -%}
       {%- assign has_variants = true -%}
     {%- endif -%}
-    {%- capture product_category_label -%}{% include product-taxonomy.html product=page mode="category_label" %}{%- endcapture -%}
-    {%- assign product_category_label = product_category_label | strip -%}
+    {%- assign product_node = page_url | append: '#product' -%}
+    {%- assign breadcrumbs = page_url | append: '#breadcrumbs' -%}
     {
-      "@type": "Organization",
-      "@id": {{ org_id | jsonify }},
-      "name": {{ platform_title | jsonify }},
-      "url": {{ site_base | jsonify }},
-      "email": {{ site.platform.support_email | default: '' | jsonify }},
-      "logo": {{ default_image_url | jsonify }},
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "contactType": "customer support",
-        "email": {{ site.platform.support_email | default: '' | jsonify }},
-        "availableLanguage": {{ available_languages | jsonify }}
-      },
-      "hasMerchantReturnPolicy": {
-        "@type": "MerchantReturnPolicy",
-        "@id": {{ return_policy_id | jsonify }},
-        "applicableCountry": {{ return_policy_country | jsonify }},
-        "returnPolicyCategory": {{ return_policy_category | jsonify }}{% if finite_return_policy and return_policy_days > 0 %},
-        "merchantReturnDays": {{ return_policy_days | jsonify }}{% endif %}{% if returns_permitted and return_method != "" %},
-        "returnMethod": {{ return_method | jsonify }}{% endif %}{% if returns_permitted and return_fees != "" %},
-        "returnFees": {{ return_fees | jsonify }}{% endif %}
-      }{% if same_as and same_as.size > 0 %},
-      "sameAs": {{ same_as | jsonify }}{% endif %}
+      "@type": "ItemPage",
+      "@id": {{ page_id | jsonify }},
+      "isPartOf": {"@id": {{ website_id | jsonify }}},
+      "mainEntity": {"@id": {{ product_node | jsonify }}},
+      "breadcrumb": {"@id": {{ breadcrumbs | jsonify }}},
+      "name": {{ product_name | jsonify }},
+      "inLanguage": {{ current_lang | jsonify }},
+      "url": {{ page_url | jsonify }}
     },
     {
+      {% if page.shipping_preset == 'card' %}
+      "@type": ["Product", "VisualArtwork"],
+      "creator": {"@id": {{ artist_id | jsonify }}},
+      "artform": {{ site.data.i18n[current_lang].burners.category | jsonify }},
+      {% if facts != "" %}"additionalProperty": [{{ facts }}],{% endif %}
+      {% if page.tags.size > 0 %}"keywords": {{ page.tags | jsonify }},{% endif %}
+      {% if page.storefront_category %}"category": {{ product_category_label | strip | jsonify }},{% endif %}
+      {% else %}
       "@type": "Product",
-      "@id": {{ site_base | append: page.url | append: "#product" | jsonify }},
-      "url": {{ site_base | append: page.url | jsonify }},
+      {% endif %}
+      "@id": {{ product_node | jsonify }},
+      "url": {{ page_url | jsonify }},
       "name": {{ product_name | jsonify }},
       "description": {{ product_description | jsonify }},
-      "image": {{ product_image_url | jsonify }},
+      "image": {
+        "@type": "ImageObject",
+        "contentUrl": {{ product_image_url | jsonify }},
+        "caption": {{ page.image_alt | default: product_name | jsonify }}
+      },
       "sku": {{ product_sku | jsonify }},
       "productID": {{ product_id | jsonify }},
-      "inLanguage": {{ current_lang | jsonify }}{% if product_category_label != "" %},
-      "category": {{ product_category_label | jsonify }}{% endif %},
-      "brand": {
-        "@type": "Brand",
-        "name": {{ site.platform.company_name | default: platform_title | jsonify }}
-      },
+      "inLanguage": {{ current_lang | jsonify }},
+      "brand": {"@type": "Brand", "name": {{ platform_title | jsonify }}}{% unless site.preview_only %},
       "offers": {% if has_variants %}[
         {%- for variant in product_variants -%}
           {%- assign variant_price = variant.price | default: product_price | plus: 0 -%}
@@ -163,85 +205,51 @@
         "seller": {
           "@id": {{ org_id | jsonify }}
         }
-      }{% endif %}
+      }{% endif %}{% endunless %}
     },
     {
       "@type": "BreadcrumbList",
-      "@id": {{ site_base | append: page.url | append: "#breadcrumbs" | jsonify }},
+      "@id": {{ breadcrumbs | jsonify }},
       "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": {{ platform_title | jsonify }},
-          "item": {{ site_base | append: localized_home_path | jsonify }}
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": {{ product_name | jsonify }},
-          "item": {{ site_base | append: page.url | jsonify }}
-        }
+        {"@type":"ListItem","position":1,"name":{{ platform_title | jsonify }},"item":{{ site_base | append: localized_home_path | jsonify }}},
+        {"@type":"ListItem","position":2,"name":{{ product_name | jsonify }},"item":{{ page_url | jsonify }}}
       ]
     }
     {%- else -%}
     {
-      "@type": "Organization",
-      "@id": {{ org_id | jsonify }},
-      "name": {{ platform_title | jsonify }},
-      "url": {{ site_base | jsonify }},
-      "email": {{ site.platform.support_email | default: '' | jsonify }},
-      "logo": {{ default_image_url | jsonify }},
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "contactType": "customer support",
-        "email": {{ site.platform.support_email | default: '' | jsonify }},
-        "availableLanguage": {{ available_languages | jsonify }}
-      },
-      "hasMerchantReturnPolicy": {
-        "@type": "MerchantReturnPolicy",
-        "@id": {{ return_policy_id | jsonify }},
-        "applicableCountry": {{ return_policy_country | jsonify }},
-        "returnPolicyCategory": {{ return_policy_category | jsonify }}{% if finite_return_policy and return_policy_days > 0 %},
-        "merchantReturnDays": {{ return_policy_days | jsonify }}{% endif %}{% if returns_permitted and return_method != "" %},
-        "returnMethod": {{ return_method | jsonify }}{% endif %}{% if returns_permitted and return_fees != "" %},
-        "returnFees": {{ return_fees | jsonify }}{% endif %}
-      }{% if same_as and same_as.size > 0 %},
-      "sameAs": {{ same_as | jsonify }}{% endif %}
-    },
-    {
-      "@type": "WebSite",
-      "@id": {{ website_id | jsonify }},
-      "url": {{ site_base | jsonify }},
+      "@type": "CollectionPage",
+      "@id": {{ page_id | jsonify }},
+      "isPartOf": {"@id": {{ website_id | jsonify }}},
+      "url": {{ page_url | jsonify }},
       "name": {{ platform_title | jsonify }},
       "description": {{ default_description | jsonify }},
-      "publisher": {
-        "@id": {{ org_id | jsonify }}
-      },
       "inLanguage": {{ current_lang | jsonify }},
-      "availableLanguage": {{ available_languages | jsonify }}
+      "about": {"@id": {{ artist_id | jsonify }}},
+      "mainEntity": {
+        "@type":"ItemList",
+        "itemListElement": [
+          {%- assign position = 0 -%}
+          {%- assign products = site.products | sort: "order" -%}
+          {%- for card in products -%}
+            {%- capture visible -%}{% include storefront-product-visible.html product=card %}{%- endcapture -%}
+            {%- unless visible == "true" -%}{% continue %}{%- endunless -%}
+            {%- assign card_path = card.localized_paths[current_lang] | default: card.url -%}
+            {%- assign position = position | plus: 1 -%}
+            {% if position > 1 %},{% endif %}{
+              "@type": "ListItem",
+              "position": {{ position }},
+              "name": {{ card.localized[current_lang].name | default: card.name | default: card.title | jsonify }},
+              "url": {{ site_base | append: card_path | jsonify }},
+              "item": {"@id": {{ site_base | append: card_path | append: '#product' | jsonify }}}
+            }
+          {%- endfor -%}
+        ],
+        "numberOfItems": {{ position }}
+      }
     }
-    {%- if page.translation_key and page.translation_key != "home" -%},
-    {
-      "@type": "BreadcrumbList",
-      "@id": {{ site_base | append: page.url | append: "#breadcrumbs" | jsonify }},
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": {{ platform_title | jsonify }},
-          "item": {{ site_base | append: localized_home_path | jsonify }}
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": {{ page.title | default: platform_title | jsonify }},
-          "item": {{ site_base | append: page.url | jsonify }}
-        }
-      ]
-    }
-    {%- endif -%}
     {%- endif -%}
   ]
 }
-</script>
+  {%- endcapture -%}
+<script type="application/ld+json">{{ graph | replace: '<', '\u003c' }}</script>
 {%- endunless -%}

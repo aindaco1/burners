@@ -12,6 +12,7 @@ site = Jekyll::Site.new(Jekyll.configuration('source' => Dir.pwd, 'quiet' => tru
 site.read
 request = JSON.parse(STDIN.read)
 site.config['seo']['merchant_return_policy'] = request.fetch('policy')
+site.config['preview_only'] = request.fetch('preview', false)
 page = request.fetch('page')
 puts Liquid::Template.parse('{% include seo-json-ld.html %}').render!(
   { 'site' => site.site_payload['site'], 'page' => page },
@@ -20,6 +21,25 @@ puts Liquid::Template.parse('{% include seo-json-ld.html %}').render!(
 `;
 
 describe('rendered Offer return policies', () => {
+  it('keeps authored card text inside JSON and omits unverified facts and sales terms on staging', () => {
+    const name = 'Two "Tags" & </script><script>test</script>';
+    const html = execFileSync('ruby', ['-e', renderScript], {
+      cwd: path.resolve(__dirname, '../..'),
+      encoding: 'utf8',
+      input: JSON.stringify({
+        preview: true, policy: {},
+        page: { store_product: true, lang: 'en', shipping_preset: 'card', name,
+          url: '/products/two-tags/', inventory: 1, price: 50 }
+      })
+    });
+    expect(html.match(/<\/script>/g)).toHaveLength(1);
+    const graph = JSON.parse(html.match(/<script[^>]*>([\s\S]*?)<\/script>/)![1])['@graph'];
+    const card = graph.find(node => node['@type'].includes('VisualArtwork'));
+    expect(card.name).toBe(name);
+    for (const key of ['offers', 'category', 'additionalProperty', 'keywords']) expect(card).not.toHaveProperty(key);
+    expect(graph.find(node => node['@type'] === 'Organization')).not.toHaveProperty('hasMerchantReturnPolicy');
+  });
+
   it.each(['en', 'es'].flatMap(lang => [false, true].map(variants => ({ lang, variants }))))(
     'links every Offer to the configured policy ($lang, variants=$variants)',
     ({ lang, variants }) => {

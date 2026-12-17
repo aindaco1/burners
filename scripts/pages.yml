@@ -2,6 +2,7 @@
 url: &site https://burners.dustwave.xyz
 baseurl: ""
 pages_preview: true
+social_posters: true
 preview_only: true
 platform:
   site_url: *site

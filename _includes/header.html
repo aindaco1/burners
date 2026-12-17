@@ -23,6 +23,9 @@
       <img src="{{ header_logo_path | relative_url | escape }}" width="76" height="70" alt="">
       <span>{% include t.html key='burners.category' lang=current_lang %}<br>{% include t.html key='burners.by' lang=current_lang %} <u>{{ site.author | escape }}</u></span>
     </a>
+    {% if page_indexable != false and is_store_product or page.translation_key == "home" %}
+      {% include share.html %}
+    {% endif %}
     {% include cart-icon.html %}
   {% else %}
     <a href="{{ home_url | strip | relative_url }}">{% include t.html key='burners.view_store' lang=current_lang %} ↗</a>

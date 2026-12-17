@@ -88,10 +88,11 @@ describe('Whole Card Burners staging workflow', () => {
     const commands = preview.steps.filter(step => step.run && !step.if).map(step => step.run);
     expect(commands).toEqual([
       'npm ci', 'npm ci --prefix worker', 'cp scripts/preview.yml _config.local.yml',
+      './node_modules/.bin/playwright install --with-deps --only-shell chromium',
       'npm run test:premerge'
     ]);
     expect(preview.steps.find(step => step.run?.includes('npm run test:e2e'))).toMatchObject({
-      if: "github.event_name == 'pull_request'", run: expect.stringContaining('playwright install')
+      if: "github.event_name == 'pull_request'", run: 'npm run test:e2e'
     });
     const checked = preview.steps.findIndex(step => step.run === 'npm run test:premerge');
     for (const [i, step] of preview.steps.entries()) {

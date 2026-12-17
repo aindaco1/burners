@@ -855,6 +855,13 @@ software:
   grant_reconcile: "Email delivery needs review"
 
 burners:
+  share: "Share"
+  copy: "Copy link"
+  copied: "Link copied"
+  manual_copy: "Select and copy this link"
+  save: "Save image"
+  story: "Save Story"
+  close: "Close"
   filters: "Filters"
   collection: "Collections"
   sport: "Sports"
