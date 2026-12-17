@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import { expectNoHorizontalOverflow } from './helpers/mobile';
 import { gotoDomReady } from './helpers/navigation';
 import { routeCheckoutHold } from './helpers/checkout';
-import { waitForStableRendering } from './helpers/rendering';
+import { expectInsetCaret, waitForStableRendering } from './helpers/rendering';
 
 const SITE_BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:4002';
 
@@ -133,6 +133,29 @@ test.describe('Store Public Page Controls', () => {
       await expect(page).toHaveURL(new URL(home, SITE_BASE).href);
     });
 
+    test('compact controls keep their names, keyboard actions and framing at ' + home, async ({ page }) => {
+      await gotoDomReady(page, home);
+      const toggle = page.locator('.album-toggle');
+      const mat = page.locator('[data-view="mat"]');
+      await toggle.press('Enter');
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      for (const width of [1280, 768, 390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        await waitForStableRendering(page);
+        await expectNoHorizontalOverflow(page);
+        await expect(toggle).toHaveAccessibleName(/Filters|Filtros/);
+        await expect(mat).toHaveAccessibleName(/Work mat|Mesa/);
+        const tops = await page.locator('.album-tools button').evaluateAll(buttons =>
+          buttons.map(button => Math.round(button.getBoundingClientRect().top)));
+        expect(new Set(tops).size, `Toolbar at ${width}px: ${tops}`).toBe(1);
+      }
+      await mat.press('Space');
+      await expect(page.locator('.binder')).toHaveClass(/work-mat/);
+      await toggle.press('Enter');
+      await expect(page.locator('#album-filters')).toBeHidden();
+      await expect(mat).toHaveAttribute('aria-pressed', 'true');
+    });
+
     test('teams follow the chosen sport and browser history at ' + home, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await gotoDomReady(page, home);
@@ -141,6 +164,7 @@ test.describe('Store Public Page Controls', () => {
       const options = team.locator('option:not([value=""])');
       const sport = (id: string) => page.locator(`[data-filter-options="sport"] button[value="${id}"]`);
       await expect(options).toHaveCount(276);
+      await expectInsetCaret(team);
       await team.selectOption('cleveland browns');
       const football = page.url();
       await sport('basketball').click();
@@ -204,6 +228,9 @@ test.describe('Store Public Page Controls', () => {
       await gotoDomReady(page, home);
       const card = page.locator('#buggin-out');
       const links = card.locator('a[data-card-filter]');
+      const facts = card.locator('.card-facts');
+      const labels = await facts.ariaSnapshot();
+      await expect(links.locator('svg[aria-hidden="true"]')).toHaveCount(5);
       const urls = await links.evaluateAll(nodes => nodes.map(node => (node as HTMLAnchorElement).href));
       expect(urls.map(href => new URL(href).search)).toEqual(expect.arrayContaining([
         '?collection=creature-features', '?sport=football', '?team=cleveland+browns&sport=football',
@@ -213,6 +240,7 @@ test.describe('Store Public Page Controls', () => {
       await expect(card).toBeVisible();
       await card.locator('.store-product-card__media').click();
       await expect(page.locator('h1')).toHaveText('Buggin Out');
+      expect(await facts.ariaSnapshot()).toBe(labels);
       expect(await links.evaluateAll(nodes => nodes.map(node => (node as HTMLAnchorElement).href))).toEqual(urls);
       for (const href of urls) {
         await links.filter({ visible: true }).nth(urls.indexOf(href)).click();
@@ -249,10 +277,7 @@ test.describe('Store Public Page Controls', () => {
       const select = page.locator('[data-store-variant-select]');
       for (const width of [1280, 390]) {
         await page.setViewportSize({ width, height: 900 });
-        await expect(select).toBeVisible();
-        await expect(select).toHaveCSS('background-image', /linear-gradient/);
-        await select.focus();
-        await expect(select).toHaveCSS('background-image', /linear-gradient/);
+        await expectInsetCaret(select);
         await select.selectOption('l');
         await select.press('Tab');
         await expect(select).toHaveValue('l');

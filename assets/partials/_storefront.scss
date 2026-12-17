@@ -40,133 +40,8 @@
   font-size: 1.05rem;
 }
 
-.storefront__filters {
-  display: grid;
-  gap: 10px;
-  margin: 0 0 20px;
-}
-
-.storefront__filter-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-
-.storefront__filter-label {
-  margin-right: 2px;
-  color: $color--secondary;
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-.storefront__filter-button {
-  min-height: 34px;
-  border: 1px solid $border--default;
-  border-radius: 8px;
-  background: $surface--base;
-  color: $color--default;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 700;
-  line-height: 1;
-  padding: 0 12px;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
-}
-
-.storefront__filter-button:hover,
-.storefront__filter-button:focus-visible {
-  border-color: $color--primary;
-}
-
-.storefront__filter-button.is-active,
-.storefront__filter-button[aria-pressed="true"] {
-  border-color: $color--primary;
-  background: $color--primary;
-  color: $surface--base;
-}
-
-.storefront__filter-feedback {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
-  min-height: 1.2rem;
-}
-
-.storefront__filter-status {
-  margin: 0;
-  color: $color--secondary;
-  font-size: 0.78rem;
-  line-height: 1.25;
-}
-
-.storefront__filter-status:empty {
-  display: none;
-}
-
-.storefront__filter-clear {
-  border: 0;
-  background: transparent;
-  color: $color--default;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 800;
-  line-height: 1.25;
-  padding: 0;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-
-.storefront__filter-clear:hover,
-.storefront__filter-clear:focus-visible {
-  color: $color--primary;
-}
-
-.storefront__grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  align-items: stretch;
-}
-
-@media (max-width: 900px) {
-  .storefront__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 640px) {
-  .storefront__filter-group {
-    gap: 7px;
-  }
-
-  .storefront__filter-label {
-    flex-basis: 100%;
-  }
-
-  .storefront__filter-button {
-    min-height: 36px;
-    padding: 0 10px;
-  }
-
-  .storefront__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .storefront__product-detail {
   display: grid;
-  grid-template-columns: minmax(260px, 420px) minmax(0, 1fr);
-  gap: 28px;
   align-items: start;
 }
 
@@ -185,11 +60,6 @@
   background: var(--color-surface-base);
 }
 
-.storefront--product .store-product-card {
-  // Long product copy must not stretch the event details and purchase controls.
-  height: auto;
-}
-
 .store-product-card__media {
   display: block;
   background: var(--color-surface-subtle);
@@ -200,11 +70,6 @@
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-}
-
-.storefront:not(.storefront--product) .store-product-card__image,
-.storefront--product .store-product-card__image {
   object-fit: contain;
 }
 
@@ -393,18 +258,7 @@
   line-height: 1;
 }
 
-.store-product-card__select,
-.store-product-card__select:focus {
-  appearance: none;
-  background-image:
-    linear-gradient(45deg, transparent 50%, $ink--strong 50%),
-    linear-gradient(135deg, $ink--strong 50%, transparent 50%);
-  background-position:
-    calc(100% - 16px) 17px,
-    calc(100% - 11px) 17px;
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
-  padding-right: 24px;
+.store-product-card__select {
   font-size: 0.82rem;
 }
 
@@ -442,10 +296,6 @@
 .store-product-card__button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
-}
-
-.storefront--product .store-product-card {
-  max-width: 420px;
 }
 
 .store-order {
@@ -707,16 +557,6 @@
     padding-top: 24px;
   }
 
-  .storefront__product-detail {
-    gap: 20px;
-    grid-template-columns: 1fr;
-  }
-
-  .storefront--product .store-product-card {
-    display: contents;
-    max-width: none;
-  }
-
   .storefront--product .store-product-card__media,
   .storefront__product-copy,
   .storefront--product .store-product-card__body {
@@ -737,7 +577,6 @@
 
   .storefront--product .store-product-card__body {
     order: 3;
-    padding: 0;
   }
 
   .store-order__item-header {
