@@ -4,6 +4,8 @@ Whole Card Burners serves the storefront and admin UI from GitHub Pages. The sta
 
 ## Whole Card Burners
 
+- On cart intent or session restoration, the loader requests missing dependencies together and executes them in order. The preview skips the payment sidecar. A failed script can retry on the next intent.
+
 - The binder and first image preload share the same responsive sizes. The two-column mobile layout gives a card 44% of the space inside the page margins. At 390px and 2× density, a square card needs the 320px WebP. The detail page has its own larger image slot.
 - The filter toolbar reserves its height while the script loads. An unfiltered visit builds team options when the picker first opens. Sport changes rebuild the roster. Team selections reuse it.
 - Storefront pages send cart messages, with lookup and confirmation messages on their own routes. Confirmation and admin pages also load the software messages used by the shared license controls. The QR generator and drawing tools load when Marketing opens.
