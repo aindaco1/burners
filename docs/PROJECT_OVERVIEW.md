@@ -36,10 +36,13 @@ Core receives the eligible subtotal in cents and either a fixed discount in
 cents or a percentage in basis points. Store owns eligibility and allocation.
 Use the shared discount cases before changing either side.
 
-The current Store source for `assets/js/store-admin-fields.js` and
-`worker/src/coupons.js` is `da246542ec9a65521a80dc60db1b2d75b090e0bf`.
-Compare those files with the reviewed Store revision when upgrading and
-bring common fixes back to Store first. Keep card-specific stock rules,
+The [Store source test](../tests/unit/store-source.test.ts) pins the Store
+revision and Git blob IDs for the shared admin fields and coupon Worker.
+It detects local edits without a Store checkout. Set `DUSTWAVE_STORE` to a
+local Store repository to check both pins against the upstream commit.
+Bring shared fixes to Store first. When upgrading, copy the two files from
+the reviewed revision and use `git ls-tree` in Store to update the pins.
+Keep card-specific stock rules,
 classification, staging and publication policy here.
 
 The Pages build supplies its own bilingual designs and allowed assets to
