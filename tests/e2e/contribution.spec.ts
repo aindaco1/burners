@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { storeTest as test } from './helpers/store';
+import { expect } from '@playwright/test';
 import { gotoDomReady } from './helpers/navigation';
 import { expectNoHorizontalOverflow } from './helpers/mobile';
 import { applyTextScale } from './helpers/rendering';

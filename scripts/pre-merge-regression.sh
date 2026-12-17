@@ -542,7 +542,7 @@ reset_podman_dev_artifacts || exit 1
 run_phase "9. Podman Store Worker smoke" ./scripts/test-worker.sh --podman
 
 reset_podman_dev_artifacts || exit 1
-run_phase "10. Podman E2E suite" npm run test:e2e:headless
+run_phase "10. Podman E2E suite" npm run test:e2e:headless:podman
 
 echo "Pre-merge regression checks completed."
 print_phase_summary

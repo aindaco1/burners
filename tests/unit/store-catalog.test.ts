@@ -12,10 +12,12 @@ describe('Store catalog snapshot and validation', () => {
     expect(STORE_CATALOG_SNAPSHOT.version).toBe(1);
     expect(STORE_CATALOG_SNAPSHOT.source).toBe('_products');
     expect(STORE_CATALOG_SNAPSHOT.source_hash).toMatch(/^[a-f0-9]{64}$/);
-    const cards = STORE_CATALOG_SNAPSHOT.products.filter(product => product.category === 'cards');
+    const cards = STORE_CATALOG_SNAPSHOT.products.filter(product => product.shipping_preset === 'card');
     expect(cards.length).toBeGreaterThan(0);
     for (const card of cards) {
       expect(card).toMatchObject({ fulfillment_type: 'physical', shipping_preset: 'card', inventory_tracking: true });
+      expect(card.tags.map(tag => tag.toLowerCase())).not.toContain(card.category);
+      if (card.teams) expect(card.teams).toEqual(expect.arrayContaining([expect.any(String)]));
       expect(card.localized_paths).toEqual({ en: `/products/${card.slug}/`, es: `/es/products/${card.slug}/` });
     }
   });

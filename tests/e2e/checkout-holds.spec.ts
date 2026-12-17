@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { storeTest as test } from './helpers/store';
+import { expect } from '@playwright/test';
 import { expectNoHorizontalOverflow } from './helpers/mobile';
 import { routeCheckoutHold, gotoCheckoutProduct } from './helpers/checkout';
 import { checkAddressConsistency } from '../../worker/src/address-consistency.js';
@@ -59,7 +60,7 @@ test('checkout leaves autofill overlays interactive while locking Store content'
   await add.click();
   const cart = page.locator('[data-store-cart-root]');
   await cart.locator('[data-cart-continue]').click();
-  for (const selector of ['.skip-link', '.site-header', '#main-content', '.site-footer', '#aria-live-region']) {
+  for (const selector of ['.skip-link', '.album-head', '#main-content', '.site-footer', '#aria-live-region']) {
     await expect(page.locator(`body > ${selector}`)).toHaveAttribute('inert', '');
   }
   await expect(page.locator('autofill-fixture')).not.toHaveAttribute('inert');

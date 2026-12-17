@@ -1,3 +1,4 @@
+import { useStoreFixture } from './helpers/store';
 import { test, expect } from '@playwright/test';
 import { expectNoHorizontalOverflow } from './helpers/mobile';
 import { gotoDomReady } from './helpers/navigation';
@@ -60,6 +61,7 @@ test.describe('Release Accessibility Evidence', () => {
   });
 
   test('release live status regions announce order lookup state changes', async ({ page }) => {
+    await useStoreFixture(page);
     await page.route('**/api/orders/lookup', async (route) => {
       await route.fulfill({
         status: 200,

@@ -188,56 +188,67 @@
     const status = root.querySelector('[data-store-filter-status]');
     const clear = root.querySelector('[data-store-filter-clear]');
     const empty = root.querySelector('[data-binder-empty]');
-    const cards = Array.from(binder.querySelectorAll('[data-store-product-card]'), element => ({
-      element,
-      availability: element.querySelector('[data-store-availability]'),
-      collection: [element.dataset.storeCollectionLabel, ...(element.dataset.storeAdditionalCollections || '').split(',')],
-      storefront_category: [element.dataset.storeCategoryLabel],
-      tags: (element.dataset.storeTags || '').split(',')
-    }));
-
-    // Only published, visible products contribute options. Keep label text out of selectors.
-    panel.querySelectorAll('[data-filter-options]').forEach(row => {
-      const group = row.dataset.filterOptions;
-      const choices = new Map();
-      cards.forEach(card => {
-        card[group] = card[group].filter(Boolean).map(label => {
-          const key = label.trim().toLowerCase();
-          if (!choices.has(key)) choices.set(key, label.trim());
-          return key;
-        });
+    // Rendered links are also the filter index, with locale-independent query values.
+    const groups = Array.from(panel.querySelectorAll('[data-filter-options]'));
+    const cards = Array.from(binder.querySelectorAll('[data-store-product-card]'), element => {
+      const values = new Map();
+      element.querySelectorAll('a[data-card-filter]').forEach(link => {
+        const key = link.dataset.cardFilter;
+        if (!values.has(key)) values.set(key, new Map());
+        values.get(key).set(new URL(link.href).searchParams.get(key), link.textContent.trim());
       });
+      return { element, values, availability: element.querySelector('[data-store-availability]') };
+    });
+    const many = new Set(['collection', 'team', 'tag']);
+    groups.forEach(row => {
+      const key = row.dataset.filterOptions;
+      const choices = new Map(cards.flatMap(card => Array.from(card.values.get(key) || [])));
       row.hidden = !choices.size;
-      Array.from(choices).sort((a, b) => a[0].localeCompare(b[0])).forEach(([value, label]) => {
+      Array.from(choices).sort((a, b) => a[1].localeCompare(b[1])).forEach(([value, label]) => {
         const button = document.createElement('button');
         button.type = 'button';
-        button.dataset.storeFilterGroup = group;
+        button.dataset.storeFilterGroup = key;
         button.value = value;
         button.textContent = label;
-        button.setAttribute('aria-pressed', 'false');
         row.appendChild(button);
       });
     });
 
-    function applyStorefrontFilter() {
+    function applyStorefrontFilter(save = false) {
+      const url = new URL(location.href);
       const stock = root.querySelector('[data-stock][aria-pressed=true]');
-      const selected = Array.from(panel.querySelectorAll('[aria-pressed=true]'));
-      const collections = selected.filter(button => button.dataset.storeFilterGroup === 'collection');
-      const required = selected.filter(button => button.dataset.storeFilterGroup !== 'collection');
+      const labels = [];
+      const matches = [];
+      url.searchParams.delete('stock');
+      if (stock.dataset.stock !== 'all') {
+        labels.push(stock.textContent.trim());
+        url.searchParams.set('stock', stock.dataset.stock);
+      }
+      groups.forEach(row => {
+        const key = row.dataset.filterOptions;
+        url.searchParams.delete(key);
+        const selected = Array.from(row.querySelectorAll('button[aria-pressed=true]'));
+        if (!selected.length) return;
+        selected.forEach(option => url.searchParams.append(key, option.value));
+        labels.push(selected.map(option => option.textContent).join(key === 'tag' ? ' + ' : ' / '));
+        matches.push(card => selected[key === 'tag' ? 'every' : 'some'](option =>
+          card.values.get(key)?.has(option.value)));
+      });
+      if (save && location.href !== url.href) history.pushState(null, '', url);
+      document.querySelectorAll('[data-lang-switcher-link]').forEach(link => {
+        const target = new URL(link.href);
+        target.search = url.search;
+        link.href = target.href;
+      });
       let shown = 0;
       cards.forEach(card => {
         const state = card.availability?.dataset.storeInventoryState;
         const available = state !== 'unavailable' && state !== 'pending';
-        const matches = stock.dataset.stock === 'all' ||
+        const inStock = stock.dataset.stock === 'all' ||
           (stock.dataset.stock === 'sold' ? state === 'unavailable' : available);
-        const inCollection = !collections.length || collections.some(button => card.collection.includes(button.value));
-        card.element.hidden = !matches || !inCollection || !required.every(button =>
-          card[button.dataset.storeFilterGroup].includes(button.value));
+        card.element.hidden = !inStock || !matches.every(match => match(card));
         if (!card.element.hidden) shown++;
       });
-      const labels = required.map(button => button.textContent.trim());
-      if (collections.length) labels.unshift(collections.map(button => button.textContent.trim()).join(' / '));
-      if (stock.dataset.stock !== 'all') labels.unshift(stock.textContent.trim());
       status.textContent = labels.length
         ? status.dataset.label + ' ' + shown + '/' + cards.length + ' · ' + labels.join(' + ') : '';
       clear.hidden = !labels.length;
@@ -245,6 +256,21 @@
       scheduleProductTitleFit();
     }
 
+    function restore(params) {
+      const stock = params.get('stock');
+      root.querySelectorAll('[data-stock]').forEach(option =>
+        option.setAttribute('aria-pressed', option.dataset.stock === (['available', 'sold'].includes(stock) ? stock : 'all')));
+      groups.forEach(row => {
+        const key = row.dataset.filterOptions;
+        const selected = params.getAll(key).map(value => value.toLowerCase());
+        row.querySelectorAll('button').forEach(button =>
+          button.setAttribute('aria-pressed', many.has(key) ? selected.includes(button.value) : selected[0] === button.value));
+      });
+    }
+    function readUrl() {
+      restore(new URLSearchParams(location.search));
+      applyStorefrontFilter();
+    }
     root.addEventListener('click', event => {
       const button = event.target.closest('button');
       if (!button) return;
@@ -254,24 +280,24 @@
         return;
       }
       if (button === clear) {
-        root.querySelectorAll('[data-stock], [data-store-filter-group]').forEach(option =>
-          option.setAttribute('aria-pressed', option.dataset.stock === 'all'));
+        restore(new URLSearchParams());
         toggle.focus();
       } else {
         const group = button.dataset.storeFilterGroup;
         const chosen = button.getAttribute('aria-pressed') === 'true';
-        if (group !== 'tags' && group !== 'collection') {
+        if (!many.has(group)) {
           button.parentElement.querySelectorAll('button').forEach(option => option.setAttribute('aria-pressed', 'false'));
         }
         button.setAttribute('aria-pressed', !group || !chosen);
         if (button.dataset.view) binder.classList.toggle('work-mat', button.dataset.view === 'mat');
       }
-      applyStorefrontFilter();
+      applyStorefrontFilter(true);
     });
-    new MutationObserver(applyStorefrontFilter).observe(binder, {
+    window.addEventListener('popstate', readUrl);
+    new MutationObserver(() => applyStorefrontFilter()).observe(binder, {
       attributes: true, subtree: true, attributeFilter: ['data-store-inventory-state']
     });
-    applyStorefrontFilter();
+    readUrl();
     root.hidden = false;
   }
 
@@ -423,6 +449,9 @@
     button.textContent = isUnavailable
       ? soldOutLabel
       : (total > 0 ? labelBase + ' - ' + formatMoney(total) : labelBase);
+    if (button.hasAttribute('aria-label') && button.dataset.itemName) {
+      button.setAttribute('aria-label', button.textContent + ' · ' + button.dataset.itemName);
+    }
   }
 
   function getWorkerBase() {

@@ -90,6 +90,9 @@ describe('Whole Card Burners staging workflow', () => {
       'npm ci', 'npm ci --prefix worker', 'cp scripts/preview.yml _config.local.yml',
       'npm run test:premerge'
     ]);
+    expect(preview.steps.find(step => step.run?.includes('npm run test:e2e'))).toMatchObject({
+      if: "github.event_name == 'pull_request'", run: expect.stringContaining('playwright install')
+    });
     const checked = preview.steps.findIndex(step => step.run === 'npm run test:premerge');
     for (const [i, step] of preview.steps.entries()) {
       if (step.uses?.startsWith('actions/upload-') || step.run?.includes('dist/catalog.json')) {

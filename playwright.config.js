@@ -5,10 +5,11 @@ const configuredWorkers = process.env.PLAYWRIGHT_WORKERS
   : undefined;
 
 module.exports = defineConfig({
+  globalSetup: require.resolve('./tests/e2e/helpers/setup.cjs'),
   testDir: './tests/e2e',
   timeout: 60_000,
-  retries: 1,
-  workers: Number.isFinite(configuredWorkers) && configuredWorkers > 0 ? configuredWorkers : undefined,
+  retries: 0,
+  workers: Number.isFinite(configuredWorkers) && configuredWorkers > 0 ? configuredWorkers : 2,
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:4002',
     headless: true,

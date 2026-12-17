@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { storeTest as test } from './helpers/store';
+import { expect, type Page } from '@playwright/test';
 import path from 'node:path';
 import { expectNoHorizontalOverflow } from './helpers/mobile';
 

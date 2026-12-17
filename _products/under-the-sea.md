@@ -10,8 +10,8 @@ image_alt: "A player behind layers of winding paper shapes, floating white dots 
 type: "card"
 fulfillment_type: "physical"
 status: "sold_out"
-store_collection: "burners"
-storefront_category: "cards"
+store_collection: "cut-and-paste"
+additional_collections: ["creature-features"]
 tags: ["Underwater"]
 order: 6
 shipping_preset: "card"

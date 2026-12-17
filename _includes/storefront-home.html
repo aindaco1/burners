@@ -25,8 +25,7 @@
       </div>
     </div>
     <div id="album-filters" hidden>
-      {% assign groups = "collection,storefront_category,tags" | split: "," %}
-      {% for group in groups %}
+      {% for group in site.storefront.filters %}
         {% assign label = "burners." | append: group %}
         <div role="group" aria-labelledby="filter-{{ group }}" data-filter-options="{{ group }}">
           <span id="filter-{{ group }}">{% include t.html key=label lang=current_lang %}</span>

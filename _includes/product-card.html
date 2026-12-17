@@ -207,10 +207,6 @@
   data-store-product-card
   data-store-collection="{{ product_collection | escape }}"
   data-store-collection-label="{{ product_collection_label | escape }}"
-  data-store-additional-collections="{%- for membership in product.additional_collections -%}
-    {%- capture extra_label -%}{% include product-taxonomy.html product=product mode="collection_label" membership=membership %}{%- endcapture -%}
-    {{- extra_label | strip | escape -}}{% unless forloop.last %},{% endunless %}
-  {%- endfor -%}"
   data-store-category="{{ product_category | escape }}"
   data-store-category-label="{{ product_category_label | escape }}"
   data-store-tags="{{ product.tags | join: ',' | escape }}">
@@ -339,7 +335,7 @@
           <small id="{{ product_id }}-amount-help">{% include t.html key="storefront.contribution_help" lang=current_lang %}</small>
           <small id="{{ product_id }}-amount-error" data-store-amount-error role="status" hidden>{% include t.html key="storefront.contribution_error" lang=current_lang %}</small>
         </div>
-        {% else %}
+        {% elsif shipping_preset != 'card' %}
         <div class="store-product-card__field store-product-card__field--quantity">
           <label class="store-product-card__label" for="{{ product_id }}-qty">{% include t.html key="storefront.quantity_label" lang=current_lang %}</label>
           <div class="store-product-card__stepper">
@@ -409,5 +405,6 @@
         </button>
       </div>
     </div>
+    {%- if shipping_preset == 'card' -%}{% include card-metadata.html %}{%- endif -%}
   </div>
 </article>

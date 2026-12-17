@@ -23,7 +23,13 @@ function runPlaywright({ volume = 'test-worker-dependencies', inspectStatus = 0,
         *) echo "Unexpected Podman command: $*" >&2; return 99 ;;
       esac
     }
-    curl() { printf '200'; }
+    curl() {
+      case "$*" in
+        *'/notfound') printf '404' ;;
+        *'4002/') printf '200' ;;
+        *) return 1 ;;
+      esac
+    }
     export -f podman curl
     exec bash "$1" npx playwright test tests/e2e/store-check-in-page.spec.ts --workers=1
   `, 'podman-playwright-test', resolve('scripts/podman-playwright-run.sh')], {
@@ -45,6 +51,7 @@ describe('Podman Playwright dependency isolation', () => {
     const args = result.stdout.trim().split('\n');
     expect(args).toContain('test-worker-dependencies:/workspace/worker/node_modules:ro');
     expect(args).toContain('store-dev-playwright-node-modules:/workspace/node_modules');
+    expect(args.some(arg => arg.startsWith('WCB_STORE_FIXTURES=/workspace/.wcb-fixtures.'))).toBe(true);
     expect(args.slice(-5)).toEqual([
       'npx', 'playwright', 'test', 'tests/e2e/store-check-in-page.spec.ts', '--workers=1'
     ]);

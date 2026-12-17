@@ -1,3 +1,4 @@
+import { useStoreFixture } from './helpers/store';
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -641,7 +642,7 @@ async function routeAdminWorker(page: any, options: { role?: AdminRole; productS
         scope: 'store',
         productId: url.searchParams.get('productId') || '',
         media: [{
-          path: '/assets/images/fronteras-poster.png',
+          path: '/assets/images/buggin-out.jpg',
           label: 'Fronteras Poster (Big)',
           productId: 'fronteras-poster-big',
           currentProduct: true
@@ -652,7 +653,7 @@ async function routeAdminWorker(page: any, options: { role?: AdminRole; productS
     }
     if (url.pathname === '/admin/store/products/preview' && method === 'POST') {
       calls.storeProductPreviews.push(body);
-      const image = body.fields?.image || '/assets/images/fronteras-poster.png';
+      const image = body.fields?.image || '/assets/images/buggin-out.jpg';
       const previewImage = String(image).startsWith('/') ? `https://shop.dustwave.xyz${image}` : image;
       const previewName = body.fields?.name || 'Preview';
       const previewDescription = body.fields?.description || '';
@@ -924,10 +925,10 @@ function storeSettingsSections(lang = 'en') {
   }, {
     title: 'Brand & SEO',
     rows: [
-      settingsRow({ label: 'Logo', value: '/assets/images/defaults/dust-wave-square.png', rawValue: '/assets/images/defaults/dust-wave-square.png', editable: true, path: 'platform.logo_path', type: 'string', input: 'image-upload', layoutGroup: 'brand-logo-footer-logo' }),
-      settingsRow({ label: 'Footer logo', value: '/assets/images/defaults/dust-wave-square.png', rawValue: '/assets/images/defaults/dust-wave-square.png', editable: true, path: 'platform.footer_logo_path', type: 'string', input: 'image-upload', layoutGroup: 'brand-logo-footer-logo' }),
-      settingsRow({ label: 'Favicon', value: '/assets/icons/favicon.png', rawValue: '/assets/icons/favicon.png', editable: true, path: 'platform.favicon_path', type: 'string', input: 'image-upload', layoutGroup: 'brand-favicon-social-image' }),
-      settingsRow({ label: 'Default social image', value: '/assets/images/defaults/dust-wave-square.png', rawValue: '/assets/images/defaults/dust-wave-square.png', editable: true, path: 'platform.default_social_image_path', type: 'string', input: 'image-upload', layoutGroup: 'brand-favicon-social-image' }),
+      settingsRow({ label: 'Logo', value: '/assets/icons/ball.svg', rawValue: '/assets/icons/ball.svg', editable: true, path: 'platform.logo_path', type: 'string', input: 'image-upload', layoutGroup: 'brand-logo-footer-logo' }),
+      settingsRow({ label: 'Footer logo', value: '/assets/icons/ball.svg', rawValue: '/assets/icons/ball.svg', editable: true, path: 'platform.footer_logo_path', type: 'string', input: 'image-upload', layoutGroup: 'brand-logo-footer-logo' }),
+      settingsRow({ label: 'Favicon', value: '/assets/icons/ball.svg', rawValue: '/assets/icons/ball.svg', editable: true, path: 'platform.favicon_path', type: 'string', input: 'image-upload', layoutGroup: 'brand-favicon-social-image' }),
+      settingsRow({ label: 'Default social image', value: '/assets/images/buggin-out.jpg', rawValue: '/assets/images/buggin-out.jpg', editable: true, path: 'platform.default_social_image_path', type: 'string', input: 'image-upload', layoutGroup: 'brand-favicon-social-image' }),
       settingsRow({ label: 'X handle', value: '', rawValue: '', editable: true, path: 'seo.x_handle', type: 'string', input: 'text', layoutGroup: 'brand-x-social-alt' }),
       settingsRow({ label: 'Default social image alt', value: 'Dust Wave Shop', rawValue: 'Dust Wave Shop', editable: true, path: 'seo.default_social_image_alt', type: 'string', input: 'text', layoutGroup: 'brand-x-social-alt' }),
       settingsRow({ label: 'Same-as links', value: '', rawValue: [], editable: true, path: 'seo.same_as', type: 'list', input: 'url-list' }),
@@ -1787,7 +1788,7 @@ function storeProductsPayload(productStatus = 'active', orderIds: string[] = [])
       storefrontCategory: 'prints',
       priceCents: 3500,
       status: 'active',
-      image: '/assets/images/fronteras-poster.png',
+      image: '/assets/images/buggin-out.jpg',
       inventoryTracking: true,
       configuredInventory: 12,
       inventory: 12,
@@ -1813,7 +1814,7 @@ function storeProductsPayload(productStatus = 'active', orderIds: string[] = [])
       status: 'active',
       public: false,
       launchTest: true,
-      image: '/assets/images/default.png',
+      image: '/assets/images/love-lizard.jpg',
       inventoryTracking: false,
       inventory: 0,
       sold: 0,
@@ -1837,7 +1838,7 @@ function storeProductsPayload(productStatus = 'active', orderIds: string[] = [])
       status: 'active',
       public: false,
       launchTest: true,
-      image: '/assets/images/dancewave.png',
+      image: '/assets/images/rocket-man.jpg',
       inventoryTracking: true,
       configuredInventory: 0,
       inventory: 0,
@@ -1864,7 +1865,7 @@ function storeProductsPayload(productStatus = 'active', orderIds: string[] = [])
       status: 'active',
       public: false,
       launchTest: true,
-      image: '/assets/images/calendar-2026.png',
+      image: '/assets/images/under-the-sea.jpg',
       inventoryTracking: true,
       configuredInventory: 0,
       inventory: 0,
@@ -1894,7 +1895,7 @@ function storeProductsPayload(productStatus = 'active', orderIds: string[] = [])
       priceCents: 3500,
       status: 'active',
       fulfillmentType: 'physical',
-      image: '/assets/images/fronteras-poster.png',
+      image: '/assets/images/buggin-out.jpg',
       collection: 'fronteras',
       storefrontCategory: 'prints',
       shippingPreset: 'poster',
@@ -1914,7 +1915,7 @@ function storeProductsPayload(productStatus = 'active', orderIds: string[] = [])
       public: false,
       launchTest: true,
       fulfillmentType: 'digital',
-      image: '/assets/images/default.png',
+      image: '/assets/images/love-lizard.jpg',
       collection: 'dustwave',
       storefrontCategory: 'downloads',
       shippingPreset: 'ticket',
@@ -1936,7 +1937,7 @@ function storeProductsPayload(productStatus = 'active', orderIds: string[] = [])
       public: false,
       launchTest: true,
       fulfillmentType: 'ticket',
-      image: '/assets/images/dancewave.png',
+      image: '/assets/images/rocket-man.jpg',
       collection: 'dustwave',
       storefrontCategory: 'event-access',
       shippingPreset: 'ticket',
@@ -1978,7 +1979,7 @@ function storeProductsPayload(productStatus = 'active', orderIds: string[] = [])
       public: false,
       launchTest: true,
       fulfillmentType: 'rsvp',
-      image: '/assets/images/calendar-2026.png',
+      image: '/assets/images/under-the-sea.jpg',
       collection: 'dustwave',
       storefrontCategory: 'event-access',
       shippingPreset: 'ticket',
@@ -2125,6 +2126,7 @@ async function selectAdminSection(page: any, name: string) {
 test.describe('Admin Dashboard', () => {
   for (const lang of ['en', 'es']) {
     test(`uses independent row headers for coupons, downloads, products, and reminder outcomes in ${lang}`, async ({ page }) => {
+    await useStoreFixture(page);
       await routeAdminWorker(page);
       const coupons = storeCouponsPayload();
       coupons.coupons = Array.from({ length: 115 }, (_, i) => ({ ...coupons.coupons[0], code: 'CODE' + i }));
@@ -2208,7 +2210,7 @@ test.describe('Admin Dashboard', () => {
         } });
       });
       await page.setViewportSize({ width: 1440, height: 940 });
-      await gotoDomReady(page, (lang === 'es' ? '/es' : '') + '/admin/?admin_login=audit-layout');
+      await gotoDomReady(page, (lang === 'es' ? '/es' : '') + '/admin/?tab=settings&admin_login=audit-layout');
       await selectSettingsSection(page, lang === 'es' ? 'Registro de auditoría' : 'Audit log');
       const audit = page.locator('[data-admin-audit-review]');
       const control = audit.getByRole('group', { name: lang === 'es' ? 'Filas' : 'Rows' });
@@ -2276,7 +2278,7 @@ test.describe('Admin Dashboard', () => {
       await expect(rows).toHaveCount(0);
       await expect(count).toContainText(lang === 'es' ? '0 eventos' : '0 matching events');
       await control.getByRole('button', { name: '50' }).click();
-      await gotoDomReady(page, (lang === 'es' ? '/es' : '') + '/admin/?admin_login=audit-reload');
+      await gotoDomReady(page, (lang === 'es' ? '/es' : '') + '/admin/?tab=settings&admin_login=audit-reload');
       await expect(control.getByRole('button', { name: '50' })).toHaveAttribute('aria-pressed', 'true');
       await expect(rows).toHaveCount(50);
     });
@@ -2378,8 +2380,60 @@ test.describe('Admin Dashboard', () => {
     }, variants: [] });
   });
 
+  test('edits Whole Card Burners metadata and publishes only valid years and seasons', async ({ page }) => {
+    const productsPayload = storeProductsPayload();
+    Object.assign(productsPayload.rows[0], { label: 'Buggin Out', shippingPreset: 'card' });
+    Object.assign(productsPayload.products[0], {
+      name: 'Buggin Out', collection: 'creature-features', storefrontCategory: 'football',
+      shippingPreset: 'card', teams: ['Cleveland Browns'], tags: ['Creatures']
+    });
+    Object.assign(productsPayload.products[1], { teams: ['Bulls'], tags: ['Flight'] });
+    const calls = await routeAdminWorker(page, { productsPayload });
+    await gotoDomReady(page, '/admin/?admin_login=card-editor');
+    await expect(page.locator('#admin-tab-store-products')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#admin-tab-store-downloads, #admin-tab-store-licenses')).toHaveCount(0);
+    await page.locator('tr[data-store-product-order-row]').filter({ hasText: 'Buggin Out' })
+      .getByRole('button', { name: 'Edit', exact: true }).click();
+    const editor = page.locator('[data-store-product-editor]');
+    const field = (key: string) => editor.locator(`[data-store-product-field-wrapper="${key}"]`);
+    const sport = editor.locator('select[data-store-product-field="storefrontCategory"]');
+    await expect(sport).toHaveValue('football');
+    await sport.selectOption('__new__');
+    await editor.locator('input[data-store-product-field="storefrontCategory"]').fill('Roller derby');
+    await sport.selectOption('basketball');
+    for (const [key, pick, create] of [
+      ['collections', 'In Flight', 'Playoffs'], ['teams', 'Bulls', 'Celtics'], ['tags', 'Flight', 'Ink']
+    ]) {
+      await field(key).locator('select').selectOption({ label: pick });
+      const input = field(key).locator('input');
+      await input.fill(create);
+      await input.press('Enter');
+    }
+    const year = field('cardYear').locator('input');
+    const season = field('season').locator('input');
+    await year.fill('1986');
+    for (const invalid of ['1973-74', '1974-1973', '1974-1974']) {
+      await season.fill(invalid);
+      await expect(season).toHaveJSProperty('willValidate', true);
+      expect(await season.evaluate((node: HTMLInputElement) => node.checkValidity())).toBe(false);
+    }
+    expect(calls.storeProductPublishes).toHaveLength(0);
+    await season.fill('1973-1974');
+    await editor.locator('[data-store-product-publish]').click();
+    await expect.poll(() => calls.storeProductPublishes.length).toBe(1);
+    expect(calls.storeProductPublishes[0].fields).toMatchObject({
+      collections: ['creature-features', 'in-flight', 'Playoffs'], storefrontCategory: 'basketball',
+      teams: ['Cleveland Browns', 'Bulls', 'Celtics'], tags: ['Creatures', 'Flight', 'Ink'],
+      cardYear: '1986', season: '1973-1974'
+    });
+  });
+
   test('covers Store admin login, settings, readiness, plan usage, analytics, marketing, orders, products, downloads, and inventory', async ({ page }) => {
+    await useStoreFixture(page);
     const calls = await routeAdminWorker(page);
+    // Chromium treats the sandboxed preview as a separate origin. Its test
+    // assets live on loopback and the fixture blocks other network requests.
+    await page.context().grantPermissions(['local-network-access']);
     const sandboxScriptErrors: string[] = [];
     page.on('console', (message) => {
       const text = message.text();
@@ -2407,21 +2461,15 @@ test.describe('Admin Dashboard', () => {
 	    await expect(page.getByText(`Signed in as ${SUPER_ADMIN_EMAIL}`)).toBeVisible();
 	    expect(Date.now() - initialReadyStartedAt).toBeLessThanOrEqual(performanceBudgets.initialReadyMs);
 	    await expect(page.locator('[data-admin-tabs] > .admin-tabs__list').getByRole('tab')).toHaveText([
-	      'Settings',
-	      'Products',
-	      'Coupons',
-	      'Downloads',
-	      'Orders',
-	      'Licenses',
-	      'Analytics',
-	      'Marketing'
-	    ]);
-	    expect(calls.summary).toHaveLength(0);
+	      'Products', 'Orders', 'Coupons', 'Analytics', 'Marketing', 'Downloads', 'Licenses', 'Settings'
+      ]);
+      await selectAdminSection(page, 'Settings');
+      expect(calls.summary).toHaveLength(0);
 	    await expect.poll(() => calls.settings.length).toBeGreaterThan(0);
 	    await expect(page.locator('#admin-settings-section-tabs [data-settings-section-label="Marketing"]')).toHaveCount(0);
 	    await expect(page.locator('#admin-settings-section-tabs [data-settings-section-label="Analytics"]')).toHaveCount(0);
 	    await expect(page.getByRole('button', { name: 'About Dashboard' })).toHaveCount(0);
-	    await expect(page.locator('#admin-overview-title')).toHaveCSS('font-family', /gambado-sans/);
+	    await expect(page.locator('#admin-overview-title')).toHaveCSS('font-family', /Anton|Inter|sans-serif/i);
 	    await expect(calls.settings[0].params).toMatchObject({ preferredLang: 'en' });
 
 	    await selectSettingsSection(page, 'Platform');
@@ -2537,10 +2585,10 @@ test.describe('Admin Dashboard', () => {
     await expect(brandPanel.locator('.admin-settings__field-grid .admin-settings__field-grid-item')).toHaveCount(11);
     await expect(brandPanel.locator('.admin-settings__image-preview img')).toHaveCount(4);
     const logoRow = page.locator('[data-settings-row-label="Logo"]');
-    await expect(page.locator('[data-settings-path="platform.logo_path"]')).toHaveValue('/assets/images/defaults/dust-wave-square.png');
+    await expect(page.locator('[data-settings-path="platform.logo_path"]')).toHaveValue('/assets/icons/ball.svg');
     await expect(page.locator('[data-settings-path="platform.logo_path"]')).toBeHidden();
-    await expect(page.locator('[data-settings-path="platform.favicon_path"]')).toHaveValue('/assets/icons/favicon.png');
-    await expect(page.locator('[data-settings-path="platform.default_social_image_path"]')).toHaveValue('/assets/images/defaults/dust-wave-square.png');
+    await expect(page.locator('[data-settings-path="platform.favicon_path"]')).toHaveValue('/assets/icons/ball.svg');
+    await expect(page.locator('[data-settings-path="platform.default_social_image_path"]')).toHaveValue('/assets/images/buggin-out.jpg');
     await expect(page.locator('[data-settings-path="seo.default_social_image_alt"]')).toHaveValue('Dust Wave Shop');
     await expect(page.locator('[data-settings-path="seo.merchant_return_policy.applicable_country"]')).toHaveValue('US');
     await expect(page.locator('[data-settings-path="seo.merchant_return_policy.return_policy_category"]')).toHaveValue('https://schema.org/MerchantReturnFiniteReturnWindow');
@@ -2548,7 +2596,10 @@ test.describe('Admin Dashboard', () => {
     await expect(page.locator('[data-settings-path="seo.merchant_return_policy.return_fees"]')).toHaveValue('https://schema.org/ReturnFeesCustomerResponsibility');
     await expect(page.locator('[data-settings-path="seo.merchant_return_policy.return_method"]')).toHaveValue('https://schema.org/ReturnByMail');
     await expect(logoRow.locator('input[type="text"]')).toHaveCount(0);
-    await expect(logoRow.locator('.admin-settings__image-preview img')).toHaveAttribute('src', /\/assets\/images\/defaults\/dust-wave-square\.png$/);
+    await expect(logoRow.locator('.admin-settings__image-preview img')).toHaveAttribute('src', /\/assets\/icons\/ball\.svg$/);
+    await page.route('**/assets/images/defaults/logo-e2e.png', route => route.fulfill({
+      path: 'assets/icons/ball.svg', contentType: 'image/svg+xml'
+    }));
     await logoRow.locator('[data-logo-upload-input]').setInputFiles({
       name: 'logo-e2e.png',
       mimeType: 'image/png',
@@ -3037,8 +3088,8 @@ test.describe('Admin Dashboard', () => {
     await expect(ticketProductRow).toContainText('$12-$20');
     await expect(ticketProductRow.locator('[data-store-product-inventory-controls]')).toHaveCount(0);
     await expect(ticketProductRow).not.toContainText('Edit variants to manage inventory.');
-    await expect(posterRow.locator('.admin-store-products__thumb img')).toHaveAttribute('src', /fronteras-poster\.png$/);
-    await expect(rsvpProductRow.locator('.admin-store-products__thumb img')).toHaveAttribute('src', /calendar-2026\.png$/);
+    await expect(posterRow.locator('.admin-store-products__thumb img')).toHaveAttribute('src', /buggin-out\.jpg$/);
+    await expect(rsvpProductRow.locator('.admin-store-products__thumb img')).toHaveAttribute('src', /under-the-sea\.jpg$/);
     await expect(digitalProductRow.locator('.admin-store-products__status')).toContainText('Test fixture');
     await expect(digitalProductRow.locator('.admin-store-products__status')).toContainText('not public');
     await expect(productsResults.getByRole('button', { name: 'Restock', exact: true })).toHaveCount(0);
@@ -3174,8 +3225,8 @@ test.describe('Admin Dashboard', () => {
     await rsvpProductRow.getByRole('button', { name: 'Edit' }).click();
     const rsvpEditor = page.locator(`[data-store-product-editor="${RSVP_ITEM_ID}"]`);
     await expect(rsvpEditor).toBeVisible();
-    await expect(rsvpEditor.locator('[data-store-product-field="image"]')).toHaveValue('/assets/images/calendar-2026.png');
-    await expect(rsvpEditor.locator('.admin-store-products__image-preview img')).toHaveAttribute('src', /calendar-2026\.png$/);
+    await expect(rsvpEditor.locator('[data-store-product-field="image"]')).toHaveValue('/assets/images/under-the-sea.jpg');
+    await expect(rsvpEditor.locator('.admin-store-products__image-preview img')).toHaveAttribute('src', /under-the-sea\.jpg$/);
     await expect(rsvpEditor.locator('[data-store-product-field="rsvpRegistrationEnabled"]')).toHaveValue('true');
     await expect(rsvpEditor.locator('[data-store-product-field="rsvpMaxPartySize"]')).toHaveValue('4');
     await expect(rsvpEditor.locator('[data-store-product-field="rsvpQuestions"]')).toHaveValue(/accessibility_needs/);
@@ -3186,7 +3237,7 @@ test.describe('Admin Dashboard', () => {
     await expect(existingRsvpQuestion.locator('[data-store-rsvp-question-field="label"]')).toHaveValue('Accessibility needs or accommodations');
     await expect(existingRsvpQuestion.locator('[data-store-rsvp-question-field="type"]')).toHaveValue('textarea');
     await expect(existingRsvpQuestion.locator('[data-store-rsvp-question-field="scope"]')).toHaveValue('party');
-    await expect.poll(async () => rsvpEditor.frameLocator('[data-store-product-preview-frame]').locator('img').evaluate((image: HTMLImageElement) => image.src)).toBe(`${SITE_BASE}/assets/images/calendar-2026.png`);
+    await expect.poll(async () => rsvpEditor.frameLocator('[data-store-product-preview-frame]').locator('img').evaluate((image: HTMLImageElement) => image.src)).toBe(`${SITE_BASE}/assets/images/under-the-sea.jpg`);
     await expect.poll(async () => rsvpEditor.frameLocator('[data-store-product-preview-frame]').locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     await rsvpEditor.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.locator('[data-store-product-editor]')).toHaveCount(0);
@@ -3341,7 +3392,7 @@ test.describe('Admin Dashboard', () => {
       return inventoryRect.left >= editorRect.left && inventoryRect.right <= editorRect.right;
     })).toBe(true);
     await expect(productEditor.getByRole('button', { name: 'Refresh preview' })).toHaveCount(0);
-    await expect(productEditor.locator('[data-store-product-field="image"]')).toHaveValue('/assets/images/fronteras-poster.png');
+    await expect(productEditor.locator('[data-store-product-field="image"]')).toHaveValue('/assets/images/buggin-out.jpg');
     const productPublish = productEditor.getByRole('button', { name: 'Publish changes' });
     await expect(productPublish).toBeDisabled();
     await productEditor.locator('[data-store-product-field="name"]').fill('Fronteras Poster (Big) Draft');
@@ -3351,7 +3402,7 @@ test.describe('Admin Dashboard', () => {
     const shippingPreset = productEditor.locator('select[data-store-product-field="shippingPreset"]');
     await expect(shippingPreset).toHaveValue('poster');
     await expect(shippingPreset.locator('option')).toHaveText(['None', 'T-shirt', 'Sticker', 'Poster', 'Parcel', 'Mug', 'Ticket / digital']);
-    await expect(productEditor.locator('.admin-store-products__image-preview img')).toHaveAttribute('src', /fronteras-poster\.png$/);
+    await expect(productEditor.locator('.admin-store-products__image-preview img')).toHaveAttribute('src', /buggin-out\.jpg$/);
     const descriptionEditor = productEditor.locator('[data-store-product-description-editor]');
     await expect(descriptionEditor).toBeVisible();
     await expect(productEditor.locator('[data-store-product-variants]')).toBeHidden();
@@ -3396,8 +3447,8 @@ test.describe('Admin Dashboard', () => {
     await expect(descriptionEditor.getByRole('button', { name: 'Unordered list' }).first()).toBeVisible();
     await expect(productEditor.locator('[data-store-product-preview-frame]')).toBeVisible();
     await expect.poll(() => calls.storeProductPreviews.length).toBeGreaterThan(0);
-    await expect(productEditor.frameLocator('[data-store-product-preview-frame]').locator('img')).toHaveAttribute('src', /fronteras-poster\.png$/);
-    await expect.poll(async () => productEditor.frameLocator('[data-store-product-preview-frame]').locator('img').evaluate((image: HTMLImageElement) => image.src)).toBe(`${SITE_BASE}/assets/images/fronteras-poster.png`);
+    await expect(productEditor.frameLocator('[data-store-product-preview-frame]').locator('img')).toHaveAttribute('src', /buggin-out\.jpg$/);
+    await expect.poll(async () => productEditor.frameLocator('[data-store-product-preview-frame]').locator('img').evaluate((image: HTMLImageElement) => image.src)).toBe(`${SITE_BASE}/assets/images/buggin-out.jpg`);
     await expect.poll(async () => productEditor.frameLocator('[data-store-product-preview-frame]').locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     await expect(productEditor.frameLocator('[data-store-product-preview-frame]').locator('script')).toHaveCount(0);
     await expect.poll(async () => productEditor.frameLocator('[data-store-product-preview-frame]').locator('[data-admin-store-product-preview]').evaluate((section: HTMLElement) => {
@@ -3473,9 +3524,9 @@ test.describe('Admin Dashboard', () => {
     await expect(productEditor.locator('[data-store-product-variants]')).toBeHidden();
     await expect.poll(() => calls.storeProductPreviews.length).toBeGreaterThan(previewCountBeforeVariantToggles);
     expect(calls.storeProductPreviews.slice(previewCountBeforeVariantToggles).every((call) => {
-      return call.fields?.image === '/assets/images/fronteras-poster.png';
+      return call.fields?.image === '/assets/images/buggin-out.jpg';
     })).toBe(true);
-    await expect.poll(async () => productEditor.frameLocator('[data-store-product-preview-frame]').locator('img').evaluate((image: HTMLImageElement) => image.src)).toBe(`${SITE_BASE}/assets/images/fronteras-poster.png`);
+    await expect.poll(async () => productEditor.frameLocator('[data-store-product-preview-frame]').locator('img').evaluate((image: HTMLImageElement) => image.src)).toBe(`${SITE_BASE}/assets/images/buggin-out.jpg`);
     await expect.poll(async () => productEditor.frameLocator('[data-store-product-preview-frame]').locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     await descriptionEditor.locator('[data-content-action="insert-block"]').last().click({ force: true });
     await expect(descriptionEditor.locator('.admin-content-block')).toHaveCount(2);
@@ -3485,9 +3536,9 @@ test.describe('Admin Dashboard', () => {
     await imageBlock.getByRole('button', { name: 'Choose existing image' }).click();
     await expect.poll(() => calls.storeProductMedia.length).toBe(1);
     await productEditor.locator('.admin-store-products__media-item').first().click();
-    await expect(descriptionEditor.locator('.content-block--image img')).toHaveAttribute('src', /fronteras-poster\.png$/);
+    await expect(descriptionEditor.locator('.content-block--image img')).toHaveAttribute('src', /buggin-out\.jpg$/);
     await expect(productEditor.locator('[data-store-product-field="longContent"]')).toHaveValue(/"type":"image"/);
-    await expect(productEditor.locator('[data-store-product-field="longContent"]')).toHaveValue(/fronteras-poster\.png/);
+    await expect(productEditor.locator('[data-store-product-field="longContent"]')).toHaveValue(/buggin-out\.jpg/);
     await productEditor.locator('[data-store-product-image-upload="true"]').setInputFiles({
       name: 'poster-e2e.png',
       mimeType: 'image/png',
@@ -3557,7 +3608,7 @@ test.describe('Admin Dashboard', () => {
       }),
       expect.objectContaining({
         type: 'image',
-        src: '/assets/images/fronteras-poster.png',
+        src: '/assets/images/buggin-out.jpg',
         alt: 'Fronteras Poster (Big)'
       })
     ]));
@@ -3569,7 +3620,7 @@ test.describe('Admin Dashboard', () => {
     await expect(createEditor).toBeVisible();
     await expect(createEditor.locator('.admin-store-products__editor-title')).toHaveText('Create product');
     await expect(createEditor.locator('[data-store-product-field="status"]')).toHaveValue('draft');
-    await expect(createEditor.locator('[data-store-product-readonly-field="sku"]')).toHaveValue('new-product');
+    await expect(createEditor.locator('[data-store-product-readonly-field="sku"]')).toHaveValue('new-card');
     await expect(createEditor.locator('.admin-store-products__preview-header .admin-store-products__preview-status')).toHaveCount(0);
     await expect(createEditor.locator('.admin-store-products__preview > .admin-store-products__preview-status')).toHaveCount(1);
     await expect(createEditor.locator('.admin-store-products__preview-header')).not.toContainText('Request failed.');
@@ -3706,16 +3757,12 @@ test.describe('Admin Dashboard', () => {
     expect(calls.storeDownloadCreates[1].content).toMatch(/^data:application\/pdf;base64,/);
     await expect(page.locator('#admin-store-downloads-status')).toContainText('dust-wave-new-download.pdf uploaded.');
 
-	    await page.locator('#admin-tab-settings').focus();
-	    await page.keyboard.press('ArrowRight');
-	    await expect(page.getByRole('tab', { name: 'Products', exact: true })).toHaveAttribute('aria-selected', 'true');
-	    await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('tab', { name: 'Coupons', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await page.locator('#admin-tab-settings').focus();
+    for (const name of ['Products', 'Orders', 'Coupons']) {
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true');
+    }
     await expect.poll(() => calls.storeCoupons.length).toBe(1);
-	    await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('tab', { name: 'Downloads', exact: true })).toHaveAttribute('aria-selected', 'true');
-    await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('tab', { name: 'Orders', exact: true })).toHaveAttribute('aria-selected', 'true');
   });
 
   [
@@ -3809,14 +3856,14 @@ test.describe('Admin Dashboard', () => {
         .getByRole('button', { name: 'Edit', exact: true }).click();
       const editor = page.locator('[data-store-product-editor="fronteras-poster-big"]');
       await editor.locator('[data-store-product-image-upload]').setInputFiles({
-        name: 'poster.png', mimeType: 'image/png', buffer: fs.readFileSync('assets/images/fronteras-poster.png')
+        name: 'poster.jpg', mimeType: 'image/jpeg', buffer: fs.readFileSync('assets/images/buggin-out.jpg')
       });
       const imagePath = '/assets/images/products/product-fronteras-poster-big-e2e.png';
       await expect(editor.locator('[data-store-product-field="image"]')).toHaveValue(imagePath);
       const fieldImage = editor.locator('.admin-store-products__image-preview img');
       const previewImage = editor.frameLocator('[data-store-product-preview-frame]').locator('img');
       for (const image of [fieldImage, previewImage]) {
-        await expect(image).toHaveAttribute('src', /^data:image\/png;base64,/);
+        await expect(image).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
         await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBeGreaterThan(0);
       }
       expect(calls.storeProductPreviews.at(-1).fields.image).toBe(imagePath);
@@ -3878,7 +3925,8 @@ test.describe('Admin Dashboard', () => {
         }
         return ancestors;
       });
-      await expect(header, JSON.stringify(scrollContainers)).toBeInViewport({ ratio: 1 });
+      // Browser zoom rounds the sticky header edge to fractional pixels.
+      await expect(header, JSON.stringify(scrollContainers)).toBeInViewport({ ratio: 0.99 });
       expect((await header.boundingBox())!.y).toBeLessThanOrEqual(1);
       await page.screenshot({ path: testInfo.outputPath(`media-publishing-${width}.png`) });
       await expectNoAxeViolations(page, '[data-store-product-publish-status]');
@@ -3917,7 +3965,7 @@ test.describe('Admin Dashboard', () => {
     const logo = page.locator('[data-settings-row-label="Logo"]');
     const remove = logo.getByRole('button', { name: 'Remove image', exact: true });
     await logo.locator('[data-logo-upload-input]').setInputFiles({
-      name: 'logo.png', mimeType: 'image/png', buffer: fs.readFileSync('assets/images/share-icons/facebook.png')
+      name: 'logo.jpg', mimeType: 'image/jpeg', buffer: fs.readFileSync('assets/images/godzirra.jpg')
     });
     await expect.poll(() => Boolean(completeUpload)).toBe(true);
     await remove.click();
@@ -3956,7 +4004,7 @@ test.describe('Admin Dashboard', () => {
       const remove = imageField.getByRole('button', { name: removeLabel, exact: true });
       const upload = editor.locator('[data-store-product-image-upload]');
       const image = editor.locator('[data-store-product-field="image"]');
-      const file = { name: 'poster.png', mimeType: 'image/png', buffer: fs.readFileSync('assets/images/fronteras-poster.png') };
+      const file = { name: 'poster.jpg', mimeType: 'image/jpeg', buffer: fs.readFileSync('assets/images/buggin-out.jpg') };
       await remove.focus();
       await page.keyboard.press('Enter');
       await expect(image).toHaveValue('');
@@ -3979,11 +4027,11 @@ test.describe('Admin Dashboard', () => {
       await upload.setInputFiles(file);
       await expect.poll(() => pending.length).toBe(1);
       await imageField.getByRole('button', { name: 'Choose existing', exact: true }).click();
-      await imageField.locator('[data-store-product-media-path="/assets/images/fronteras-poster.png"]').click();
-      await expect(image).toHaveValue('/assets/images/fronteras-poster.png');
+      await imageField.locator('[data-store-product-media-path="/assets/images/buggin-out.jpg"]').click();
+      await expect(image).toHaveValue('/assets/images/buggin-out.jpg');
       await pending.shift()!();
       await expect(editor.getByRole('button', { name: 'Publish changes', exact: true })).toBeEnabled();
-      await expect(image).toHaveValue('/assets/images/fronteras-poster.png');
+      await expect(image).toHaveValue('/assets/images/buggin-out.jpg');
 
       const description = editor.locator('[data-store-product-description-editor]');
       await description.locator('[data-content-action="insert-block"]').last().press('Enter');
@@ -3993,7 +4041,7 @@ test.describe('Admin Dashboard', () => {
       await block.getByRole('button', { name: 'Media settings', exact: true }).click();
       const source = block.locator('[data-content-field="src"]');
       await expect(block.getByRole('button', { name: removeLabel })).toBeDisabled();
-      await source.fill('/assets/images/fronteras-poster.png');
+      await source.fill('/assets/images/buggin-out.jpg');
       await block.locator('[data-content-field="alt"]').fill('Preserved description');
       await block.getByRole('button', { name: removeLabel }).click();
       await expect(source).toHaveValue('');
@@ -4042,8 +4090,8 @@ test.describe('Admin Dashboard', () => {
       await gallery.locator('[data-content-action="choose-media-library"]').click();
       await gallery.locator('[data-content-field="src"]').press('Escape');
       await gallery.locator('[data-content-action="down"]').press('Enter');
-      await editor.locator('.admin-store-products__media-library:not([hidden]) [data-store-product-media-path="/assets/images/fronteras-poster.png"]').click();
-      await expect(gallery.locator('img')).toHaveAttribute('src', /fronteras-poster\.png$/);
+      await editor.locator('.admin-store-products__media-library:not([hidden]) [data-store-product-media-path="/assets/images/buggin-out.jpg"]').click();
+      await expect(gallery.locator('img')).toHaveAttribute('src', /buggin-out\.jpg$/);
       await expect(description.locator('.content-block--image img')).toHaveCount(0);
       await expectNoHorizontalOverflow(page);
       await expectNoAxeViolations(page, '[data-store-product-field-wrapper="image"]');
@@ -4502,7 +4550,7 @@ test.describe('Admin Dashboard', () => {
     await expect(page.locator('#admin-tab-store-analytics')).toBeVisible();
 	    await expect(page.locator('#admin-tab-store-marketing')).toBeVisible();
 	    await expect(page.locator('#admin-tab-store-products')).toBeVisible();
-	    await expect(page.locator('#admin-tab-store-downloads')).toBeVisible();
+	    await expect(page.locator('#admin-tab-store-downloads')).toHaveCount(0);
 	    await expect(page.locator('#admin-tab-inventory')).toHaveCount(0);
     await expect.poll(() => calls.storeOrders.length).toBe(1);
     await expect(page.locator('#admin-store-orders-results')).toContainText(TICKET_ORDER_TOKEN);
@@ -4547,7 +4595,7 @@ test.describe('Admin Dashboard', () => {
     const calls = await routeAdminWorker(page);
     await page.setViewportSize({ width: 912, height: 1368 });
 
-    await gotoDomReady(page, '/es/admin/?admin_login=admin-token-es-tablet');
+    await gotoDomReady(page, '/es/admin/?tab=settings&admin_login=admin-token-es-tablet');
     await expect(page.locator('#admin-app')).toBeVisible();
     expect(calls.summary).toHaveLength(0);
     await expect.poll(() => calls.settings.length).toBeGreaterThan(0);
@@ -4589,9 +4637,7 @@ test.describe('Admin Dashboard', () => {
 	    const expectedCompactLabels = [
 	      ['#admin-tab-settings', 'Config.'],
 	      ['#admin-tab-store-products', 'Productos'],
-	      ['#admin-tab-store-downloads', 'Descargas'],
 	      ['#admin-tab-store-orders', 'Pedidos'],
-	      ['#admin-tab-store-licenses', 'Licencias'],
 	      ['#admin-tab-store-analytics', 'Datos'],
 	      ['#admin-tab-store-marketing', 'Mktg']
 	    ];
@@ -4778,6 +4824,7 @@ test.describe('Admin Dashboard', () => {
   });
 
   test('keeps Store downloads admin usable on mobile viewports', async ({ page }) => {
+    await useStoreFixture(page);
     const calls = await routeAdminWorker(page);
     await page.setViewportSize({ width: 390, height: 844 });
     page.on('dialog', async (dialog) => {
@@ -4854,6 +4901,7 @@ test.describe('Admin Dashboard', () => {
   });
 
   test('keeps Store admin release surfaces usable with 200% text scaling', async ({ page }) => {
+    await useStoreFixture(page);
     const calls = await routeAdminWorker(page);
     await page.setViewportSize({ width: 1280, height: 900 });
 

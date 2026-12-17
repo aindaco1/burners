@@ -1,3 +1,4 @@
+import { useStoreFixture } from './helpers/store';
 import { test, expect } from '@playwright/test';
 import { expectNoHorizontalOverflow } from './helpers/mobile';
 import { gotoDomReady } from './helpers/navigation';
@@ -28,48 +29,6 @@ async function firstProductCard(page: any) {
   return card;
 }
 
-async function storefrontLayoutMetrics(page: any) {
-  await waitForStableRendering(page);
-
-  return page.evaluate((productCardSelector) => {
-    function renderedLineCount(element: Element) {
-      const target = element.querySelector('a') || element;
-      const range = document.createRange();
-      range.selectNodeContents(target);
-      const lineTops = Array.from(range.getClientRects())
-        .filter((rect) => rect.width > 0 && rect.height > 0)
-        .map((rect) => Math.round(rect.top));
-      range.detach();
-      return new Set(lineTops).size;
-    }
-
-    const cards = Array.from(document.querySelectorAll(productCardSelector));
-    const firstTop = Math.round(cards[0]?.getBoundingClientRect().top || 0);
-    const titles = Array.from(document.querySelectorAll('.store-product-card__title'));
-    const descriptions = Array.from(document.querySelectorAll('.store-product-card__description'));
-
-    return {
-      firstRowCount: cards.filter((card) => Math.abs(Math.round(card.getBoundingClientRect().top) - firstTop) <= 1).length,
-      maxTitleLines: Math.max(...titles.map(renderedLineCount)),
-      titleOverflows: titles
-        .filter((title) => title.scrollHeight > title.clientHeight + 1)
-        .map((title) => title.textContent?.trim() || ''),
-      titleBlockHeights: Array.from(new Set(titles.map((title) => Math.round(title.getBoundingClientRect().height)))),
-      descriptionFontSize: parseFloat(window.getComputedStyle(descriptions[0]).fontSize)
-    };
-  }, PRODUCT_CARD);
-}
-
-async function visibleProductMetadata(page: any) {
-  return page.locator(PRODUCT_CARD).evaluateAll((cards: Element[]) => cards
-    .filter((card) => !(card as HTMLElement).hidden)
-    .map((card) => ({
-      title: card.querySelector('.store-product-card__title')?.textContent?.trim() || '',
-      collection: (card as HTMLElement).dataset.storeCollection || '',
-      category: (card as HTMLElement).dataset.storeCategory || ''
-    })));
-}
-
 async function productCardImageMetrics(page: any, limit = 3) {
   return page.locator(`${PRODUCT_CARD} img.store-product-card__image`).evaluateAll((images: HTMLImageElement[], limit: number) => images
     .slice(0, limit)
@@ -90,47 +49,29 @@ test.describe('Store Public Page Controls', () => {
     await clearCartStorage(page);
   });
 
-  test('Spanish storefront cards open the matching localized product', async ({ page }) => {
+  test('Spanish card titles open the localized artwork and keep the Pages route', async ({ page }) => {
     await gotoDomReady(page, '/es/');
-    const titleLink = page.locator('.store-product-card__title').getByText('Taza DUST WAVE', { exact: true });
-    await expect(titleLink).toHaveAttribute('href', '/es/products/dust-wave-mug/');
+    const titleLink = page.locator('.store-product-card__title a').first();
+    const title = await titleLink.innerText();
+    await expect(titleLink).toHaveAttribute('href', /^\/es\/products\/[^/]+\/$/);
+    const href = await titleLink.getAttribute('href');
     await titleLink.click();
-    await expect(page).toHaveURL(/\/es\/products\/dust-wave-mug\/$/);
-    await expect(page.locator('h1')).toContainText('Taza DUST WAVE');
+    await expect(page).toHaveURL(new URL(href!, SITE_BASE).href);
+    await expect(page.locator('h1')).toHaveText(title, { useInnerText: true });
   });
 
-  test('storefront grid uses wider cards and reserves two-line product titles', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 1000 });
+  test('the binder fits desktop and mobile layouts without clipping the artwork labels', async ({ page }) => {
     await gotoDomReady(page, '/');
-    await expect(page.locator(PRODUCT_CARD).first()).toBeVisible();
-    await expect(page.locator('.store-product-card__eyebrow').first()).toBeVisible();
-    await expect.poll(async () => {
-      const images = await productCardImageMetrics(page, 3);
-      return images.length === 3 && images[0].loading === 'eager' && images.slice(1).every((image) => image.loading === 'lazy') && images.every((image) => image.complete && image.naturalWidth > 0 && image.objectFit === 'contain');
-    }).toBe(true);
-
-    await expect.poll(async () => (await storefrontLayoutMetrics(page)).firstRowCount).toBe(3);
-    await expect.poll(async () => (await storefrontLayoutMetrics(page)).maxTitleLines).toBeLessThanOrEqual(2);
-    let metrics = await storefrontLayoutMetrics(page);
-    expect(metrics.titleOverflows).toEqual([]);
-    expect(metrics.titleBlockHeights).toHaveLength(1);
-    expect(metrics.descriptionFontSize).toBeLessThan(13);
-
-    await page.setViewportSize({ width: 768, height: 900 });
-    await expect.poll(async () => (await storefrontLayoutMetrics(page)).firstRowCount).toBe(2);
-    await expect.poll(async () => (await storefrontLayoutMetrics(page)).maxTitleLines).toBeLessThanOrEqual(2);
-    metrics = await storefrontLayoutMetrics(page);
-    expect(metrics.titleOverflows).toEqual([]);
-    expect(metrics.titleBlockHeights).toHaveLength(1);
-
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect.poll(async () => (await storefrontLayoutMetrics(page)).firstRowCount).toBe(1);
-    await expect.poll(async () => (await storefrontLayoutMetrics(page)).maxTitleLines).toBeLessThanOrEqual(2);
-    metrics = await storefrontLayoutMetrics(page);
-    expect(metrics.titleOverflows).toEqual([]);
-    expect(metrics.titleBlockHeights).toHaveLength(1);
-    expect(metrics.descriptionFontSize).toBeLessThan(13);
-    await expectNoHorizontalOverflow(page);
+    for (const [width, columns] of [[1280, 3], [768, 2], [390, 2], [320, 2]]) {
+      await page.setViewportSize({ width, height: 900 });
+      await waitForStableRendering(page);
+      const grid = page.locator('.storefront__grid');
+      expect(await grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(columns);
+      await expectNoHorizontalOverflow(page);
+      expect(await grid.locator('.store-product-card__title a, .card-facts a').evaluateAll(
+        links => links.filter(link => link.scrollWidth > link.clientWidth + 1).map(link => link.textContent)
+      )).toEqual([]);
+    }
   });
 
   test('mobile cards preload the first visible artwork and size responsive portraits appropriately', async ({ browser }) => {
@@ -163,9 +104,9 @@ test.describe('Store Public Page Controls', () => {
       return images.length === 3 && images.every((image) => image.complete && image.naturalWidth > 0);
     }).toBe(true);
 
-    await page.locator('a.store-product-card__media[href="/products/dust-wave-sticker/"]').click();
-    await expect(page).toHaveURL(/\/products\/dust-wave-sticker\/$/);
-    await expect(page.locator('h1')).toContainText('DUST WAVE Sticker');
+    await page.locator('a.store-product-card__media[href="/products/buggin-out/"]').click();
+    await expect(page).toHaveURL(/\/products\/buggin-out\/$/);
+    await expect(page.locator('h1')).toContainText('Buggin Out');
     await expect.poll(async () => {
       const images = await productCardImageMetrics(page, 1);
       return images.length === 1 && images[0].loading === 'eager' && images[0].complete && images[0].naturalWidth > 0;
@@ -180,82 +121,78 @@ test.describe('Store Public Page Controls', () => {
     await expectNoHorizontalOverflow(page);
   });
 
-  test('storefront filters products by collection and category metadata', async ({ page }) => {
-    await gotoDomReady(page, '/');
+  for (const home of ['/', '/es/']) {
+    test('combined card filters survive sharing, back, forward and clear at ' + home, async ({ page }) => {
+      await gotoDomReady(page, home);
+      const cards = page.locator(PRODUCT_CARD + ':visible');
+      const total = await cards.count();
+      await expect(page.locator('[data-filter-options="tag"] button').filter({ hasText: /football|basketball/i })).toHaveCount(0);
+      await page.locator('.album-toggle').click();
+      await page.locator('[data-filter-options="collection"] button[value="creature-features"]').click();
+      await page.locator('[data-filter-options="team"] button[value="cleveland browns"]').click();
+      await expect(cards).toHaveCount(1);
+      await expect(cards).toHaveAttribute('id', 'buggin-out');
+      const shared = page.url();
+      await page.reload();
+      await expect(cards).toHaveCount(1);
+      await page.locator('[data-stock="sold"]').click();
+      await expect(page.locator('[data-binder-empty]')).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL(shared);
+      await expect(cards).toHaveCount(1);
+      await page.goForward();
+      await expect(cards).toHaveCount(0);
+      await page.locator('[data-store-filter-clear]').click();
+      await expect(cards).toHaveCount(total);
+      await expect(page).toHaveURL(new URL(home, SITE_BASE).href);
+    });
 
-    const filters = page.locator('[data-store-product-filters]');
-    await expect(filters.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(filters.getByRole('button', { name: 'Clear filters' })).toBeHidden();
+    test('metadata on the binder and detail pages links to the same filtered cards at ' + home, async ({ page }) => {
+      await gotoDomReady(page, home);
+      const card = page.locator('#buggin-out');
+      const links = card.locator('a[data-card-filter]');
+      const urls = await links.evaluateAll(nodes => nodes.map(node => (node as HTMLAnchorElement).href));
+      expect(urls.map(href => new URL(href).search)).toEqual(expect.arrayContaining([
+        '?collection=creature-features', '?sport=football', '?team=cleveland+browns',
+        '?year=2022', '?season=2022', '?tag=creatures'
+      ]));
+      await card.locator('[data-card-filter="sport"]').click();
+      await expect(card).toBeVisible();
+      await card.locator('.store-product-card__media').click();
+      await expect(page.locator('h1')).toHaveText('Buggin Out');
+      expect(await links.evaluateAll(nodes => nodes.map(node => (node as HTMLAnchorElement).href))).toEqual(urls);
+      for (const href of urls) {
+        await links.filter({ visible: true }).nth(urls.indexOf(href)).click();
+        await expect(page).toHaveURL(href);
+        await expect(card).toBeVisible();
+        await expect(page.locator('[data-store-filter-clear]')).toBeVisible();
+        const filter = new URL(href).search;
+        expect(await page.locator(PRODUCT_CARD + ':visible').evaluateAll((cards, query) =>
+          cards.every(item => Array.from(item.querySelectorAll('a[data-card-filter]')).some(link =>
+            (link as HTMLAnchorElement).search === query)), filter)).toBe(true);
+        await page.goBack();
+      }
+    });
+  }
 
-    await filters.getByRole('button', { name: 'Fronteras' }).click();
-    await expect(filters.getByRole('button', { name: 'Fronteras' })).toHaveAttribute('aria-pressed', 'true');
-    let visibleProducts = await visibleProductMetadata(page);
-    expect(visibleProducts.length).toBeGreaterThan(3);
-    expect(visibleProducts.every((product) => product.collection === 'fronteras')).toBe(true);
-    await expect(page.locator('[data-store-filter-status]')).toContainText(/Showing \d+ Fronteras products\./);
-    await expect(filters.getByRole('button', { name: 'Clear filters' })).toBeVisible();
-
-    await filters.getByRole('button', { name: 'Apparel' }).click();
-    await expect(filters.getByRole('button', { name: 'Fronteras' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(filters.getByRole('button', { name: 'Apparel' })).toHaveAttribute('aria-pressed', 'true');
-    visibleProducts = await visibleProductMetadata(page);
-    expect(visibleProducts.length).toBeGreaterThan(0);
-    expect(visibleProducts.every((product) => product.collection === 'fronteras')).toBe(true);
-    expect(visibleProducts.every((product) => product.category === 'apparel')).toBe(true);
-    expect(visibleProducts.some((product) => product.title === 'Fronteras T-Shirt')).toBe(true);
-    await expect(page.locator('[data-store-filter-status]')).toContainText(/matching Fronteras \+ Apparel\./);
-
-    await filters.getByRole('button', { name: 'All' }).click();
-    await expect(filters.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(filters.getByRole('button', { name: 'Apparel' })).toHaveAttribute('aria-pressed', 'true');
-    visibleProducts = await visibleProductMetadata(page);
-    expect(visibleProducts.length).toBeGreaterThan(3);
-    expect(visibleProducts.every((product) => product.category === 'apparel')).toBe(true);
-
-    await filters.getByRole('button', { name: 'Clear filters' }).click();
-    await expect(page.locator('[data-store-filter-status]')).toHaveText('');
-    await expect(filters.getByRole('button', { name: 'Clear filters' })).toBeHidden();
-    await expect(filters.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(filters.getByRole('button', { name: 'Apparel' })).toHaveAttribute('aria-pressed', 'false');
-    visibleProducts = await visibleProductMetadata(page);
-    expect(visibleProducts.length).toBe(await page.locator(PRODUCT_CARD).count());
-    await expectNoHorizontalOverflow(page);
-  });
-
-  test('product controls render with Store-only markup on desktop and mobile', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await gotoDomReady(page, '/');
-
-    await expect(page).toHaveTitle(/Shop/);
-    await expect(page.locator(CART_ROOT)).toHaveCount(1);
-    await expect(page.locator(LEGACY_CART_SELECTORS)).toHaveCount(0);
-    expect(await page.locator(PRODUCT_CARD).count()).toBeGreaterThan(3);
-
-    const card = await firstProductCard(page);
-    await expect(card.locator('[data-store-price]')).toHaveText('$30');
-    await expect(card.locator('[data-store-variant-select]')).toBeVisible();
-    await expect(card.locator('[data-store-variant-select]')).toHaveValue('s');
-    await expect(card.locator('[data-store-variant-select]')).toHaveCSS('background-image', /linear-gradient/);
-    await card.locator('[data-store-variant-select]').focus();
-    await expect(card.locator('[data-store-variant-select]')).toHaveCSS('background-image', /linear-gradient/);
-    await expect(card.locator('[data-store-availability]')).toHaveText('Only 1 left');
-    await expect(card.locator('[data-store-availability]')).toHaveAttribute('data-store-inventory-state', 'low');
-    await expect(card.locator('[data-store-quantity]')).toHaveValue('1');
-    await expect(card.locator('button.store-add-item')).toHaveText(/Add to Cart - \$30/i);
-    await expectNoHorizontalOverflow(page);
-
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.reload();
-    await expect(page.locator(CART_ROOT)).toHaveCount(1);
-    await expect(page.locator(LEGACY_CART_SELECTORS)).toHaveCount(0);
-    await expect(await firstProductCard(page)).toBeVisible();
-    await expect((await firstProductCard(page)).locator('[data-store-variant-select]')).toHaveCSS('background-image', /linear-gradient/);
-    await expectNoHorizontalOverflow(page);
-  });
+  for (const width of [390, 1280]) {
+    test('unique originals and sold artwork have correct preview controls at ' + width, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await gotoDomReady(page, '/');
+      await expect(page.locator(LEGACY_CART_SELECTORS)).toHaveCount(0);
+      await expect(page.locator(PRODUCT_CARD + ' [data-store-quantity]:visible')).toHaveCount(0);
+      await expect(page.locator('#buggin-out .store-add-item')).toHaveAttribute('data-item-max-quantity', '1');
+      await expect(page.locator('#love-lizard [data-store-availability]')).toBeVisible();
+      await expect(page.locator('#love-lizard .store-add-item')).toBeDisabled();
+      await expect(page.locator('#love-lizard .card-facts')).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+    });
+  }
 
   for (const localePrefix of ['', '/es']) {
     test(`product detail option caret stays visible during focus and selection (${localePrefix || 'en'})`, async ({ page }) => {
-      await gotoDomReady(page, `${localePrefix}/products/a-night-in-paradiso-sponsorship/`);
+      await useStoreFixture(page);
+      await gotoDomReady(page, `${localePrefix}/products/fronteras-t-shirt/`);
       const select = page.locator('[data-store-variant-select]');
       for (const width of [1280, 390]) {
         await page.setViewportSize({ width, height: 900 });
@@ -263,22 +200,22 @@ test.describe('Store Public Page Controls', () => {
         await expect(select).toHaveCSS('background-image', /linear-gradient/);
         await select.focus();
         await expect(select).toHaveCSS('background-image', /linear-gradient/);
-        await select.selectOption('shout-out');
+        await select.selectOption('l');
         await select.press('Tab');
-        await expect(select).toHaveValue('shout-out');
-        await expect(page.locator('button.store-add-item')).toContainText('$250');
+        await expect(select).toHaveValue('l');
+        await expect(page.locator('button.store-add-item')).toContainText('$30');
         await expectNoHorizontalOverflow(page);
       }
     });
   }
 
   test('archived Film Fatale stays out of the catalog and cannot be added from its direct page', async ({ page }) => {
+    await useStoreFixture(page);
     await gotoDomReady(page, '/');
     await expect(page.locator('#film-fatale-at-the-guild-cinema')).toHaveCount(0);
 
-    const catalogResponse = await page.request.get('/api/products.json');
-    expect(catalogResponse.ok()).toBe(true);
-    const catalog = await catalogResponse.json();
+    const catalog = await page.evaluate(async () => (await fetch('/api/products.json')).json());
+    expect(catalog.products).toContainEqual(expect.objectContaining({ id: 't-shirt-2' }));
     expect(catalog.products.some((product: { id?: string }) => (
       product.id === 'film-fatale-at-the-guild-cinema'
     ))).toBe(false);
@@ -294,40 +231,22 @@ test.describe('Store Public Page Controls', () => {
     await expect(addButton).toHaveText(/sold out/i);
   });
 
-  test('product pages expose language-prefixed localized routes with canonical product controls', async ({ page }) => {
-    await gotoDomReady(page, '/products/fronteras-t-shirt/');
-    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.locator('h1')).toContainText('Fronteras T-Shirt');
-    const englishCard = page.locator('.storefront__product-detail > .store-product-card').first();
-    await expect(englishCard).toBeVisible();
-    await expect(englishCard.locator('.store-product-card__title')).toHaveCount(0);
-    await expect(englishCard.locator('.store-product-card__description')).toHaveCount(0);
-    await expect(page.locator('.storefront--product .storefront__eyebrow')).toHaveCount(0);
-    await expect(page.locator('.storefront--product .store-product-card__eyebrow')).toHaveCount(0);
-    await expect(page.locator('link[rel="alternate"][hreflang="es"]')).toHaveAttribute('href', /\/es\/products\/fronteras-t-shirt\/$/);
-    await expect(page.getByRole('link', { name: 'Español' })).toHaveAttribute('href', '/es/products/fronteras-t-shirt/');
-
-    await gotoDomReady(page, '/es/products/fronteras-t-shirt/');
-    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-    await expect(page.locator('.storefront--product .storefront__eyebrow')).toHaveCount(0);
-    await expect(page.locator('.storefront--product .store-product-card__eyebrow')).toHaveCount(0);
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/es\/products\/fronteras-t-shirt\/$/);
-    await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute('href', /\/products\/fronteras-t-shirt\/$/);
-    await expect(page.locator('h1')).toContainText('Fronteras T-Shirt');
-
-    const card = page.locator('.storefront__product-detail > .store-product-card').first();
-    await expect(card).toBeVisible();
-    await expect(card.locator('.store-product-card__title')).toHaveCount(0);
-    await expect(card.locator('.store-product-card__description')).toHaveCount(0);
-    await expect(card.locator('.store-product-card__label').filter({ hasText: 'Talla' })).toBeVisible();
-    await expect(card.locator('.store-product-card__label').filter({ hasText: 'Cantidad' })).toBeVisible();
-    await expect(card.locator('button.store-add-item')).toHaveText(/Añadir al carrito - \$30/i);
-    await expect(page.getByRole('link', { name: 'English' })).toHaveAttribute('href', '/products/fronteras-t-shirt/');
-    await expect(page.getByRole('link', { name: 'Español' })).toHaveAttribute('aria-current', 'page');
-    await expectNoHorizontalOverflow(page);
+  test('card language links and canonical URLs use the corresponding localized detail page', async ({ page }) => {
+    await gotoDomReady(page, '/products/buggin-out/');
+    for (const locale of ['en', 'es']) {
+      const path = (locale === 'es' ? '/es' : '') + '/products/buggin-out/';
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', SITE_BASE + path);
+      await expect(page.locator('a[hreflang="' + locale + '"]')).toHaveAttribute('aria-current', 'page');
+      await expect(page.locator('h1')).toHaveText('Buggin Out');
+      await expect(page.locator('button.store-add-item')).toHaveAccessibleName(/Buggin Out/);
+      await expect(page.locator('.card-facts [data-card-filter="sport"]')).toHaveText(locale === 'es' ? 'Fútbol americano' : 'Football');
+      await expectNoHorizontalOverflow(page);
+      if (locale === 'en') await page.locator('a[hreflang="es"]').click();
+    }
   });
 
   test('product availability warning follows selected variant inventory', async ({ page }) => {
+    await useStoreFixture(page);
     await gotoDomReady(page, '/');
 
     const card = await firstProductCard(page);
@@ -345,6 +264,7 @@ test.describe('Store Public Page Controls', () => {
   });
 
   test('homepage and product detail refresh the mug from confirmed live inventory', async ({ page }) => {
+    await useStoreFixture(page);
     let inventoryRequests = 0;
     await page.route('**/api/store/inventory', async (route: any) => {
       inventoryRequests += 1;
@@ -380,6 +300,7 @@ test.describe('Store Public Page Controls', () => {
   });
 
   test('product quantity stepper updates the card button total', async ({ page }) => {
+    await useStoreFixture(page);
     await gotoDomReady(page, '/');
 
     const card = await firstProductCard(page);
@@ -395,6 +316,7 @@ test.describe('Store Public Page Controls', () => {
   });
 
   test('cart quantity controls update item quantity and order totals', async ({ page }) => {
+    await useStoreFixture(page);
     await gotoDomReady(page, '/');
 
     const card = await firstProductCard(page);
@@ -418,6 +340,7 @@ test.describe('Store Public Page Controls', () => {
   });
 
   test('collects direct-link RSVP attendee details without persisting responses in browser storage', async ({ page }) => {
+    await useStoreFixture(page);
     await routeCheckoutHold(page);
     let checkoutBody: Record<string, any> | null = null;
     await page.route('**/api/store/inventory**', async (route) => {
@@ -507,6 +430,7 @@ test.describe('Store Public Page Controls', () => {
   });
 
   test('order lookup sends a generic email response and renders token results', async ({ page }) => {
+    await useStoreFixture(page);
     const lookupCalls: any[] = [];
     await page.route('**/api/orders/lookup**', async (route: any) => {
       const request = route.request();
@@ -572,27 +496,24 @@ test.describe('Store Public Page Controls', () => {
     await expectNoHorizontalOverflow(page);
   });
 
-  test('supports keyboard-only product add-to-cart flow', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await gotoDomReady(page, '/');
-
-    const card = await firstProductCard(page);
-    const increase = card.locator('[data-store-quantity-step="1"]');
-    const addButton = card.locator('button.store-add-item');
-
-    await increase.focus();
-    await expect(increase).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(card.locator('[data-store-quantity]')).toHaveValue('2');
-
-    await addButton.focus();
-    await expect(addButton).toBeFocused();
-    await page.keyboard.press('Enter');
-
-    const cart = page.locator(CART_ROOT);
-    await expect(cart).toBeVisible();
-    await expect(cart).toContainText('Fronteras T-Shirt');
-    await expect(cart.locator('input[type="number"]').first()).toHaveValue('2');
-    await expectNoHorizontalOverflow(page);
-  });
+  for (const home of ['/', '/es/']) {
+    test('keyboard-only cart stays at one copy and never starts checkout on ' + home, async ({ page }) => {
+      const calls: string[] = [];
+      page.on('request', req => { if (/stripe\.com|checkout\//.test(req.url())) calls.push(req.url()); });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await gotoDomReady(page, home);
+      const add = page.locator('#buggin-out button.store-add-item');
+      await add.focus();
+      await expect(add).toBeFocused();
+      await page.keyboard.press('Enter');
+      const cart = page.locator(CART_ROOT);
+      await expect(cart).toBeVisible();
+      await expect(cart).toContainText('Buggin Out');
+      await expect(cart.locator('[data-cart-continue]')).toBeDisabled();
+      await expect(cart.locator('input[type="email"]')).toHaveCount(0);
+      await expect(cart.locator('[data-remove-item]')).toHaveCount(1);
+      await expectNoHorizontalOverflow(page);
+      expect(calls).toEqual([]);
+    });
+  }
 });
