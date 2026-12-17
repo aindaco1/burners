@@ -12,6 +12,8 @@ Use the [staging workflow](https://github.com/aindaco1/whole-card-burners/action
 
 The share button works on the binder and each public card. Copy link and the device share sheet keep the language and selected filters. Filtered links use the binder artwork because Pages serves the same HTML for every query. The two image downloads are a wide poster and a vertical Story.
 
+The card share panel uses the same title and description as Open Graph and X. Staging keeps sample prices and availability out of these fields and JSON-LD. In a sales build, in-stock cards with a fixed price show the USD amount. Cards marked `sold_out` show “Sold” or “Vendida”. An active card with zero tracked stock shows “Out of stock” or “Agotada”. Republish after changing prices or stock. Social apps may cache older previews. The artwork stays price-free.
+
 `npm run build:preview` generates the artwork in both languages with the existing Playwright Chromium install. Run `npx playwright install chromium --only-shell` once before building. Inspect `dist/pages/assets/share/` for the results. The development server uses the original photos. The build uses the public card order, the wordmark, local fonts and the same cut lines as the binder. Keep the generated images out of Git.
 
 ## Publish from staging

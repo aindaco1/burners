@@ -1,0 +1,5 @@
+{%- comment -%}The shared money filter formats whole dollars. Keep cents for products.{%- endcomment -%}
+{%- assign total_cents = include.amount | times: 100 | round -%}
+{%- assign cents = total_cents | modulo: 100 -%}
+{{- total_cents | divided_by: 100 | money -}}
+{%- if cents > 0 -%}.{{ cents | prepend: '0' | slice: -2, 2 }}{%- endif -%}

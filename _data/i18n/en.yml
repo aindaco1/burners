@@ -883,6 +883,8 @@ burners:
   all: "All cards"
   available: "Available"
   sold: "Sold"
+  sold_card: "Sold"
+  out_of_stock: "Out of stock"
   framing: "Photo framing"
   binder: "Binder"
   mat: "Work mat"

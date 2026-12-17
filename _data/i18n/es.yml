@@ -883,6 +883,8 @@ burners:
   all: "Todas"
   available: "Disponibles"
   sold: "Vendidas"
+  sold_card: "Vendida"
+  out_of_stock: "Agotada"
   framing: "Vista"
   binder: "Álbum"
   mat: "Mesa"
