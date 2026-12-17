@@ -1,0 +1,11 @@
+# Static design review at the project URL. No live inventory or commerce API.
+url: https://aindaco1.github.io
+baseurl: /whole-card-burners
+pages_preview: true
+preview_only: true
+platform:
+  site_url: https://aindaco1.github.io/whole-card-burners
+  worker_url: ""
+  support_email: ""
+performance:
+  intent_prefetch_enabled: false

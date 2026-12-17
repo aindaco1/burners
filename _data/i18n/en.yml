@@ -275,7 +275,7 @@ admin:
   tableVisibleRange: "1–%{shown} of %{total}"
   invalidOrderPage: "Unable to load the next page of orders."
   load_more: Load more
-  store_products_intro: Review %{platform} catalog products, variants, prices, fulfillment, status, and inventory posture from the generated product snapshot.
+  store_products_intro: Edit cards, change prices and set stock. Each original has one copy. Drag rows to arrange the storefront.
   deployment_saved: Saved
   deployment_media: Media
   deployment_media_running: Preparing media - %{elapsed} elapsed.
@@ -356,6 +356,7 @@ runtime:
     software_renewal: "Renews automatically. Store coupons apply to the first payment only. Cancel future renewal through support. Installed software keeps working after coverage ends."
     software_month: "month"
     software_year: "year"
+    preview_only: Preview only
     cart_button_empty: Open cart. Cart is empty.
     cart_button_summary_one: Open cart. %{count} item, %{total} total.
     cart_button_summary_other: Open cart. %{count} items, %{total} total.
@@ -852,3 +853,23 @@ software:
   grant_queued: "Issued; email queued"
   grant_failed: "Issuance failed"
   grant_reconcile: "Email delivery needs review"
+
+burners:
+  preview: "Studio preview · Sample prices & stock"
+  category: "Sports card graffiti"
+  by: "by"
+  view_store: "View shop"
+  availability: "Filter by availability"
+  all: "All cards"
+  available: "Available"
+  sold: "Sold"
+  framing: "Photo framing"
+  binder: "Binder"
+  mat: "Work mat"
+  empty: "No cards in this selection."
+  login: "Use this local address to get a sign-in link on this page."
+  policies: "Studio preview"
+  shipping: "Shipping"
+  returns: "Returns"
+  terms: "These are sample listings. Payments are disabled. Shipping costs, delivery times and returns will be confirmed before the shop opens."
+  noreturns: "No orders are being accepted in this preview."

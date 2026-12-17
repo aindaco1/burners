@@ -2426,7 +2426,7 @@ function buildStoreCatalogInventorySnapshotFromCatalog(snapshot = {}) {
   return inventory;
 }
 
-async function readStoreInventoryCoordinatorSnapshot(env, catalogInventory = null) {
+async function readStoreInventoryCoordinatorSnapshot(env, catalogInventory = null, publish = false) {
   if (!hasStoreInventoryCoordinator(env)) {
     return {
       ok: false,
@@ -2438,7 +2438,7 @@ async function readStoreInventoryCoordinatorSnapshot(env, catalogInventory = nul
   }
 
   try {
-    const snapshot = await callStoreInventoryCoordinator(env, '/snapshot', {
+    const snapshot = await callStoreInventoryCoordinator(env, publish ? '/publish-snapshot' : '/snapshot', {
       inventory: catalogInventory || await buildStoreCatalogInventorySnapshot(env)
     });
     return {
@@ -12177,7 +12177,7 @@ async function handleAdminStoreProductOrderPublish(request, env) {
   }, 200, env);
 }
 
-async function buildAdminStoreInventorySnapshot(env) {
+async function buildAdminStoreInventorySnapshot(env, { publish = false } = {}) {
   const baseSnapshot = getStoreCatalogSnapshot(env);
   const overrides = await getStoreInventoryOverrides(env);
   const effectiveSnapshot = applyStoreInventoryOverridesToSnapshot(baseSnapshot, overrides);
@@ -12185,7 +12185,8 @@ async function buildAdminStoreInventorySnapshot(env) {
   const effectiveCatalog = normalizeStoreCatalogSnapshot(effectiveSnapshot);
   const coordinator = await readStoreInventoryCoordinatorSnapshot(
     env,
-    buildStoreCatalogInventorySnapshotFromCatalog(effectiveSnapshot)
+    buildStoreCatalogInventorySnapshotFromCatalog(effectiveSnapshot),
+    publish
   );
 
   const rows = [];
@@ -12318,7 +12319,7 @@ async function mutateStoreInventoryOverride(env, mutation = {}) {
     : setStoreOverrideInventory(overrides, target.productId, target.variantId, nextInventory);
 
   const persistResult = await persistStoreInventoryOverrides(env, nextOverrides);
-  const afterSnapshot = await buildAdminStoreInventorySnapshot(env);
+  const afterSnapshot = await buildAdminStoreInventorySnapshot(env, { publish: true });
   if (!afterSnapshot.ok) throw new Error(afterSnapshot.error || 'Store inventory unavailable');
   const after = findStoreInventorySnapshotRow(afterSnapshot, target.productId, target.variantId);
 
@@ -12404,7 +12405,7 @@ async function handleAdminStoreInventoryMutation(request, env, ctx = null) {
       auditKey,
       writeBudget: adminWriteBudget({
         readOnly: false,
-        kvWritesExpected: mutation.storageWrite ? 2 : 1,
+        kvWritesExpected: mutation.storageWrite ? 3 : 2,
         kvListExpected: 0,
         workersRequestsExpected: hasStoreInventoryCoordinator(env) ? 2 : 0
       })

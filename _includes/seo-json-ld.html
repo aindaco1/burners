@@ -6,7 +6,7 @@
   {%- assign site_base = site.platform.site_url | default: site.url -%}
   {%- assign org_id = site_base | append: "/#organization" -%}
   {%- assign website_id = site_base | append: "/#website" -%}
-  {%- assign default_image = site.platform.default_social_image_path | default: '/assets/images/logo.svg' -%}
+  {%- assign default_image = site.platform.logo_path | default: '/assets/images/logo.svg' -%}
   {%- assign default_image_url = default_image -%}
   {%- unless default_image_url contains '://' or default_image_url contains 'data:' -%}
     {%- assign default_image_url = site_base | append: default_image_url -%}

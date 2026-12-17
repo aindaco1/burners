@@ -464,4 +464,23 @@ describe('StoreInventoryCoordinator', () => {
       updatedAt: '2026-08-06T12:00:00.000Z'
     });
   });
+
+  it('publishes adjusted limits with confirmed claims only when explicitly requested', async () => {
+    const state = new MockDurableObjectState();
+    await state.storage.put('state', {
+      inventory: { card: { limit: 1, claimed: 1 } }, reservations: {}
+    });
+    const kv = new MockKVNamespace();
+    const coordinator = new StoreInventoryCoordinator(state as never, { STORE_STATE: kv } as never);
+    const read = (route: string) => coordinator.fetch(new Request('https://store-inventory/' + route, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scope: 'store', inventory: { card: { limit: 2, claimed: 0 } } })
+    }));
+    expect((await read('snapshot')).ok).toBe(true);
+    expect(kv.store.size).toBe(0);
+    expect((await read('publish-snapshot')).ok).toBe(true);
+    expect(await kv.get('store-inventory:v1:store', { type: 'json' })).toMatchObject({
+      card: { limit: 2, claimed: 1 }
+    });
+  });
 });

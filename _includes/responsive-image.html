@@ -24,8 +24,8 @@
 {%- if responsive_srcset != "" -%}
 <picture{% if image_picture_class != "" %} class="{{ image_picture_class | escape }}"{% endif %}>
   <source type="image/webp" srcset="{{ responsive_srcset | escape }}" sizes="{{ image_sizes | escape }}">
-  <img src="{{ image_src | escape }}" alt="{{ image_alt | escape }}"{% if image_class != "" %} class="{{ image_class | escape }}"{% endif %}{% if include.aria_hidden %} aria-hidden="true"{% endif %}{% if image_loading != "" %} loading="{{ image_loading | escape }}"{% endif %} decoding="{{ image_decoding | escape }}"{% if image_fetchpriority != "" %} fetchpriority="{{ image_fetchpriority | escape }}"{% endif %}{{ image_dimension_attrs }}>
+  <img src="{{ image_src | relative_url | escape }}" alt="{{ image_alt | escape }}"{% if image_class != "" %} class="{{ image_class | escape }}"{% endif %}{% if include.aria_hidden %} aria-hidden="true"{% endif %}{% if image_loading != "" %} loading="{{ image_loading | escape }}"{% endif %} decoding="{{ image_decoding | escape }}"{% if image_fetchpriority != "" %} fetchpriority="{{ image_fetchpriority | escape }}"{% endif %}{{ image_dimension_attrs }}>
 </picture>
 {%- else -%}
-<img src="{{ image_src | escape }}" alt="{{ image_alt | escape }}"{% if image_class != "" %} class="{{ image_class | escape }}"{% endif %}{% if include.aria_hidden %} aria-hidden="true"{% endif %}{% if image_loading != "" %} loading="{{ image_loading | escape }}"{% endif %} decoding="{{ image_decoding | escape }}"{% if image_fetchpriority != "" %} fetchpriority="{{ image_fetchpriority | escape }}"{% endif %}{{ image_dimension_attrs }}>
+<img src="{{ image_src | relative_url | escape }}" alt="{{ image_alt | escape }}"{% if image_class != "" %} class="{{ image_class | escape }}"{% endif %}{% if include.aria_hidden %} aria-hidden="true"{% endif %}{% if image_loading != "" %} loading="{{ image_loading | escape }}"{% endif %} decoding="{{ image_decoding | escape }}"{% if image_fetchpriority != "" %} fetchpriority="{{ image_fetchpriority | escape }}"{% endif %}{{ image_dimension_attrs }}>
 {%- endif -%}

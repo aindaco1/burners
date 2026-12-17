@@ -22,17 +22,20 @@
 <html lang="{{ current_lang }}">
 <head>
   <meta charset="utf-8">
+  {% if site.pages_preview %}
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+  {% endif %}
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
-  <link rel="icon" type="image/png" href="{{ site.platform.favicon_path | default: '/assets/images/defaults/favicon.png' }}">
+  <link rel="icon" href="{{ site.platform.favicon_path | default: '/assets/images/defaults/favicon.png' | relative_url }}">
   {%- if page.translation_key == "home" -%}
     {% include storefront-lcp-preload.html %}
   {%- endif -%}
   {% include cart-head.html %}
   {% include seo-meta.html lang=current_lang indexable=page_indexable translation_key=page.translation_key localized_paths=page.localized_paths %}
-  {% include seo-json-ld.html lang=current_lang indexable=page_indexable translation_key=page.translation_key localized_paths=page.localized_paths %}
+  {% unless site.pages_preview %}{% include seo-json-ld.html lang=current_lang indexable=page_indexable translation_key=page.translation_key localized_paths=page.localized_paths %}{% endunless %}
 </head>
-<body>
+<body class="album-page"{% if site.preview_only %} data-studio-preview{% endif %}>
   <!-- Skip link for keyboard navigation -->
   <a href="#main-content" class="skip-link">{% include t.html key="misc.skip_to_main" lang=current_lang %}</a>
   

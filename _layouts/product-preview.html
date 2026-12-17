@@ -3,6 +3,7 @@ layout: default
 ---
 
 <section class="storefront storefront--product">
+<a class="back-to-binder" href="{{ site.baseurl }}{% include localized-url.html lang=page.lang translation_key='home' %}">← {% include t.html key="burners.all" lang=page.lang %}</a>
   <div class="storefront__header storefront__header--compact">
     {%- assign product_display_name = page.product_name | default: page.name | default: page.title -%}
     <h1>{{ product_display_name | escape }}</h1>
@@ -11,13 +12,19 @@ layout: default
   <div class="storefront__product-detail">
     {% include product-card.html product=page show_eyebrow=false show_summary=false image_loading="eager" image_fetchpriority="high" image_decoding="sync" %}
     <div class="storefront__product-copy">
-      {% if page.long_content and page.long_content.size > 0 %}
+      {% assign translated_body = page.localized[page.lang].body %}
+      {% if translated_body %}
+        {{ translated_body | safe_markdown_source | markdownify | sanitize_markdown_links: site.url }}
+      {% elsif page.long_content and page.long_content.size > 0 %}
         {% include long-content.html blocks=page.long_content %}
       {% else %}
         {{ content | sanitize_markdown_links: site.url }}
+      {% endif %}
+      {% if page.instagram_post %}
+        <a href="{{ site.seo.same_as.first | escape }}p/{{ page.instagram_post | url_encode }}/" target="_blank" rel="noopener noreferrer">{{ site.author | escape }} · Instagram ↗</a>
       {% endif %}
     </div>
   </div>
 </section>
 
-<script data-cfasync="false" src="/assets/js/store-product-options.js?v={{ site.time | date: '%s' }}" defer data-store-product-options-script data-worker-base="{{ site.platform.worker_url | escape }}"></script>
+<script data-cfasync="false" src="{{ site.baseurl }}/assets/js/store-product-options.js?v={{ site.time | date: '%s' }}" defer data-store-product-options-script data-worker-base="{{ site.platform.worker_url | escape }}"></script>

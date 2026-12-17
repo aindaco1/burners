@@ -3,38 +3,28 @@
 {%- assign platform_title = platform_title | strip -%}
 {%- assign header_logo_path = site.platform.logo_path | default: '/assets/images/logo.svg' -%}
 {%- capture home_url -%}{% include localized-url.html lang=current_lang translation_key="home" %}{%- endcapture -%}
-<header class="site-header" role="banner">
-  <div class="site-header__container">
-    <a href="{{ home_url | strip }}" class="site-header__branding" aria-label="{% include t.html key='nav.home_aria' lang=current_lang title=platform_title %}">
-      {% include responsive-image.html src=header_logo_path alt="" class="site-header__logo" decoding="async" sizes="70px" widths="320,480" %}
-      <span class="site-header__title">{{ platform_title }}</span>
-    </a>
-    <div class="site-header__actions">
-      <nav class="site-header__nav" id="mobile-nav" role="navigation" aria-label="{% include t.html key='nav.main_navigation' lang=current_lang %}">
-        <a href="{% include localized-url.html lang=current_lang translation_key='orders' %}">{% include t.html key="nav.orders" lang=current_lang %}</a>
-        <a href="{% include localized-url.html lang=current_lang translation_key='terms' %}">{% include t.html key="nav.terms" lang=current_lang %}</a>
-        {% include policy-links.html lang=current_lang link_class="site-header__mobile-policy-link" %}
-      </nav>
-      {% unless include.hide_cart %}
-        {% include cart-icon.html %}
-      {% endunless %}
-      <button 
-        class="site-header__menu-toggle" 
-        id="menu-toggle" 
-        aria-label="{% include t.html key='nav.open_menu' lang=current_lang %}"
-        aria-expanded="false"
-        aria-controls="mobile-nav"
-        data-open-label="{% include t.html key='nav.open_menu' lang=current_lang %}"
-        data-close-label="{% include t.html key='nav.close_menu' lang=current_lang %}"
-        type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
-          <line x1="3" y1="6" x2="21" y2="6"></line>
-          <line x1="3" y1="12" x2="21" y2="12"></line>
-          <line x1="3" y1="18" x2="21" y2="18"></line>
-        </svg>
-      </button>
-    </div>
-    <script data-cfasync="false" src="/shared/dust-wave-platform/packages/site-shell/src/header-nav-browser.js?v={{ asset_version }}" defer></script>
-    <script data-cfasync="false" src="/shared/dust-wave-platform/packages/site-shell/src/a11y-live-browser.js?v={{ asset_version }}" defer></script>
+{% if site.preview_only %}
+<div class="studio-note">
+  <div class="album-width">
+    <span>{% include t.html key='burners.preview' lang=current_lang %}</span>
+    {% if include.hide_cart %}
+      <a href="{{ home_url | strip | relative_url }}">{% include t.html key='nav.home' lang=current_lang %} ↗</a>
+    {% elsif site.pages_preview != true %}
+      <a href="{% include localized-url.html lang=current_lang translation_key='admin' %}">Admin ↗</a>
+    {% endif %}
   </div>
+</div>
+{% endif %}
+<header class="album-head album-width{% if include.hide_cart %} album-head--admin{% endif %}">
+  <a class="album-home" href="{{ home_url | strip | relative_url }}" aria-label="{{ platform_title | escape }}">{% include burners-mark.html %}</a>
+  {% unless include.hide_cart %}
+    <a class="album-artist" href="{{ site.seo.same_as.first | escape }}" target="_blank" rel="noopener noreferrer">
+      <img src="{{ header_logo_path | relative_url | escape }}" width="76" height="70" alt="">
+      <span>{% include t.html key='burners.category' lang=current_lang %}<br>{% include t.html key='burners.by' lang=current_lang %} <u>{{ site.author | escape }}</u></span>
+    </a>
+    {% include cart-icon.html %}
+  {% else %}
+    <a href="{{ home_url | strip | relative_url }}">{% include t.html key='burners.view_store' lang=current_lang %} ↗</a>
+  {% endunless %}
+  <script src="{{ site.baseurl }}/shared/dust-wave-platform/packages/site-shell/src/a11y-live-browser.js?v={{ asset_version }}" defer></script>
 </header>

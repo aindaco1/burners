@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { storeFixtures } from './helpers/store-products';
 import STORE_CATALOG_SNAPSHOT from '../../worker/src/generated/catalog-snapshot.js';
 import {
   findStoreProduct,
@@ -11,9 +12,16 @@ describe('Store catalog snapshot and validation', () => {
     expect(STORE_CATALOG_SNAPSHOT.version).toBe(1);
     expect(STORE_CATALOG_SNAPSHOT.source).toBe('_products');
     expect(STORE_CATALOG_SNAPSHOT.source_hash).toMatch(/^[a-f0-9]{64}$/);
-    expect(STORE_CATALOG_SNAPSHOT.products.length).toBeGreaterThanOrEqual(27);
+    const cards = STORE_CATALOG_SNAPSHOT.products.filter(product => product.category === 'cards');
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) {
+      expect(card).toMatchObject({ fulfillment_type: 'physical', shipping_preset: 'card', inventory_tracking: true });
+      expect(card.localized_paths).toEqual({ en: `/products/${card.slug}/`, es: `/es/products/${card.slug}/` });
+    }
+  });
 
-    const fronterasShirt = findStoreProduct('t-shirt-2', STORE_CATALOG_SNAPSHOT);
+  it('resolves variants from the Store fixture', () => {
+    const fronterasShirt = findStoreProduct('t-shirt-2', storeFixtures);
     expect(fronterasShirt).toMatchObject({
       id: 't-shirt-2',
       name: 'Fronteras T-Shirt',
@@ -38,7 +46,7 @@ describe('Store catalog snapshot and validation', () => {
   });
 
   it('keeps event addresses compact in the Worker catalog snapshot', () => {
-    const filmFatale = findStoreProduct('film-fatale-at-the-guild-cinema', STORE_CATALOG_SNAPSHOT);
+    const filmFatale = findStoreProduct('film-fatale-at-the-guild-cinema', storeFixtures);
 
     expect(filmFatale).toMatchObject({
       id: 'film-fatale-at-the-guild-cinema',
@@ -49,7 +57,7 @@ describe('Store catalog snapshot and validation', () => {
 
     const result = validateStoreOrderDraft({
       items: [{ id: 'film-fatale-at-the-guild-cinema', price: 15, quantity: 1 }]
-    });
+    }, { snapshot: storeFixtures });
     expect(result.valid).toBe(false);
     expect(result.errors).toEqual(expect.arrayContaining([
       expect.objectContaining({
@@ -60,7 +68,7 @@ describe('Store catalog snapshot and validation', () => {
   });
 
   it('keeps every published RSVP registration config valid and RSVP-scoped', () => {
-    const configuredProducts = STORE_CATALOG_SNAPSHOT.products.filter((product) => (
+    const configuredProducts = storeFixtures.products.filter((product) => (
       product?.event_details?.registration
     ));
 
@@ -74,7 +82,7 @@ describe('Store catalog snapshot and validation', () => {
   });
 
   it('keeps archived products visible to admin catalog data but unavailable for checkout', () => {
-    const archivedProduct = findStoreProduct('annihilation-1', STORE_CATALOG_SNAPSHOT);
+    const archivedProduct = findStoreProduct('annihilation-1', storeFixtures);
     expect(archivedProduct).toMatchObject({
       id: 'annihilation-1',
       status: 'archived',
@@ -89,7 +97,7 @@ describe('Store catalog snapshot and validation', () => {
           quantity: 1
         }
       ]
-    });
+    }, { snapshot: storeFixtures });
 
     expect(result.valid).toBe(false);
     expect(result.errors).toEqual(
@@ -117,7 +125,7 @@ describe('Store catalog snapshot and validation', () => {
           ]
         }
       ]
-    });
+    }, { snapshot: storeFixtures });
 
     expect(result.valid).toBe(true);
     expect(result.items).toEqual([
@@ -190,7 +198,7 @@ describe('Store catalog snapshot and validation', () => {
           quantity: 1
         }
       ]
-    });
+    }, { snapshot: storeFixtures });
 
     expect(result.valid).toBe(false);
     expect(result.errors).toEqual(
@@ -215,7 +223,7 @@ describe('Store catalog snapshot and validation', () => {
           quantity: 1
         }
       ]
-    });
+    }, { snapshot: storeFixtures });
 
     expect(result.valid).toBe(false);
     expect(result.errors).toEqual(
@@ -237,7 +245,7 @@ describe('Store catalog snapshot and validation', () => {
           quantity: 1
         }
       ]
-    });
+    }, { snapshot: storeFixtures });
 
     expect(result.valid).toBe(true);
     expect(result.items[0]).toEqual(

@@ -7,15 +7,17 @@
 <footer class="site-footer" role="contentinfo">
   <div class="site-footer__content">
     <div class="site-footer__brand">
-      <a href="{% include localized-url.html lang=current_lang translation_key='home' %}" class="site-footer__logo" aria-label="{% include t.html key='nav.home_aria' lang=current_lang title=platform_title %}">
+      <a href="{{ site.baseurl }}{% include localized-url.html lang=current_lang translation_key='home' %}" class="site-footer__logo" aria-label="{% include t.html key='nav.home_aria' lang=current_lang title=platform_title %}">
         {% include responsive-image.html src=footer_logo_path alt=footer_logo_alt loading="lazy" decoding="async" sizes="32px" widths="320,480" %}
       </a>
       <div class="site-footer__brand-details">
         <div class="site-footer__copyright">
-          <span>(ɔ) {{ 'now' | date: "%Y" }} {{ site.platform.company_name | default: site.author | upcase }}</span>
+          <span>© {{ 'now' | date: "%Y" }} {{ site.platform.company_name | default: site.author | upcase }}</span>
         </div>
         <nav class="site-footer__policies" aria-label="{% include t.html key='nav.policies' lang=current_lang %}">
+          {% unless site.pages_preview %}<a href="{% include localized-url.html lang=current_lang translation_key='orders' %}">{% include t.html key='nav.orders' lang=current_lang %}</a>{% endunless %}
           {% include policy-links.html lang=current_lang %}
+          <a href="{{ site.seo.same_as.first | escape }}">@dustydeensdraws ↗</a>
         </nav>
       </div>
     </div>

@@ -18,7 +18,7 @@
     }
   },
   "lighthouse": {
-    "routes": ["/", "/products/fronteras-poster-big/", "/terms/"],
+    "routes": ["/", "/products/buggin-out/", "/terms/"],
     "categories": {
       "performance": 0.8,
       "accessibility": 0.95,
@@ -54,7 +54,7 @@
     { "id": "cart-loader", "base": "site", "path": "/assets/js/cart-runtime-loader.js", "status": 200, "type": "public", "minimumMaxAge": 14400 },
     { "id": "catalog-json", "base": "site", "path": "/api/products.json", "status": 200, "type": "public", "minimumMaxAge": 600 },
     { "id": "add-ons-json", "base": "site", "path": "/api/add-ons.json", "status": 200, "type": "public", "minimumMaxAge": 600 },
-    { "id": "product-page", "base": "site", "path": "/products/fronteras-poster-big/", "status": 200, "type": "public", "minimumMaxAge": 600 },
+    { "id": "product-page", "base": "site", "path": "/products/buggin-out/", "status": 200, "type": "public", "minimumMaxAge": 600 },
     { "id": "social-image", "base": "site", "path": "/assets/images/defaults/dust-wave-square.png", "status": 200, "type": "public", "minimumMaxAge": 14400 },
     { "id": "order-lookup-shell", "base": "site", "path": "/orders/", "status": 200, "type": "public", "minimumMaxAge": 600 },
     { "id": "order-success-shell", "base": "site", "path": "/order-success/", "status": 200, "type": "public", "minimumMaxAge": 600 },

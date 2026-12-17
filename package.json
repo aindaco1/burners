@@ -1,7 +1,7 @@
 {
-  "name": "store",
+  "name": "whole-card-burners",
   "version": "1.4.0",
-  "description": "Store is Dust Wave's static-first commerce layer for creators and small organizations.",
+  "description": "Whole Card Burners, a storefront for Dusty Deen’s hand-altered sports cards, built on Dust Wave Store.",
   "main": "index.js",
   "directories": {
     "doc": "docs"
@@ -84,7 +84,12 @@
     "media:optimize:podman": "./scripts/podman-media-optimize.sh --write",
     "media:optimize:check:podman": "./scripts/podman-media-optimize.sh --check",
     "test:licensing:acceptance": "node experiments/software-licensing/provider-acceptance.mjs --test-mode",
-    "preview:licensing-admin": "node scripts/preview-software-admin.mjs"
+    "preview:licensing-admin": "node scripts/preview-software-admin.mjs",
+    "preview": "bash scripts/preview.sh",
+    "build:preview": "bash scripts/build-preview.sh",
+    "preview:stock": "node scripts/preview-stock.mjs",
+    "test:preview": "bash scripts/test-preview.sh",
+    "check:preview": "bash scripts/audit-preview.sh"
   },
   "keywords": [],
   "author": "",
@@ -98,5 +103,6 @@
     "lighthouse": "13.6.0",
     "smol-toml": "1.9.1",
     "vitest": "^5.1.2"
-  }
+  },
+  "private": true
 }

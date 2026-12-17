@@ -127,8 +127,8 @@ class InventoryCoordinator {
       return this.handleReservedCounts(payload.value);
     }
 
-    if (url.pathname === '/snapshot') {
-      return this.handleSnapshot(payload.value);
+    if (url.pathname === '/snapshot' || url.pathname === '/publish-snapshot') {
+      return this.handleSnapshot(payload.value, url.pathname === '/publish-snapshot');
     }
 
     return jsonResponse({ error: 'Not found' }, 404);
@@ -336,8 +336,9 @@ class InventoryCoordinator {
     });
   }
 
-  async handleSnapshot(payload) {
+  async handleSnapshot(payload, publish = false) {
     const state = await getWorkingState(this.ctx.storage, payload.inventory);
+    if (publish) await syncInventoryToKv(this.env, payload.scope, state.inventory, this.kvKeyPrefix);
     return jsonResponse({
       success: true,
       inventory: cloneInventory(state.inventory),

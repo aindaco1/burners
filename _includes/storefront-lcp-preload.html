@@ -15,6 +15,6 @@
     {%- assign lcp_fallback = lcp_fallback_entry | split: " " | first -%}
 <link rel="preload" as="image" type="image/webp" href="{{ lcp_fallback | escape }}" imagesrcset="{{ lcp_srcset | escape }}" imagesizes="{{ lcp_sizes | escape }}" fetchpriority="high">
   {%- else -%}
-<link rel="preload" as="image" href="{{ lcp_product.image | escape }}" fetchpriority="high">
+<link rel="preload" as="image" href="{{ lcp_product.image | relative_url | escape }}" fetchpriority="high">
   {%- endif -%}
 {%- endif -%}

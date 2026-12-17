@@ -249,9 +249,16 @@ describe('public checkout gateway', () => {
     const { default: worker } = await import('../../worker/src/index.js');
     const inventoryStub = { fetch: (url: string, options: RequestInit) => coordinator.fetch(new Request(url, options)) };
     const env: any = { ...(coordinator as any).env,
-      // Keep this lifecycle fixture purchasable when the real event is archived.
-      STORE_CATALOG_JSON: JSON.stringify({ ...catalog, products: catalog.products.map((product) =>
-        product.id === 'a-night-in-paradiso' ? { ...product, status: 'active' } : product) }),
+      // Exercise Store's ticket and contribution flows independently of the shop catalog.
+      STORE_CATALOG_JSON: JSON.stringify({ ...catalog, products: [
+        { id: 'a-night-in-paradiso', sku: 'a-night-in-paradiso', name: 'Test screening', status: 'active',
+          public: true, price_cents: 2000, currency: 'USD', type: 'ticket', fulfillment_type: 'ticket',
+          inventory_tracking: true, inventory: 100, tax_category: 'admission',
+          event_details: { venue: 'Test theater', starts_at: '2030-01-01T19:00:00Z', ticket_delivery: 'qr' } },
+        { id: 'support-paradiso', sku: 'support-paradiso', name: 'Test contribution', status: 'active',
+          public: true, price_cents: 1000, currency: 'USD', type: 'service', fulfillment_type: 'service',
+          pricing_mode: 'pay_what_you_want', suggested_amounts: [10, 25, 50, 100], inventory_tracking: false }
+      ] }),
       SITE_BASE: 'http://127.0.0.1:4002', CORS_ALLOWED_ORIGIN: 'http://127.0.0.1:4002',
       STRIPE_WEBHOOK_SECRET_TEST: 'whsec_fixture',
       ABANDONED_CART_TOKEN_SECRET: 'fixture_reminder_secret',

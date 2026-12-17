@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { storeFixtures } from './helpers/store-products';
 import { buildStoreOrderDraft } from '../../worker/src/orders.js';
 
 describe('Store order draft totals', () => {
@@ -14,6 +15,7 @@ describe('Store order draft totals', () => {
       ],
       tipPercent: 5
     }, {
+      snapshot: storeFixtures,
       shippingCents: 955,
       taxCents: 458
     });
@@ -41,6 +43,7 @@ describe('Store order draft totals', () => {
       ],
       tipPercent: 10
     }, {
+      snapshot: storeFixtures,
       env: {
         DEFAULT_PLATFORM_TIP_PERCENT: '5',
         MAX_PLATFORM_TIP_PERCENT: '0'

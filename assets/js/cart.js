@@ -2,7 +2,7 @@
 'use strict';
 
 const RUNTIME_CONFIG = window.STORE_CONFIG || window.StoreConfig || {};
-const WORKER_BASE = RUNTIME_CONFIG?.platform?.workerUrl || RUNTIME_CONFIG?.workerBase || 'https://checkout.dustwave.xyz';
+const WORKER_BASE = RUNTIME_CONFIG?.platform?.workerUrl || RUNTIME_CONFIG?.workerBase || '';
 const PLATFORM_NAME = RUNTIME_CONFIG?.platform?.name || RUNTIME_CONFIG?.platformName || 'Store';
 const STORE_PENDING_ORDER_KEY = 'store_pending_order';
 const CART_SUMMARY_CACHE_KEY = 'store_cart_cache';

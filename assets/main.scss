@@ -8,7 +8,7 @@
   font-family: "Inter";
   font-style: normal;
   font-weight: 100 900;
-  src: url("/assets/fonts/inter-latin-variable.woff2") format("woff2");
+  src: url("fonts/inter-latin-variable.woff2") format("woff2");
 }
 
 // Import partials - foundation
@@ -30,16 +30,18 @@ $dustwave-brand-title-xsm-max-width: 12ch;
 @import "buttons";
 @import "software-management";
 @import "forms";
-@import "modal";
 
 // Import partials - page-specific
 @import "partials/storefront";
 @import "partials/admin-product-preview";
 
 // Import partials - content & utilities
-@import "content-blocks";
+// Short text and photos only in this storefront.
+.long-content :is(img,video,iframe) { max-width:100%; }
 @import "utilities";
 @import "partials/accessibility";
 @import "partials/cart-ui";
 
 // Import partials - overrides
+
+@import "burners";

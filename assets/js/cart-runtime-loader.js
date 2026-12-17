@@ -49,7 +49,7 @@
       file: 'stripe-checkout-sidecar.js',
       key: 'stripe-checkout-sidecar',
       ready: function() {
-        return Boolean(window.StoreStripeCheckoutSidecar);
+        return document.body.hasAttribute('data-studio-preview') || Boolean(window.StoreStripeCheckoutSidecar);
       }
     },
     {
@@ -88,7 +88,7 @@
     var url;
     try {
       url = loaderUrl
-        ? new URL(file, loaderUrl.href)
+        ? new URL(file.startsWith('/shared/') ? '../..' + file : file, loaderUrl.href)
         : new URL('/assets/js/' + file, window.location.href);
     } catch (_error) {
       url = new URL('/assets/js/' + file, window.location.href);

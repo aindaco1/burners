@@ -13,6 +13,9 @@ function buildEnv(projection: unknown) {
   });
   return {
     APP_MODE: 'test',
+    STORE_CATALOG_JSON: JSON.stringify({ products: [
+      { id: 'mug-1', sku: 'mug-1', status: 'active', public: true, inventory_tracking: true, inventory: 5 }
+    ] }),
     SITE_BASE,
     WORKER_BASE,
     CORS_ALLOWED_ORIGIN: SITE_BASE,

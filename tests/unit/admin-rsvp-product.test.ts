@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { storeFixtures } from './helpers/store-products';
 
 import {
   applyAdminStoreProductPatchToMarkdown,
   normalizeAdminStoreProductPublishBody
 } from '../../worker/src/index.js';
+
+const eventEnv = { STORE_CATALOG_JSON: JSON.stringify(storeFixtures) };
+const beforeEvent = { nowMs: Date.parse('2026-08-10T12:00:00Z') };
 
 function registrationFields() {
   return {
@@ -49,9 +53,9 @@ describe('admin RSVP product publishing', () => {
       intent: 'publish',
       productId: 'rsvp-1',
       fields: registrationFields()
-    });
+    }, eventEnv, beforeEvent);
 
-    expect(normalized.ok).toBe(true);
+    expect(normalized.ok, normalized.errors?.join(', ')).toBe(true);
     const source = `---
 identifier: rsvp-1
 sku: rsvp-1
@@ -84,7 +88,7 @@ Existing body.
       intent: 'publish',
       productId: 'rsvp-1',
       fields
-    });
+    }, eventEnv, beforeEvent);
 
     expect(normalized.ok).toBe(false);
     expect(normalized.errors).toContain('RSVP question IDs must use lowercase letters, numbers, dashes, or underscores.');
@@ -99,9 +103,9 @@ Existing body.
         eventStartsAt: '2026-12-19T02:00:00.000Z',
         eventIcs: true
       }
-    });
+    }, eventEnv, beforeEvent);
 
-    expect(normalized.ok).toBe(true);
+    expect(normalized.ok, normalized.errors?.join(', ')).toBe(true);
     const eventPatch = normalized.patch.frontMatter.find((entry) => entry.key === 'event_details');
     expect(eventPatch?.replacement).not.toContain('registration:');
   });
@@ -114,9 +118,9 @@ Existing body.
         fulfillmentType: 'ticket',
         eventEndsAt: '2026-12-19T04:00:00.000Z'
       }
-    });
+    }, eventEnv, beforeEvent);
 
-    expect(normalized.ok).toBe(true);
+    expect(normalized.ok, normalized.errors?.join(', ')).toBe(true);
     const eventPatch = normalized.patch.frontMatter.find((entry) => entry.key === 'event_details');
     expect(eventPatch?.replacement).toContain('  followup:\n    enabled: false');
   });

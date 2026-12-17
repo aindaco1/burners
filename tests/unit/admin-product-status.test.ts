@@ -13,7 +13,7 @@ describe('admin product status publishing', () => {
       const previousStatus = status === 'active' ? 'archived' : 'active';
       const normalized = normalizeAdminStoreProductPublishBody({
         intent: 'publish',
-        productId: 'film-fatale-at-the-guild-cinema',
+        productId: 'buggin-out',
         fields: { status }
       });
 
@@ -22,11 +22,11 @@ describe('admin product status publishing', () => {
 
       const source = [
         '---',
-        'identifier: "film-fatale-at-the-guild-cinema"',
-        'name: "FILM FATALE at the Guild Cinema"',
+        'identifier: "buggin-out"',
+        'name: "Buggin Out"',
         `status: "${previousStatus}"`,
         '---',
-        'Film Fatale details.',
+        'Buggin Out details.',
         ''
       ].join('\n');
       const applied = applyAdminStoreProductPatchToMarkdown(source, normalized.patch);

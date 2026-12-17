@@ -1121,7 +1121,7 @@
   }
 
   function getRequestedAdminTab() {
-    var allowed = ['settings', 'store-products', 'store-coupons', 'store-downloads', 'store-orders', 'store-licenses', 'store-analytics', 'store-marketing'];
+    var allowed = $all('[data-admin-tab]').map(function(tab) { return tab.dataset.adminTab; });
     var requested = '';
     try {
       var params = new URLSearchParams(window.location.search);
@@ -1182,7 +1182,7 @@
       if (panel && !isSuperAdmin) panel.hidden = true;
     });
     setupAdminTabs();
-    selectAdminTab(getRequestedAdminTab() || restoredAdminTabForUser(user) || (isSuperAdmin ? 'settings' : 'store-orders'));
+    selectAdminTab(getRequestedAdminTab() || restoredAdminTabForUser(user) || (isSuperAdmin ? 'store-products' : 'store-orders'));
   }
 
   function showAuth(message) {
@@ -5730,13 +5730,14 @@
   }
 
   function defaultStoreProductShippingPreset() {
+    if (currentStoreShippingPresets.includes('card')) return 'card';
     return currentStoreShippingPresets.indexOf('parcel') >= 0
       ? 'parcel'
       : currentStoreShippingPresets[0] || '';
   }
 
   function createStoreProductDraft() {
-    var name = 'New Product';
+    var name = 'New Card';
     var sku = uniqueStoreProductSku(name, 'new-product');
     return {
       productId: STORE_PRODUCT_CREATE_ID,
@@ -5750,8 +5751,8 @@
       image: '',
       shippingPreset: defaultStoreProductShippingPreset(),
       taxCategory: 'standard',
-      inventoryTracking: false,
-      inventory: '',
+      inventoryTracking: true,
+      inventory: 0,
       eventFollowupEnabled: true,
       variants: [],
       isNew: true

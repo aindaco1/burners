@@ -12,7 +12,7 @@
 {%- elsif is_store_product and product_display_name -%}
   {%- assign raw_title = product_display_name -%}
 {%- elsif include.translation_key == "home" or page.translation_key == "home" -%}
-  {%- assign raw_title = platform_title -%}
+  {%- capture raw_title -%}{% include t.html key="burners.category" lang=current_lang %} {% include t.html key="burners.by" lang=current_lang %} {{ site.author }}{%- endcapture -%}
 {%- else -%}
   {%- assign raw_title = page.title | default: page.name -%}
 {%- endif -%}
@@ -61,7 +61,7 @@
 {%- elsif page.hero_image_alt -%}
   {%- assign image_alt_source = page.hero_image_alt -%}
 {%- elsif is_store_product and product_display_name -%}
-  {%- assign image_alt_source = product_display_name -%}
+  {%- assign image_alt_source = page.image_alt | default: product_display_name -%}
 {%- else -%}
   {%- assign image_alt_source = site.seo.default_social_image_alt | default: raw_title | default: platform_title -%}
 {%- endif -%}
@@ -93,7 +93,7 @@
 <meta name="language" content="{{ current_lang }}">
 <meta name="application-name" content="{{ platform_title | escape }}">
 <meta name="apple-mobile-web-app-title" content="{{ platform_title | escape }}">
-<meta name="robots" content="{% if indexable %}index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1{% else %}noindex,nofollow,noarchive{% endif %}">
+<meta name="robots" content="{% if indexable and site.preview_only != true %}index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1{% else %}noindex,nofollow,noarchive{% endif %}">
 {% if seo_description != "" %}<meta name="description" content="{{ seo_description | escape }}">{% endif %}
 {% if canonical_path != "" %}<link rel="canonical" href="{{ site_base }}{{ canonical_path | strip }}">{% endif %}
 {% if indexable and (localized_paths or translation_key and localized_page or explicit_path) %}

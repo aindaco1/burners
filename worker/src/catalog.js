@@ -57,6 +57,7 @@ export function validateStoreOrderDraft(draft = {}, options = {}) {
   const snapshot = getStoreCatalogSnapshot(options.env || {}, options);
   const catalog = normalizeStoreCatalogSnapshot(snapshot);
   const rawItems = getDraftItems(draft);
+  const cards = new Set();
   const errors = [];
   const warnings = [];
   const items = [];
@@ -69,7 +70,18 @@ export function validateStoreOrderDraft(draft = {}, options = {}) {
 
     errors.push(...result.errors);
     warnings.push(...result.warnings);
-    if (result.item) items.push(result.item);
+    const item = result.item;
+    if (!item) return;
+    // Each painted original is unique, including across separate cart lines.
+    if (item.category === 'cards' || item.shippingPreset === 'card') {
+      if (item.quantity !== 1 || cards.has(item.sku)) {
+        errors.push(buildValidationIssue('insufficient_inventory', 'Each original card is limited to one.', {
+          index, productId: item.productId, availableQuantity: 1
+        }));
+      }
+      cards.add(item.sku);
+    }
+    items.push(item);
   });
 
   if (rawItems.length === 0) {

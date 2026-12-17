@@ -20,6 +20,9 @@
 {%- if product.inventory_tracking == true -%}
   {%- assign tracks_inventory = true -%}
 {%- endif -%}
+{%- if site.pages_preview and product.shipping_preset == 'card' and product_status == 'active' -%}
+  {%- assign product_inventory = 1 -%}
+{%- endif -%}
 {%- assign low_stock_threshold = site.inventory.low_stock_threshold | default: site.add_ons.low_stock_threshold | default: 5 | plus: 0 -%}
 {%- assign variants = product.variants -%}
 {%- assign variant_count = 0 -%}
@@ -204,7 +207,7 @@
 <article
   class="store-product-card{% if product_purchase_only %} store-product-card--purchase-only{% endif %}"
   id="{{ product_id | slugify }}"
-          data-store-product-card
+  data-store-product-card
   data-store-collection="{{ product_collection | escape }}"
   data-store-collection-label="{{ product_collection_label | escape }}"
   data-store-category="{{ product_category | escape }}"
@@ -214,7 +217,8 @@
     {%- if page.layout == 'product-preview' -%}
       {%- assign product_image_sizes = '(min-width: 761px) 420px, calc(100vw - 32px)' -%}
     {%- endif -%}
-    {% include responsive-image.html src=product.image alt=product_display_name class="store-product-card__image" loading=product_image_loading decoding=include.image_decoding fetchpriority=product_image_fetchpriority sizes=product_image_sizes %}
+    {% assign card_alt = translated_product.image_alt | default: product.image_alt | default: product_display_name %}
+    {% include responsive-image.html src=product.image alt=card_alt class="store-product-card__image" loading=product_image_loading decoding=include.image_decoding fetchpriority=product_image_fetchpriority sizes=product_image_sizes %}
   </a>
   <div class="store-product-card__body">
     {%- if show_product_eyebrow or show_product_title -%}
@@ -346,6 +350,10 @@
         {% endif %}
         <button
           {% if contribution %}data-pricing-mode="pay_what_you_want" data-custom-amount-cents="{{ product_price | times: 100 | round }}" data-item-max-quantity="1"{% endif %}
+          {% if product.storefront_category == 'cards' or shipping_preset == 'card' %}
+            data-item-max-quantity="1"
+            aria-label="{% if product_unavailable %}{{ sold_out_label | escape }}{% else %}{{ button_label | escape }}{% endif %} · {{ product_display_name | escape }}"
+          {% endif %}
           class="store-add-item store-product-card__button"
           data-item-id="{{ selected_product_item_id }}"
           data-item-name="{{ product_display_name | escape }}"
@@ -353,7 +361,7 @@
           data-store-base-price="{{ product_price }}"
           data-item-quantity="1"
           data-item-url="{{ product_url }}"
-          data-item-image="{{ product.image }}"
+          data-item-image="{{ product.image | relative_url | escape }}"
           data-item-description="{{ desc_text | escape }}"
           data-item-stackable="always"
           data-item-shippable="{% if is_nonshippable %}false{% else %}true{% endif %}"

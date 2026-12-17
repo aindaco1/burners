@@ -21,7 +21,8 @@
   const CHECKOUT_VIEW_ROUTE = '/checkout';
   const STORE_CHECKOUT_INTENT_ENDPOINT = '/api/checkout/intent';
   const STORE_ORDER_SUCCESS_PATH = '/order-success/';
-  const DEFAULT_WORKER_BASE = 'https://checkout.dustwave.xyz';
+  const studioPreview = document.body.hasAttribute('data-studio-preview');
+  const DEFAULT_WORKER_BASE = '';
   const DEFAULT_CHECKOUT_UI_MODE = 'custom';
   const DEFAULT_PLATFORM_TIP_PERCENT = 5;
   const MAX_PLATFORM_TIP_PERCENT = 15;
@@ -4217,7 +4218,7 @@
       }).join('') : `
         <li class="store-first-party-cart__empty">${escapeHtml(getRuntimeMessage('cart.empty', 'Your cart is empty.'))}</li>
       `;
-      const cartEstimateMarkup = items.length > 0 ? `
+      const cartEstimateMarkup = !studioPreview && items.length > 0 ? `
         ${shouldOfferFirstPartyTip(pricing) ? `<div class="store-first-party-cart__tip-box" data-cart-tip-box>
           <div class="store-first-party-cart__tip-header">
             <label id="store-cart-tip-label" class="store-first-party-cart__tip-label" for="store-cart-tip-input">${escapeHtml(getRuntimeMessage('cart.tipLabel', `Tip ${getPlatformCompanyName()} for platform maintenance.`))}</label>
@@ -4334,7 +4335,10 @@
       ` : `
         <ul class="store-first-party-cart__items">${itemMarkup}</ul>
         ${cartAddOnMarkup}
-        ${cartEstimateMarkup}
+        ${studioPreview && items.length ? `<div class="store-first-party-cart__summary-row store-first-party-cart__summary-row--total">
+          <span>${escapeHtml(getRuntimeMessage('cart.subtotal', 'Subtotal'))}</span>
+          <strong>${formatCents(pricing.subtotalCents)}</strong>
+        </div>` : cartEstimateMarkup}
         ${hasLimitedTickets ? `<p class="store-first-party-cart__note">${escapeHtml(holdMessage('holdBeforeStart', 'Limited tickets are held when checkout starts. You can request more time.'))}</p>` : ''}
         ${checkoutErrorMarkup}
       `;
@@ -4348,7 +4352,7 @@
       ` : `
         <div class="store-first-party-cart__actions">
           <button type="button" class="store-first-party-cart__action store-first-party-cart__action--secondary" data-cart-close>${escapeHtml(getRuntimeMessage('cart.keepBrowsing', 'Keep browsing'))}</button>
-          <button type="button" class="store-first-party-cart__action" data-cart-continue ${items.length === 0 ? 'disabled' : ''}>${escapeHtml(getRuntimeMessage('cart.checkout', 'Checkout'))}</button>
+          <button type="button" class="store-first-party-cart__action" data-cart-continue ${studioPreview || items.length === 0 ? 'disabled' : ''}>${escapeHtml(studioPreview ? getRuntimeMessage('cart.previewOnly', 'Preview only') : getRuntimeMessage('cart.checkout', 'Checkout'))}</button>
         </div>
       `;
 
@@ -4834,6 +4838,7 @@
     }
 
     async function enterCheckout(renew = false) {
+      if (studioPreview) return;
       if (checkoutHoldRequest) return;
       checkoutHoldRequest = true;
       const button = getCartRoot()?.querySelector('[data-cart-continue], [data-cart-hold-retry]');
@@ -5264,6 +5269,7 @@
     }
 
     async function consumeAbandonedCheckoutResumeToken() {
+      if (studioPreview) return;
       const token = takeAbandonedCheckoutResumeToken();
       if (!token) return false;
 
@@ -7487,6 +7493,7 @@
               return Promise.resolve();
             },
             navigate: function(route) {
+              if (studioPreview && route === CHECKOUT_VIEW_ROUTE) return Promise.resolve();
               const previousRoute = currentRoute;
               clearAutomaticCheckoutTimer();
               clearCustomCheckoutTaxDraftSyncTimer();

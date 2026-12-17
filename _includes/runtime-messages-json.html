@@ -5,6 +5,7 @@
 {%- capture cart_tip_copy -%}{% include t.html key="runtime.cart.tip_copy" lang=lang platform=platform_company %}{%- endcapture -%}
 {
   "cart": {
+    "previewOnly": {{ site.data.i18n[lang].runtime.cart.preview_only | jsonify }},
     "cartButtonEmpty": {{ site.data.i18n[lang].runtime.cart.cart_button_empty | default: site.data.i18n.en.runtime.cart.cart_button_empty | jsonify }},
     "cartButtonSummaryOne": {{ site.data.i18n[lang].runtime.cart.cart_button_summary_one | default: site.data.i18n.en.runtime.cart.cart_button_summary_one | jsonify }},
     "cartButtonSummaryOther": {{ site.data.i18n[lang].runtime.cart.cart_button_summary_other | default: site.data.i18n.en.runtime.cart.cart_button_summary_other | jsonify }},

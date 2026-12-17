@@ -37,7 +37,7 @@ module Jekyll
         next unless candidate_path.start_with?(absolute_source + File::SEPARATOR)
         next unless File.file?(candidate_path)
 
-        "#{candidate} #{width}w"
+        "#{site.config['baseurl']}#{candidate} #{width}w"
       end.join(', ')
     end
 

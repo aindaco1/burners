@@ -40,7 +40,7 @@ function getClient(env = {}) {
   return createGitHubClient({
     token: env.GITHUB_TOKEN,
     owner: env.GITHUB_OWNER || 'aindaco1',
-    repo: env.GITHUB_REPO || 'store',
+    repo: env.GITHUB_REPO || 'whole-card-burners',
     ref: env.GITHUB_REF || 'main',
     userAgent: 'store-worker'
   });
@@ -198,7 +198,7 @@ async function withPublishingPhases(env, rawRun, requestedAt) {
 async function requestGitHubWorkflowStatus(env, path) {
   if (!env?.GITHUB_TOKEN) return notConfigured(env);
   const owner = String(env.GITHUB_OWNER || 'aindaco1').trim();
-  const repo = String(env.GITHUB_REPO || 'store').trim();
+  const repo = String(env.GITHUB_REPO || 'whole-card-burners').trim();
   let response;
   try {
     response = await fetchWithTimeout(

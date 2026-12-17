@@ -1,3 +1,4 @@
+# Use npm run preview from the root to generate local-only settings automatically.
 # Local Worker defaults and machine-specific secrets.
 # Copy this file to worker/.dev.vars, or run `npm run secrets:dev`.
 # The dev helpers can generate required local signing secrets.
@@ -7,16 +8,16 @@
 
 # Local routing and mode.
 APP_MODE=test
-SITE_BASE=http://127.0.0.1:4002
-WORKER_BASE=http://127.0.0.1:8989
-CANONICAL_SITE_BASE=http://127.0.0.1:4002
-CANONICAL_WORKER_BASE=http://127.0.0.1:8989
-CORS_ALLOWED_ORIGIN=http://127.0.0.1:4002
+SITE_BASE=http://127.0.0.1:4096
+WORKER_BASE=http://127.0.0.1:8996
+CANONICAL_SITE_BASE=http://127.0.0.1:4096
+CANONICAL_WORKER_BASE=http://127.0.0.1:8996
+CORS_ALLOWED_ORIGIN=http://127.0.0.1:4096
 
 # Local admin access.
 # Replace with the email address you want to use for local admin sign-in.
 # Multiple local bootstrap super admins may be comma-separated.
-ADMIN_BOOTSTRAP_EMAILS=admin@example.com
+ADMIN_BOOTSTRAP_EMAILS=studio@example.com
 ADMIN_TEST_CAMPAIGNS=hand-relations,smoke-editable
 
 # Local signing and session secrets.
@@ -55,7 +56,7 @@ RESEND_WEBHOOK_SECRET=
 # GITHUB_TOKEN is only needed when publishing through GitHub in deployed envs.
 GITHUB_TOKEN=
 ADMIN_LOCAL_REPO_TOKEN=
-ADMIN_LOCAL_REPO_SERVICE_PORT=8799
+ADMIN_LOCAL_REPO_SERVICE_PORT=8796
 # Local remote-report/export scripts can use a read-only Cloudflare user API
 # token with Account / Workers KV Storage / Read scoped to this account.
 # GitHub Actions deploys need a separate user API token created from the

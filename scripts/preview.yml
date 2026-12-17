@@ -1,0 +1,9 @@
+url: http://127.0.0.1:4096
+platform:
+  site_url: http://127.0.0.1:4096
+  worker_url: http://127.0.0.1:8996
+admin:
+  users:
+    - name: Studio
+      email: studio@example.com
+      role: super_admin

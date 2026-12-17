@@ -4,7 +4,7 @@
 {%- assign asset_version = site.time | date: "%s" -%}
 <script
   data-cfasync="false"
-  src="/assets/js/store-config.js?v={{ asset_version }}"
+  src="{{ site.baseurl }}/assets/js/store-config.js?v={{ asset_version }}"
   defer
   data-store-config-script="true"
   data-current-lang="{{ current_lang }}"
@@ -33,15 +33,17 @@
   data-debug-console-logging-enabled="{{ site.debug.console_logging_enabled | default: true }}"
   data-debug-verbose-console-logging="{{ site.debug.verbose_console_logging | default: true }}"
   data-stripe-publishable-key="{{ site.checkout.stripe_publishable_key | default: '' }}"></script>
-<script data-cfasync="false" src="/assets/js/logger.js?v={{ asset_version }}" defer data-store-logger-script="true"></script>
+<script data-cfasync="false" src="{{ site.baseurl }}/assets/js/logger.js?v={{ asset_version }}" defer data-store-logger-script="true"></script>
 {% include form-control-identity-script.html asset_version=asset_version %}
 {%- comment -%}Keep checkout domains discoverable without opening Stripe connections before cart intent.{%- endcomment -%}
+{% unless site.preview_only %}
 <link rel="dns-prefetch" href="//js.stripe.com">
 <link rel="dns-prefetch" href="//api.stripe.com">
+{% endunless %}
 <div hidden data-store-cart-root="true"></div>
 <script
   data-cfasync="false"
-  src="/assets/js/cart-runtime-loader.js?v={{ asset_version }}"
+  src="{{ site.baseurl }}/assets/js/cart-runtime-loader.js?v={{ asset_version }}"
   defer
   data-store-cart-runtime-loader="true"
   data-asset-version="{{ asset_version }}"></script>

@@ -9,4 +9,4 @@ Disallow: /admin/
 Disallow: /es/admin/
 Disallow: /api/
 
-Sitemap: {{ site.platform.site_url | default: site.url }}/sitemap.xml
+{% unless site.preview_only %}Sitemap: {{ site.platform.site_url | default: site.url }}/sitemap.xml{% endunless %}

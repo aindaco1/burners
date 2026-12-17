@@ -275,7 +275,7 @@ admin:
   tableVisibleRange: "1–%{shown} de %{total}"
   invalidOrderPage: "No se pudo cargar la siguiente página de pedidos."
   load_more: Cargar más
-  store_products_intro: Revisa productos, variantes, precios, cumplimiento, estado e inventario de %{platform} desde la instantánea generada.
+  store_products_intro: Edita las tarjetas, los precios y las existencias. Cada original tiene una sola copia. Arrastra las filas para ordenar la tienda.
   deployment_saved: Guardado
   deployment_media: Medios
   deployment_media_running: Preparando medios - %{elapsed} transcurrido.
@@ -356,6 +356,7 @@ runtime:
     software_renewal: "Se renueva automáticamente. Los cupones de Store solo se aplican al primer pago. Cancela la renovación futura a través de soporte. El software instalado sigue funcionando al terminar la cobertura."
     software_month: "mes"
     software_year: "año"
+    preview_only: Solo vista previa
     cart_button_empty: Abrir carrito. El carrito está vacío.
     cart_button_summary_one: Abrir carrito. %{count} artículo, %{total} en total.
     cart_button_summary_other: Abrir carrito. %{count} artículos, %{total} en total.
@@ -852,3 +853,23 @@ software:
   grant_queued: "Emitida; correo en cola"
   grant_failed: "Emisión fallida"
   grant_reconcile: "El envío del correo requiere revisión"
+
+burners:
+  preview: "Vista previa · Precios y stock de prueba"
+  category: "Grafiti en tarjetas deportivas"
+  by: "por"
+  view_store: "Ver tienda"
+  availability: "Filtrar por disponibilidad"
+  all: "Todas"
+  available: "Disponibles"
+  sold: "Vendidas"
+  framing: "Vista"
+  binder: "Álbum"
+  mat: "Mesa"
+  empty: "No hay tarjetas en esta selección."
+  login: "Usa esta dirección local para obtener aquí un enlace de acceso."
+  policies: "Vista previa"
+  shipping: "Envíos"
+  returns: "Devoluciones"
+  terms: "Estas fichas son de muestra. Los pagos están desactivados. Antes de abrir la tienda se confirmarán los costos de envío, los plazos y las condiciones de devolución."
+  noreturns: "Esta vista previa no acepta pedidos."

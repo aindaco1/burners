@@ -1,13 +1,15 @@
-title: Shop
-author: Dust Wave
-description: Dust Wave merch, prints, tickets, downloads, and event RSVPs.
-url: https://shop.dustwave.xyz
+title: Whole Card Burners
+author: Dusty Deen
+description: Sports card graffiti by Dusty Deen. Browse the hand-altered trading cards,
+  from inked football players to cut-paper creatures.
+url: https://wholecardburners.invalid
 markdown: kramdown
 permalink: pretty
 seo:
-  x_handle: ""
-  same_as: []
-  default_social_image_alt: Dust Wave Shop
+  x_handle: ''
+  same_as:
+  - https://www.instagram.com/dustydeensdraws/
+  default_social_image_alt: Buggin Out by Dusty Deen
   merchant_return_policy:
     applicable_country: US
     return_policy_category: https://schema.org/MerchantReturnNotPermitted
@@ -17,80 +19,72 @@ debug:
   console_logging_enabled: true
   verbose_console_logging: false
 exclude:
-  - _site
-  - README.md
-  - LICENSE
-  - worker
-  - scripts
-  - tests
-  - test-results
-  - jev-results
-  - playwright-report
-  - package.json
-  - package-lock.json
-  - playwright.config.js
-  - vitest.config.ts
-  - vitest.config.mts
-  - vitest.security.config.ts
-  - vitest.security.config.mts
-  - assets/**/*.optimized
-  - assets/**/*.optimized.*
-  - out-of-stock
-  - Containerfile.dev
-  - Containerfile.playwright.dev
-  - shared/dust-wave-jekyll-template
-  - shared/dust-wave-platform/examples
-  - shared/dust-wave-platform/packages/tax-core/data
-  - shared/dust-wave-platform/packages/tax-core/bin
+- _site
+- dist
+- README.md
+- LICENSE
+- worker
+- scripts
+- tests
+- test-results
+- jev-results
+- playwright-report
+- package.json
+- package-lock.json
+- playwright.config.js
+- vitest.config.ts
+- vitest.config.mts
+- vitest.security.config.ts
+- vitest.security.config.mts
+- assets/theme-vars.css
+- assets/**/*.optimized
+- assets/**/*.optimized.*
+- out-of-stock
+- Containerfile.dev
+- Containerfile.playwright.dev
+- shared/dust-wave-jekyll-template
+- shared/dust-wave-platform/examples
+- shared/dust-wave-platform/packages/tax-core/data
+- shared/dust-wave-platform/packages/tax-core/bin
+- docs
+- config
+- experiments
+- AGENTS.md
+- CHANGELOG.md
+- node_modules
+- vendor
 platform:
-  name: Shop
+  name: Whole Card Burners
   version: 1.4.0
   release_label: v1.4.0
-  company_name: Dust Wave
-  support_email: info@dustwave.xyz
-  orders_email_from: Dust Wave Shop <orders@shop.dustwave.xyz>
-  updates_email_from: Dust Wave Shop <updates@shop.dustwave.xyz>
-  site_url: https://shop.dustwave.xyz
-  worker_url: https://checkout.dustwave.xyz
-  default_creator_name: Dust Wave
+  company_name: Whole Card Burners
+  support_email: support@wholecardburners.invalid
+  orders_email_from: Whole Card Burners <orders@wholecardburners.invalid>
+  updates_email_from: Whole Card Burners <updates@wholecardburners.invalid>
+  site_url: https://wholecardburners.invalid
+  worker_url: https://api.wholecardburners.invalid
+  default_creator_name: Dusty Deen
   timezone: America/Denver
-  logo_path: "/assets/images/defaults/dust-wave-square.png"
-  footer_logo_path: "/assets/images/defaults/dust-wave-square.png"
-  favicon_path: "/assets/icons/favicon.png"
-  default_social_image_path: "/assets/images/defaults/dust-wave-square.png"
+  logo_path: "/assets/icons/ball.svg"
+  footer_logo_path: "/assets/icons/ball.svg"
+  favicon_path: "/assets/icons/ball.svg"
+  default_social_image_path: "/assets/images/buggin-out.jpg"
 email:
   outbox_enabled: true
-  event_followup:
-    delay_hours: 24
-    mission: We make films, put on screenings, and try to clear a little more room for ambitious work outside the usual industry machinery. We’re proud practitioners of DIY -- but even **DIY ain't cheap.** Just by showing up, you helped.
-    mission_es: Hacemos películas, organizamos proyecciones e intentamos abrir un poco más de espacio para obras ambiciosas fuera de la maquinaria habitual de la industria. Nos enorgullece practicar el DIY -- pero hasta el **DIY cuesta.** Con solo venir, ayudaste.
-    postal_address: "709 Haines Avenue NW\nAlbuquerque, NM 87102"
-    organization_url: "https://dustwave.xyz"
-    shop_url: "https://shop.dustwave.xyz"
-    project_support_url: "https://pool.dustwave.xyz"
-    project_support_name: The Pool
-    support_one_time_url: "https://buy.stripe.com/fZu9AU3xbeMmdaTaeY1oI0f?utm_source=dust_wave_shop&utm_medium=email&utm_campaign=post_event_followup&utm_content=one_time"
-    support_one_time_suggested_usd: 10
-    support_monthly_url: "https://buy.stripe.com/28E6oI5Fj47I9YHfzi1oI0i?utm_source=dust_wave_shop&utm_medium=email&utm_campaign=post_event_followup&utm_content=monthly"
-    support_monthly_usd: 5
-    newsletter_url: "https://dustwave.xyz/newsletter.html?utm_source=dust_wave_shop&utm_medium=email&utm_campaign=post_event_followup&utm_content=newsletter"
 payments:
   reconciliation_enabled: true
 admin:
-  production_site_url: https://shop.dustwave.xyz
-  production_worker_url: https://checkout.dustwave.xyz
-  turnstile_site_key: "0x4AAAAAADoTkzxDfszS1_v7"
-  users:
-    - name: Alonso
-      email: alonso@dustwave.xyz
-      role: super_admin
-admin_production_site_url: https://shop.dustwave.xyz
-admin_production_worker_url: https://checkout.dustwave.xyz
+  production_site_url: https://wholecardburners.invalid
+  production_worker_url: https://api.wholecardburners.invalid
+  turnstile_site_key: ''
+  users: []
+admin_production_site_url: https://wholecardburners.invalid
+admin_production_worker_url: https://api.wholecardburners.invalid
 pricing:
   sales_tax_rate: 0.07625
   flat_shipping_rate: 3.0
-  default_tip_percent: 5
-  max_tip_percent: 15
+  default_tip_percent: 0
+  max_tip_percent: 0
 tax:
   provider: nm_grt
   origin_country: US
@@ -98,15 +92,15 @@ tax:
   nm_grt_api_base: https://grt.edacnm.org
   zip_tax_api_base: https://api.zip-tax.com
 shipping:
-  origin_zip: "87120"
+  origin_zip: '87120'
   origin_country: US
   fallback_flat_rate: 3.0
   free_shipping_default: false
   default_option: standard
   usps:
-    enabled: true
-    client_id: oRhAt2qaXL4xbqmM4PTlHeXmimAZGK7mfz068oqVwnVlrrlR
-    api_base: ""
+    enabled: false
+    client_id: ''
+    api_base: ''
     timeout_ms: 5000
     quote_cache_ttl_seconds: 600
     failure_cooldown_seconds: 300
@@ -131,8 +125,8 @@ shipping:
         processing_category: NON_MACHINABLE
         rate_indicator: SP
         mail_classes:
-          - USPS_GROUND_ADVANTAGE
-          - PRIORITY_MAIL
+        - USPS_GROUND_ADVANTAGE
+        - PRIORITY_MAIL
     poster:
       weight_oz: 5
       packaging_weight_oz: 3
@@ -161,29 +155,37 @@ shipping:
       width_in: 0
       height_in: 0
       stack_height_in: 0
+    card:
+      weight_oz: 1
+      packaging_weight_oz: 2
+      length_in: 8
+      width_in: 6
+      height_in: 0.5
+      stack_height_in: 0.12
 checkout:
   hold_seconds: 600
-  stripe_publishable_key: pk_live_51N48NKK9nUOzi4tvVuw9UdqVYGLyre50ex4s4giogLQDgUfejp0lfSxV6ZXRdiqN8RY7t0IDIRjiWQ192hcXWVSl00Htn02Ci3
+  stripe_publishable_key: ''
 analytics:
   provider: none
-  measurement_id: ""
-  dashboard_url: ""
+  measurement_id: ''
+  dashboard_url: ''
   report_timezone: America/Denver
   include_test_orders: false
   export_product_rows: true
 marketing:
-  default_utm_source: dustwave
+  default_utm_source: wholecardburners
   default_utm_medium: social
   default_utm_campaign: shop
-  default_utm_content: ""
-  default_ref: ""
+  default_utm_content: ''
+  default_ref: ''
   landing_page_path: "/"
-  share_title: Dust Wave Shop
-  share_text: Dust Wave merch, prints, tickets, downloads, and event RSVPs.
+  share_title: Whole Card Burners
+  share_text: Sports card graffiti by Dusty Deen. Browse the hand-altered trading
+    cards, from inked football players to cut-paper creatures.
 add_ons:
-  enabled: true
+  enabled: false
   product_count: 3
-  low_stock_threshold: 5
+  low_stock_threshold: 0
 cache:
   live_inventory_cache_ttl_seconds: 300
   live_inventory_ttl_seconds: 300
@@ -199,57 +201,19 @@ performance:
   intent_prefetch_limit: 3
 storefront:
   collections:
-    - id: dustwave
-      label: DUST WAVE
-      localized:
-        es:
-          label: DUST WAVE
-    - id: fronteras
-      label: Fronteras
-      localized:
-        es:
-          label: Fronteras
+  - id: burners
+    label: Whole Card Burners
   categories:
-    - id: apparel
-      label: Apparel
-      localized:
-        es:
-          label: Ropa
-    - id: prints
-      label: Prints
-      localized:
-        es:
-          label: Impresiones
-    - id: stickers
-      label: Stickers
-      localized:
-        es:
-          label: Calcomanías
-    - id: event-access
-      label: Tickets & RSVPs
-      localized:
-        es:
-          label: Boletos y RSVPs
-    - id: downloads
-      label: Downloads
-      localized:
-        es:
-          label: Descargas
-    - id: media
-      label: Media
-      localized:
-        es:
-          label: Medios
-    - id: objects
-      label: Objects
-      localized:
-        es:
-          label: Objetos
+  - id: cards
+    label: Art cards
+    localized:
+      es:
+        label: Tarjetas de arte
 i18n:
   default_lang: en
   supported_langs:
-    - en
-    - es
+  - en
+  - es
   language_labels:
     en: English
     es: Español
@@ -274,29 +238,29 @@ i18n:
       es: "/es/admin/"
 design:
   font_body: '"Inter", sans-serif'
-  font_display: '"gambado-sans", sans-serif'
-  layout_max_width: 1000px
+  font_display: '"Inter", sans-serif'
+  layout_max_width: 1280px
   radius_sm: 3px
   radius_chip: 4px
   radius_lg: 6px
   radius_md: 8px
   radius_xl: 10px
-  color_text: "#252930"
-  color_text_strong: "#101215"
+  color_text: "#191917"
+  color_text_strong: "#191917"
   color_text_muted: "#5d6573"
   color_text_soft: "#7b8494"
-  color_page_background: "#f7f7f4"
+  color_page_background: "#f7f4e9"
   color_surface_base: "#ffffff"
-  color_surface_subtle: "#f0f1ed"
+  color_surface_subtle: "#f7f4e9"
   color_surface_soft: "#e8ebe5"
   color_surface_strong: "#d9ddd5"
   color_border: "#d2d7df"
   color_border_strong: "#9ea7b5"
   color_border_soft: "#e3e6eb"
-  color_primary: "#101215"
+  color_primary: "#191917"
   color_primary_soft: "#858e99"
   color_primary_border: "#07080a"
-  color_primary_hover: "#000000"
+  color_primary_hover: "#9c1549"
   color_primary_focus_ring: rgba(16, 18, 21, 0.08)
   color_page_background_overlay: rgba(247, 247, 244, 0.92)
   color_surface_base_overlay: rgba(255, 255, 255, 0.95)
@@ -313,17 +277,18 @@ design:
 sass:
   sass_dir: assets/partials
   load_paths:
-    - shared/dust-wave-platform/packages/design-core/styles
+  - shared/dust-wave-platform/packages/design-core/styles
   style: compressed
 collections:
   products:
     output: true
     permalink: "/products/:path/"
 defaults:
-  - scope:
-      path: ""
-      type: products
-    values:
-      layout: product-preview
-      fulfillment_type: physical
-      status: active
+- scope:
+    path: ''
+    type: products
+  values:
+    layout: product-preview
+    fulfillment_type: physical
+    status: active
+preview_only: true

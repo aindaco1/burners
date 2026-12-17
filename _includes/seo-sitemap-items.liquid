@@ -1,3 +1,4 @@
+{%- unless site.preview_only -%}
 {%- assign site_base = site.platform.site_url | default: site.url -%}
 {%- assign sitemap_pages = site.pages | where_exp: "item", "item.layout == 'default'" | where_exp: "item", "item.sitemap != false" | where_exp: "item", "item.indexable != false" | where_exp: "item", "item.test_only != true" -%}
 {%- assign sitemap_localized_products = site.pages | where_exp: "item", "item.store_product == true" | where_exp: "item", "item.sitemap != false" | where_exp: "item", "item.indexable != false" | where_exp: "item", "item.test_only != true" -%}
@@ -37,3 +38,4 @@
     {%- endif -%}
   {%- endif -%}
 {%- endfor -%}
+{%- endunless -%}

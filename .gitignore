@@ -42,3 +42,4 @@ _config.local*.yml
 *.log
 npm-debug.log*
 .worktrees/
+/dist/

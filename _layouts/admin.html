@@ -10,7 +10,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
-  <link rel="icon" type="image/png" href="{{ site.platform.favicon_path | default: '/assets/images/defaults/favicon.png' }}">
+  <link rel="icon" href="{{ site.platform.favicon_path | default: '/assets/images/defaults/favicon.png' }}">
   {% include first-party-admin-csp.html %}
   {% include cart-head.html %}
   <link rel="stylesheet" href="/assets/admin.css?v={{ asset_version }}">
@@ -25,6 +25,9 @@
     <div class="admin-dashboard__container">
       <section id="admin-auth-panel" class="admin-auth admin-auth--plain" aria-labelledby="admin-auth-title">
         <h1 id="admin-auth-title" class="admin-auth__title">{% include t.html key="admin.login_title" lang=current_lang %}</h1>
+        {% if site.preview_only and jekyll.environment == 'development' %}
+        <p class="studio-login">{% include t.html key='burners.login' lang=current_lang %} <strong>{{ admin_config.users.first.email | escape }}</strong></p>
+        {% endif %}
         <form id="admin-login-form" class="admin-auth__form"{% if admin_turnstile_site_key != "" %} data-admin-turnstile-site-key="{{ admin_turnstile_site_key | escape }}"{% endif %}>
           <label for="admin-email" class="sr-only">{% include t.html key="admin.email_label" lang=current_lang %}</label>
           <div class="admin-auth__row">
@@ -51,17 +54,15 @@
 
         <div class="admin-tabs" data-admin-tabs>
           <div class="admin-tabs__list" role="tablist" aria-label="{% include t.html key='admin.tabs_label' lang=current_lang %}">
-            <button id="admin-tab-settings" class="admin-tabs__tab" type="button" role="tab" aria-selected="true" aria-controls="admin-panel-settings" data-admin-tab="settings">{% include t.html key="admin.settings_title" lang=current_lang %}</button>
-            <button id="admin-tab-store-products" class="admin-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="admin-panel-store-products" data-admin-tab="store-products" tabindex="-1">{% include t.html key="admin.store_products_short_title" lang=current_lang %}</button>
-            <button id="admin-tab-store-coupons" class="admin-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="admin-panel-store-coupons" data-admin-tab="store-coupons" tabindex="-1">{% include t.html key="admin.store_coupons_short_title" lang=current_lang %}</button>
-            <button id="admin-tab-store-downloads" class="admin-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="admin-panel-store-downloads" data-admin-tab="store-downloads" tabindex="-1">{% include t.html key="admin.store_downloads_short_title" lang=current_lang %}</button>
+            <button id="admin-tab-store-products" class="admin-tabs__tab" type="button" role="tab" aria-selected="true" aria-controls="admin-panel-store-products" data-admin-tab="store-products">{% include t.html key="admin.store_products_short_title" lang=current_lang %}</button>
             <button id="admin-tab-store-orders" class="admin-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="admin-panel-store-orders" data-admin-tab="store-orders" tabindex="-1">{% include t.html key="admin.store_orders_short_title" lang=current_lang %}</button>
-            <button id="admin-tab-store-licenses" class="admin-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="admin-panel-store-licenses" data-admin-tab="store-licenses" tabindex="-1">{% include t.html key="software.admin_tab" lang=current_lang %}</button>
+            <button id="admin-tab-store-coupons" class="admin-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="admin-panel-store-coupons" data-admin-tab="store-coupons" tabindex="-1">{% include t.html key="admin.store_coupons_short_title" lang=current_lang %}</button>
             <button id="admin-tab-store-analytics" class="admin-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="admin-panel-store-analytics" data-admin-tab="store-analytics" tabindex="-1">{% include t.html key="admin.store_analytics_short_title" lang=current_lang %}</button>
             <button id="admin-tab-store-marketing" class="admin-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="admin-panel-store-marketing" data-admin-tab="store-marketing" tabindex="-1">{% include t.html key="admin.store_marketing_short_title" lang=current_lang %}</button>
+            <button id="admin-tab-settings" class="admin-tabs__tab" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="admin-panel-settings" data-admin-tab="settings">{% include t.html key="admin.settings_title" lang=current_lang %}</button>
           </div>
 
-          <section id="admin-panel-settings" class="admin-settings admin-tabs__panel" role="tabpanel" aria-labelledby="admin-tab-settings" data-admin-tab-panel="settings">
+          <section id="admin-panel-settings" class="admin-settings admin-tabs__panel" role="tabpanel" aria-labelledby="admin-tab-settings" data-admin-tab-panel="settings" hidden>
             <div class="admin-settings__header">
               <div>
                 <p class="admin-app__muted">{% include t.html key="admin.settings_intro" lang=current_lang platform=admin_platform_name %}</p>
@@ -257,11 +258,11 @@
           <button id="admin-store-orders-next" aria-controls="admin-store-orders-results" class="btn btn--secondary" type="button" hidden>{% include t.html key="admin.load_more" lang=current_lang %}</button>
         </section>
 
-        <section id="admin-panel-store-licenses" class="admin-tabs__panel" role="tabpanel" aria-labelledby="admin-tab-store-licenses" data-admin-tab-panel="store-licenses" hidden>
+        <section id="admin-panel-store-licenses" class="admin-tabs__panel" data-admin-tab-panel="store-licenses" hidden>
           <div id="admin-software-management" class="admin-licenses admin-section-stack"></div>
         </section>
 
-        <section id="admin-panel-store-products" class="admin-store-products admin-tabs__panel" role="tabpanel" aria-labelledby="admin-tab-store-products" data-admin-tab-panel="store-products" hidden>
+        <section id="admin-panel-store-products" class="admin-store-products admin-tabs__panel" role="tabpanel" aria-labelledby="admin-tab-store-products" data-admin-tab-panel="store-products">
           <div class="admin-store-products__header">
             <div>
               <p class="admin-app__muted">{% include t.html key="admin.store_products_intro" lang=current_lang platform=admin_platform_name %}</p>
@@ -284,7 +285,7 @@
           <div id="admin-store-coupons-results" class="admin-store-coupons__results"></div>
         </section>
 
-        <section id="admin-panel-store-downloads" class="admin-store-downloads admin-tabs__panel" role="tabpanel" aria-labelledby="admin-tab-store-downloads" data-admin-tab-panel="store-downloads" hidden>
+        <section id="admin-panel-store-downloads" class="admin-store-downloads admin-tabs__panel" data-admin-tab-panel="store-downloads" hidden>
           <div class="admin-store-downloads__header">
             <div>
               <p class="admin-app__muted">{% include t.html key="admin.store_downloads_intro" lang=current_lang platform=admin_platform_name %}</p>
