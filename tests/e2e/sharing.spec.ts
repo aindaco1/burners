@@ -1,13 +1,9 @@
+import { installShareProbe } from '../../shared/dust-wave-platform/packages/test-core/src/rendering.js';
 import { expect, test } from '@playwright/test';
 
 test('sharing a filtered binder keeps multiple real selections and drops unrelated data', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 });
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'share', { value: undefined });
-    Object.defineProperty(navigator, 'clipboard', { value: {
-      writeText: async (url: string) => { document.body.dataset.copied = url; }
-    } });
-  });
+  await page.addInitScript(installShareProbe, {native:false});
   await page.goto('/es/?tag=creatures&tag=flight&collection=in-flight&stock=sold&token=private#fragment');
   const button = page.getByRole('button', { name: 'Compartir', exact: true });
   await expect(page.locator('#share a[download]').first()).toHaveAttribute('href', /\S/);
@@ -17,7 +13,7 @@ test('sharing a filtered binder keeps multiple real selections and drops unrelat
   await expect(dialog.locator('[data-native]')).toBeHidden();
   await dialog.getByRole('button', { name: 'Copiar enlace' }).click();
   await expect(dialog.getByRole('status')).toHaveText('Enlace copiado');
-  const link = new URL((await page.locator('body').getAttribute('data-copied'))!);
+  const link = new URL(await page.evaluate(() => (window as any).shareProbe.calls.at(-1)));
   expect(link.pathname).toBe('/es/');
   expect(link.hash).toBe('');
   expect([...link.searchParams.entries()].sort()).toEqual([
@@ -28,19 +24,11 @@ test('sharing a filtered binder keeps multiple real selections and drops unrelat
   await page.locator('[data-store-filter-clear]').click();
   await button.click();
   await dialog.locator('[data-copy]').click();
-  await expect(page.locator('body')).toHaveAttribute('data-copied', new URL('/es/', page.url()).href);
+  expect(await page.evaluate(() => (window as any).shareProbe.calls.at(-1))).toBe(new URL('/es/', page.url()).href);
 });
 
 test('a card shares its canonical URL, handles a canceled share and supports manual copy', async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'share', { value: async (data: ShareData) => {
-      if (!document.body.dataset.shared) {
-        document.body.dataset.shared = JSON.stringify(data);
-        throw new DOMException('Canceled', 'AbortError');
-      }
-    } });
-    Object.defineProperty(navigator, 'clipboard', { value: undefined });
-  });
+  await page.addInitScript(installShareProbe, {cancelNext:true, clipboard:false});
   await page.goto('/products/buggin-out/?utm_source=test#sample');
   const canonical = new URL('/products/buggin-out/', page.url()).href;
   const dialog = page.locator('#share');
@@ -52,7 +40,7 @@ test('a card shares its canonical URL, handles a canceled share and supports man
   await dialog.locator('[data-native]').click();
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('input')).toBeHidden();
-  expect(JSON.parse((await page.locator('body').getAttribute('data-shared'))!)).toEqual({
+  expect(await page.evaluate(() => (window as any).shareProbe.calls[0])).toEqual({
     title: 'Buggin Out · Whole Card Burners', url: canonical
   });
   await dialog.locator('[data-copy]').click();

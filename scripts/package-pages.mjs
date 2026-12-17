@@ -1,3 +1,4 @@
+import { assertPreviewFiles } from '../shared/dust-wave-platform/packages/test-core/src/preview-files.js';
 // Only the storefront, admin UI and their static dependencies go to Pages.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -126,6 +127,7 @@ for (const file of files) {
     copyFileSync(file, destination);
   }
 }
+assertPreviewFiles('pages', files);
 const robots = readFileSync('pages/robots.txt', 'utf8');
 assert.doesNotMatch(robots, /^\s*Sitemap:/im);
 assert.deepEqual(checkPrivateRoutes(robots), []);
