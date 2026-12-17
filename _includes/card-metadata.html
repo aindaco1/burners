@@ -6,7 +6,6 @@
       {%- when 'collection' -%}{% assign values = product.collection_label | default: product.store_collection | split: ',' %}{% if product.additional_collections %}{% assign values = values | concat: product.additional_collections %}{% endif %}
       {%- when 'sport' -%}{% assign values = product.storefront_category | split: ',' %}
       {%- when 'team' -%}{% assign values = product.teams %}
-      {%- when 'year' -%}{% assign values = product.card_year | split: ',' %}
       {%- when 'season' -%}{% assign values = product.season | split: ',' %}
       {%- when 'tag' -%}{% assign values = product.tags %}
     {%- endcase -%}
@@ -24,7 +23,7 @@
           {%- elsif group == 'sport' -%}
             {%- assign label = product_category_label -%}
           {%- endif -%}
-          <a data-card-filter="{{ group }}" href="{{ card_home | strip | relative_url }}?{{ group }}={{ value | downcase | url_encode }}">{{ label | strip | escape }}</a>
+          <a data-card-filter="{{ group }}" href="{{ card_home | strip | relative_url }}?{{ group }}={{ value | downcase | url_encode }}{% if group == 'team' and product.storefront_category %}&amp;sport={{ product.storefront_category | url_encode }}{% endif %}">{{ label | strip | escape }}</a>
         {%- endfor -%}
       </div>
     {%- endif -%}

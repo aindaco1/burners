@@ -597,10 +597,11 @@
         teams: 'Teams',
         newTeam: 'Type a new team',
         pickTeam: 'Add an existing team…',
-        cardYear: 'Card year',
+        formerTeams: 'Historical teams',
         season: 'Season',
-        teamsNote: 'Leave unverified details blank.',
-        seasonNote: 'A year or an increasing range, e.g. 1986 or 1973-1974.',
+        teamsNote: 'Choose a sport first. Changing sports clears the selected teams.',
+        wrongTeam: 'Choose a team that plays the selected sport.',
+        seasonNote: 'Enter a year or a range, like 1974 or 1986-87.',
         noSport: 'No sport selected',
         removeItem: 'Remove %{item}',
         adminSection: 'Admin section',
@@ -693,10 +694,11 @@
         teams: 'Equipos',
         newTeam: 'Escribe un equipo',
         pickTeam: 'Añadir un equipo existente…',
-        cardYear: 'Año de la tarjeta',
+        formerTeams: 'Equipos históricos',
         season: 'Temporada',
-        teamsNote: 'Deja en blanco los datos sin confirmar.',
-        seasonNote: 'Un año o un intervalo ascendente, p. ej. 1986 o 1973-1974.',
+        teamsNote: 'Elige primero un deporte. Cambiarlo borra los equipos seleccionados.',
+        wrongTeam: 'Elige un equipo del deporte seleccionado.',
+        seasonNote: 'Escribe un año o un intervalo, como 1974 o 1986-87.',
         noSport: 'Sin deporte',
         removeItem: 'Quitar %{item}',
         adminSection: 'Seccion de administracion',
@@ -8414,8 +8416,19 @@
     var title = localizedAdminText('pick' + kind);
     picker.setAttribute('aria-label', title);
     picker.appendChild(new Option(title, ''));
-    var names = new Map(choices.map(name => [name.toLowerCase(), name]));
-    Array.from(names.values()).sort((a, b) => a.localeCompare(b)).forEach(name => picker.appendChild(new Option(name, name)));
+    function setChoices(items, former = []) {
+      var names = new Map(items.map(name => [name.toLowerCase(), name]));
+      picker.replaceChildren(picker.options[0]);
+      Array.from(names.values()).sort((a, b) => a.localeCompare(b)).forEach(name => picker.appendChild(new Option(name, name)));
+      if (former.length) {
+        const group = document.createElement('optgroup');
+        group.label = localizedAdminText('formerTeams');
+        former.forEach(name => group.appendChild(new Option(name, name)));
+        picker.appendChild(group);
+      }
+      picker.hidden = !names.size && !former.length;
+      syncChoices();
+    }
     function syncChoices() {
       var selected = input.values().map(value => value.toLowerCase());
       Array.from(picker.options).forEach(option => {
@@ -8427,8 +8440,52 @@
       if (picker.value) input.toggle(picker.value);
     });
     input.addEventListener('input', syncChoices);
-    syncChoices();
-    if (names.size) input.after(picker);
+    input.after(picker);
+    setChoices(choices);
+    field.setChoices = setChoices;
+    return field;
+  }
+
+  function teamField(product, sportField) {
+    var field = filterItems(product, 'teams', product.teams || [], []);
+    var teams = $('[data-store-product-field]', field);
+    var input = $('input', teams);
+    var sport = $('select', sportField);
+    var name = $('input', sportField);
+    var directory = new Map(categoryDefaults.map(item => [item.id, {
+      current: [...(item.teams || [])], former: item.former_teams || []
+    }]));
+    const key = team => team.normalize().toLowerCase();
+    for (const card of currentStoreProducts) {
+      const id = card.storefrontCategory?.toLowerCase();
+      if (!id || !card.teams?.length) continue;
+      if (!directory.has(id)) directory.set(id, { current: [], former: [] });
+      const { current, former } = directory.get(id);
+      const history = new Set(former.map(key));
+      current.push(...card.teams.filter(team => !history.has(key(team))));
+    }
+    const known = new Set(Array.from(directory.values()).flatMap(list => list.current.concat(list.former)).map(key));
+    var selected, allowed;
+    function validate() {
+      const invalid = teams.values().map(key).some(team => known.has(team) && !allowed.has(team));
+      input.setCustomValidity(invalid ? localizedAdminText('wrongTeam') : '');
+    }
+    function update() {
+      const value = sport.value === '__new__' ? configuredId(categoryDefaults, name.value.trim()) : sport.value;
+      const next = value.toLowerCase();
+      if (next === selected) return;
+      if (selected !== undefined && teams.values().length) teams.clear();
+      selected = next;
+      input.disabled = !selected;
+      const { current, former } = directory.get(selected) || { current: [], former: [] };
+      allowed = new Set(current.concat(former).map(key));
+      field.setChoices(current, former);
+      validate();
+    }
+    sport.addEventListener('change', update);
+    name.addEventListener('input', update);
+    teams.addEventListener('input', validate);
+    update();
     return field;
   }
 
@@ -8463,16 +8520,12 @@
   function appendProductFilters(fields, product) {
     var section = createElement('div', 'admin-store-products__editor-section');
     var collections = collectionDefaults.map(filterLabel).concat(currentStoreProducts.flatMap(collectionNames));
-    function items(key) {
-      return filterItems(product, key, product[key] || [], currentStoreProducts.flatMap(card => card[key] || []));
-    }
+    var sport = categoryField(product);
     section.append(filterItems(product, 'collections', collectionNames(product), collections),
-      categoryField(product), items('teams'),
-      productField(localizedAdminText('cardYear'), 'cardYear', product.cardYear || '', 'text',
-        { pattern: '[1-9][0-9]{3}', placeholder: '1986', noHelp: true }),
+      sport, teamField(product, sport),
       productField(localizedAdminText('season'), 'season', product.season || '', 'text',
-        { pattern: '[1-9][0-9]{3}(-[1-9][0-9]{3})?', placeholder: '1973-1974', note: localizedAdminText('seasonNote'), noHelp: true }),
-      items('tags'));
+        { pattern: '[1-9][0-9]{3}(-[0-9]{2})?', placeholder: '1986-87', note: localizedAdminText('seasonNote'), noHelp: true }),
+      filterItems(product, 'tags', product.tags || [], currentStoreProducts.flatMap(card => card.tags || [])));
     fields.appendChild(section);
   }
 
@@ -8516,7 +8569,12 @@
     if (field === 'season') {
       input.addEventListener('input', () => {
         const [start, end] = input.value.split('-');
-        input.setCustomValidity(end && start >= end ? localizedAdminText('seasonNote') : '');
+        const rollover = start.endsWith('99') && end?.endsWith('00');
+        // Compact pasted four-digit ranges from the old editor.
+        if (end?.length === 4 && (rollover ? Number(end) === Number(start) + 1 : end.slice(0, 2) === start.slice(0, 2))
+            && input.value === start + '-' + end) input.value = start + '-' + end.slice(-2);
+        const invalid = end && !rollover && start.slice(-2) >= end.slice(-2);
+        input.setCustomValidity(invalid ? localizedAdminText('seasonNote') : '');
       });
     }
     if (opts.placeholder) input.placeholder = opts.placeholder;

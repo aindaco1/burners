@@ -122,6 +122,48 @@ test.describe('Store Public Page Controls', () => {
   });
 
   for (const home of ['/', '/es/']) {
+    test('teams follow the chosen sport and browser history at ' + home, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await gotoDomReady(page, home);
+      await page.locator('.album-toggle').click();
+      const team = page.locator('[data-team-picker]');
+      const options = team.locator('option:not([value=""])');
+      const sport = (id: string) => page.locator(`[data-filter-options="sport"] button[value="${id}"]`);
+      await expect(options).toHaveCount(276);
+      await team.selectOption('cleveland browns');
+      const football = page.url();
+      await sport('basketball').click();
+      expect(new URL(page.url()).searchParams.has('team')).toBe(false);
+      await expect(team.locator('option[value="cleveland browns"]')).toHaveCount(0);
+      await expect(page.locator('[data-filter-options="team"] button')).toHaveCount(0);
+      await expect(page.locator('#horsin-around')).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL(football);
+      await expect(page.locator('#buggin-out')).toBeVisible();
+      await expect(page.locator('[data-filter-options="team"] button')).toHaveText('Cleveland Browns');
+      for (const [id, count, example] of [
+        ['basketball', 71, 'Seattle SuperSonics'], ['football', 52, 'Houston Oilers'],
+        ['soccer', 45, 'Miami Fusion'], ['hockey', 49, 'Quebec Nordiques'], ['baseball', 62, 'Montreal Expos']
+      ] as const) {
+        await sport(id).click();
+        await expect(options).toHaveCount(count);
+        await expect(team.locator('option[value="new york giants"]')).toHaveCount(
+          ['baseball', 'football'].includes(id) ? 1 : 0
+        );
+        await team.selectOption({ label: example });
+        await expect(page.locator('[data-filter-options="team"] button')).toHaveText(example);
+        await expectNoHorizontalOverflow(page);
+      }
+      await page.locator('[data-store-filter-clear]').click();
+      await expect(options).toHaveCount(276);
+      await gotoDomReady(page, home + '?sport=soccer&team=cleveland+browns');
+      await expect(page).toHaveURL(new URL(home + '?sport=soccer', SITE_BASE).href);
+      await expect(options).toHaveCount(45);
+      await gotoDomReady(page, home + '?year=2022');
+      await expect(page).toHaveURL(new URL(home + '?season=2022', SITE_BASE).href);
+      await expect(page.locator('[data-filter-options="year"]')).toHaveCount(0);
+    });
+
     test('combined card filters survive sharing, back, forward and clear at ' + home, async ({ page }) => {
       await gotoDomReady(page, home);
       const cards = page.locator(PRODUCT_CARD + ':visible');
@@ -129,7 +171,7 @@ test.describe('Store Public Page Controls', () => {
       await expect(page.locator('[data-filter-options="tag"] button').filter({ hasText: /football|basketball/i })).toHaveCount(0);
       await page.locator('.album-toggle').click();
       await page.locator('[data-filter-options="collection"] button[value="creature-features"]').click();
-      await page.locator('[data-filter-options="team"] button[value="cleveland browns"]').click();
+      await page.locator('[data-team-picker]').selectOption('cleveland browns');
       await expect(cards).toHaveCount(1);
       await expect(cards).toHaveAttribute('id', 'buggin-out');
       const shared = page.url();
@@ -153,8 +195,8 @@ test.describe('Store Public Page Controls', () => {
       const links = card.locator('a[data-card-filter]');
       const urls = await links.evaluateAll(nodes => nodes.map(node => (node as HTMLAnchorElement).href));
       expect(urls.map(href => new URL(href).search)).toEqual(expect.arrayContaining([
-        '?collection=creature-features', '?sport=football', '?team=cleveland+browns',
-        '?year=2022', '?season=2022', '?tag=creatures'
+        '?collection=creature-features', '?sport=football', '?team=cleveland+browns&sport=football',
+        '?season=2022', '?tag=creatures'
       ]));
       await card.locator('[data-card-filter="sport"]').click();
       await expect(card).toBeVisible();

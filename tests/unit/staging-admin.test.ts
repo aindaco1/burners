@@ -86,15 +86,16 @@ describe('Staging admin', () => {
     expect((await call('/admin/auth/exchange', {token})).ok).toBe(false);
     const refreshed = structuredClone(catalog);
     Object.assign(refreshed.products[0], {
-      name: 'Dashboard refresh check', collection_label: 'Series A', additional_collections: ['burners'], category_label: 'Red & Blue', teams: ['Bulls'], card_year: '1986', season: '1973-1974', tags: ['1991', '18+']
+      name: 'Dashboard refresh check', collection_label: 'Series A', additional_collections: ['burners'], category: 'red-and-blue', category_label: 'Red & Blue', teams: ['Local Team'], season: '1973-74', tags: ['1991', '18+']
     });
+    refreshed.defaults.teams_by_sport['red-and-blue'] = ['local team'];
     await env.STORE_STATE.put('staging:catalog', JSON.stringify(refreshed));
     const library = await call('/admin/store/products', undefined, {Cookie});
     expect(library.status).toBe(200);
     const cards = (await library.json()).products;
     expect(cards).toHaveLength(catalog.products.length);
     expect(cards).toContainEqual(expect.objectContaining({
-      name: refreshed.products[0].name, collections: ['Series A', 'burners'], storefrontCategory: 'Red & Blue', teams: ['Bulls'], cardYear: '1986', season: '1973-1974', tags: ['1991', '18+']
+      name: refreshed.products[0].name, collections: ['Series A', 'burners'], storefrontCategory: 'Red & Blue', teams: ['Local Team'], season: '1973-74', tags: ['1991', '18+']
     }));
     const product = catalog.products[0];
     let source = readFileSync('_products/' + product.id + '.md', 'utf8');
@@ -111,14 +112,20 @@ describe('Staging admin', () => {
     vi.stubGlobal('fetch', github);
     const fields = {
       name: 'Test card edit', collections: ['Series "A"', 'burners', 'Series B', 'series b'], storefrontCategory: 'Red &  Blue',
-      teams: ['Red Sox', 'red sox'], cardYear: '1986', season: '1973-1974', tags: [' Ink ', '18+', 'ink']
+      teams: ['Local Team', 'local team'], season: '1973-74', tags: [' Ink ', '18+', 'ink']
     };
     const post = (headers, values = fields) => call('/admin/store/products/publish',
       {intent:'publish', productId:product.id, fields:values}, headers);
     const headers = {Cookie, 'x-store-admin-csrf': csrf};
+    // Even a partial update must respect the team's sport, before any repository write.
+    expect((await post(headers, {storefrontCategory:'basketball'})).status).toBe(422);
+    expect((await post(headers, {teams:['Chicago Bulls']})).status).toBe(422);
     let client = 0;
-    for (const invalid of [{teams: ['bad,data']}, {teams: ['<b>']}, {tags:['Football']}, {cardYear:'1986-1987'},
-      ...['198', '1973-74', '1999-1999', '2000-1999', '2000-2001-2002', '1986x', 1986].map(season => ({season})), {tags: 'bad'}, {tags: ['one,two']}, {tags: [{}]}, {tags: Array(21).fill('tag')},
+    for (const invalid of [{storefrontCategory:'', teams:['Local Team']},
+      {storefrontCategory:'basketball', teams:['Chicago Bulls', 'CLEVELAND BROWNS']},
+      {storefrontCategory:'football', teams:['CF Montréal']}, {teams: ['bad,data']}, {teams: ['<b>']}, {tags:['Football']}, {storefrontCategory:'football', teams:['Montreal Expos']},
+      {storefrontCategory:'constructor', teams:['Seattle Pilots']},
+      ...['198', '1973-7', '1973-72', '1973-73', '1999-1999', '2000-1999', '2000-2001-2002', '1986x', 1986].map(season => ({season})), {tags: 'bad'}, {tags: ['one,two']}, {tags: [{}]}, {tags: Array(21).fill('tag')},
       {tags: ['<img>']}, {collections: ['  ']}, {collections: []}, {collections: ['One, Two']}, {storefrontCategory: 'a'.repeat(61)}]) {
       expect((await post({...headers, 'CF-Connecting-IP': '192.0.2.' + ++client}, {...fields, ...invalid})).status, JSON.stringify(invalid)).toBe(422);
     }
@@ -137,20 +144,26 @@ describe('Staging admin', () => {
     expect(markdown).toContain('storefront_category: "red-and-blue"');
     expect(markdown).toContain('category_label: "Red & Blue"');
     expect(markdown).toContain('tags: ["Ink","18+"]');
-    expect(markdown).toContain('teams: ["Red Sox"]');
-    expect(markdown).toContain('card_year: "1986"');
-    expect(markdown).toContain('season: "1973-1974"');
+    expect(markdown).toContain('teams: ["Local Team"]');
+    expect(markdown).not.toContain('card_year:');
+    expect(markdown).toContain('season: "1973-74"');
     for (const line of source.split('\n').filter(line => line.startsWith('instagram_post:'))) {
       expect(markdown).toContain(line);
     }
     expect(JSON.parse(github.mock.calls.at(-1)![1].body)).toMatchObject({ref:'main',inputs:{ref:sha}});
     github.mockClear();
     source = markdown;
+    for (const [sport, season, compact] of [['baseball', '1986-1987', '1986-87'], ['football', '1999-00', '1999-00']]) {
+      expect((await post(headers, {storefrontCategory:sport, teams:['New York Giants'], season})).ok).toBe(true);
+      source = Buffer.from(JSON.parse(github.mock.calls[1][1].body).content, 'base64').toString('utf8');
+      expect(source).toContain('season: "' + compact + '"');
+      github.mockClear();
+    }
     expect((await post(headers, {season:'1986'})).ok).toBe(true);
     source = Buffer.from(JSON.parse(github.mock.calls[1][1].body).content, 'base64').toString('utf8');
     expect(source).toContain('season: "1986"');
     github.mockClear();
-    expect((await post(headers, {collections:['burners'], storefrontCategory:'', teams:[], cardYear:'', season:'', tags:[]})).ok).toBe(true);
+    expect((await post(headers, {collections:['burners'], storefrontCategory:'', teams:[], season:'', tags:[]})).ok).toBe(true);
     const cleared = Buffer.from(JSON.parse(github.mock.calls[1][1].body).content, 'base64').toString('utf8');
     expect(cleared.match(/^tags: .*$/gm)).toEqual(['tags: []']);
     expect(cleared).not.toMatch(/^(collection_label|category_label|additional_collections|teams|storefront_category|card_year|season):/m);

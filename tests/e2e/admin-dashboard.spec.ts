@@ -2380,14 +2380,14 @@ test.describe('Admin Dashboard', () => {
     }, variants: [] });
   });
 
-  test('edits Whole Card Burners metadata and publishes only valid years and seasons', async ({ page }) => {
+  test('edits Whole Card Burners metadata and publishes only valid seasons', async ({ page }) => {
     const productsPayload = storeProductsPayload();
     Object.assign(productsPayload.rows[0], { label: 'Buggin Out', shippingPreset: 'card' });
     Object.assign(productsPayload.products[0], {
       name: 'Buggin Out', collection: 'creature-features', storefrontCategory: 'football',
       shippingPreset: 'card', teams: ['Cleveland Browns'], tags: ['Creatures']
     });
-    Object.assign(productsPayload.products[1], { teams: ['Bulls'], tags: ['Flight'] });
+    Object.assign(productsPayload.products[1], { storefrontCategory: 'basketball', teams: ['Seattle SuperSonics'], tags: ['Flight'] });
     const calls = await routeAdminWorker(page, { productsPayload });
     await gotoDomReady(page, '/admin/?admin_login=card-editor');
     await expect(page.locator('#admin-tab-store-products')).toHaveAttribute('aria-selected', 'true');
@@ -2397,34 +2397,57 @@ test.describe('Admin Dashboard', () => {
     const editor = page.locator('[data-store-product-editor]');
     const field = (key: string) => editor.locator(`[data-store-product-field-wrapper="${key}"]`);
     const sport = editor.locator('select[data-store-product-field="storefrontCategory"]');
+    const team = field('teams').locator('select');
     await expect(sport).toHaveValue('football');
+    await expect(team.locator('option')).toHaveCount(53);
+    await expect(team.locator('option[value="Cleveland Browns"]')).toBeDisabled();
+    await expect(team.locator('option[value="Chicago Bulls"]')).toHaveCount(0);
+    await sport.selectOption('');
+    await expect(field('teams').locator('input')).toBeDisabled();
+    await expect(field('teams')).not.toContainText('Cleveland Browns');
     await sport.selectOption('__new__');
     await editor.locator('input[data-store-product-field="storefrontCategory"]').fill('Roller derby');
+    await expect(field('teams').locator('input')).toBeEnabled();
+    await expect(team).toBeHidden();
+    await sport.selectOption('baseball');
+    await team.selectOption({ label: 'Montreal Expos' });
+    await expect(field('teams').locator('.admin-items__item')).toContainText('Montreal Expos');
     await sport.selectOption('basketball');
+    await expect(field('teams')).not.toContainText('Montreal Expos');
+    await expect(team.locator('option')).toHaveCount(72);
+    await expect(team.locator('option[value="Seattle SuperSonics"]')).toHaveCount(1);
+    await expect(team.locator('option[value="Cleveland Browns"]')).toHaveCount(0);
+    const typedTeam = field('teams').locator('input');
+    await typedTeam.fill('Cleveland Browns');
+    expect(await typedTeam.evaluate((input: HTMLInputElement) => input.checkValidity())).toBe(false);
+    await typedTeam.clear();
     for (const [key, pick, create] of [
-      ['collections', 'In Flight', 'Playoffs'], ['teams', 'Bulls', 'Celtics'], ['tags', 'Flight', 'Ink']
+      ['collections', 'In Flight', 'Playoffs'], ['teams', 'Chicago Bulls', 'Albuquerque Ballers'], ['tags', 'Flight', 'Ink']
     ]) {
       await field(key).locator('select').selectOption({ label: pick });
       const input = field(key).locator('input');
       await input.fill(create);
       await input.press('Enter');
     }
-    const year = field('cardYear').locator('input');
+    await expect(field('cardYear')).toHaveCount(0);
     const season = field('season').locator('input');
-    await year.fill('1986');
-    for (const invalid of ['1973-74', '1974-1973', '1974-1974']) {
+    for (const invalid of ['1973-7', '1974-1973', '1974-74', '1986-85']) {
       await season.fill(invalid);
       await expect(season).toHaveJSProperty('willValidate', true);
       expect(await season.evaluate((node: HTMLInputElement) => node.checkValidity())).toBe(false);
     }
     expect(calls.storeProductPublishes).toHaveLength(0);
-    await season.fill('1973-1974');
+    for (const valid of ['1974', '1999-00', '1986-1987']) {
+      await season.fill(valid);
+      expect(await season.evaluate((node: HTMLInputElement) => node.checkValidity())).toBe(true);
+    }
+    await expect(season).toHaveValue('1986-87');
     await editor.locator('[data-store-product-publish]').click();
     await expect.poll(() => calls.storeProductPublishes.length).toBe(1);
     expect(calls.storeProductPublishes[0].fields).toMatchObject({
       collections: ['creature-features', 'in-flight', 'Playoffs'], storefrontCategory: 'basketball',
-      teams: ['Cleveland Browns', 'Bulls', 'Celtics'], tags: ['Creatures', 'Flight', 'Ink'],
-      cardYear: '1986', season: '1973-1974'
+      teams: ['Chicago Bulls', 'Albuquerque Ballers'], tags: ['Creatures', 'Flight', 'Ink'],
+      season: '1986-87'
     });
   });
 

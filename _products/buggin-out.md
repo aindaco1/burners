@@ -13,7 +13,6 @@ status: "active"
 store_collection: "creature-features"
 storefront_category: "football"
 teams: ["Cleveland Browns"]
-card_year: "2022"
 season: "2022"
 tags: ["Creatures"]
 order: 1

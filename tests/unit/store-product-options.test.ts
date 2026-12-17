@@ -205,7 +205,7 @@ describe('Card filters', () => {
     vi.resetModules();
     const card = (name, collection, sport, tags, stock, extra = '') => {
       const values = { collection: [collection, ...extra.split(',')], sport: [sport], tag: tags.split(','),
-        team: name === 'One' ? ['Home', 'Away'] : ['Home'], year: ['1986'], season: ['1973-1974'] };
+        team: name === 'One' ? ['Home', 'Away'] : name === 'Four' ? ['Visitors'] : ['Home'], season: ['1973-74'] };
       const links = Object.entries(values).flatMap(([key, items]) => items.filter(Boolean).map(value =>
         `<a data-card-filter="${key}" href="/?${key}=${encodeURIComponent(value.toLowerCase())}">${value}</a>`));
       return `<article data-store-product-card>${links.join('')}
@@ -219,7 +219,7 @@ describe('Card filters', () => {
         <div><button data-view="mat">Mat</button></div>
         <div id="album-filters" hidden>
           <div data-filter-options="collection"></div><div data-filter-options="sport"></div><div data-filter-options="tag"></div>
-          <div data-filter-options="team"></div><div data-filter-options="year"></div><div data-filter-options="season"></div>
+          <div data-filter-options="team"><select data-team-picker data-listed="In the gallery"><option value="">Team</option></select></div><div data-filter-options="season"></div>
         </div>
         <span data-store-filter-status data-label="Matching cards"></span><button data-store-filter-clear>Clear</button><p data-binder-empty hidden></p>
       </div>
@@ -236,8 +236,12 @@ describe('Card filters', () => {
     history.replaceState(null, '', '/?team=away&year=1986&season=1973-1974');
     window.dispatchEvent(new PopStateEvent('popstate'));
     expect(visible()).toEqual(['One']);
-    click('Home');
-    expect(visible()).toHaveLength(4);
+    expect(new URLSearchParams(location.search).get('season')).toBe('1973-74');
+    expect(location.search).not.toContain('year=');
+    const team = document.querySelector<HTMLSelectElement>('[data-team-picker]')!;
+    team.value = 'home';
+    team.dispatchEvent(new Event('change'));
+    expect(visible()).toEqual(['One', 'Two', 'Three']);
     expect(new URLSearchParams(location.search).getAll('team').sort()).toEqual(['away', 'home']);
     click('Clear');
     expect(location.search).toBe('');
@@ -247,6 +251,7 @@ describe('Card filters', () => {
     click('A');
     expect(visible()).toEqual(['One', 'Two', 'Four']);
     click('Ink');
+    expect([...team.options].map(option => option.value)).toEqual(['', 'home', 'away']);
     click('team');
     expect(visible()).toEqual(['One', 'Two']);
     click('1991');
