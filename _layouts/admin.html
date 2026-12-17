@@ -1,5 +1,5 @@
 {%- assign current_lang = page.lang | default: site.i18n.default_lang | default: site.lang | default: "en" -%}
-{%- capture runtime_messages_json -%}{% include runtime-messages-json.html lang=current_lang admin_analytics=true %}{%- endcapture -%}
+{%- capture runtime_messages_json -%}{% include runtime-messages-json.html lang=current_lang admin=true %}{%- endcapture -%}
 {%- assign asset_version = site.time | date: "%s" -%}
 {%- assign admin_config = site["admin"] | default: empty -%}
 {%- assign admin_worker_url = admin_config.worker_url | default: site.platform.worker_url -%}
@@ -336,7 +336,6 @@
   <script data-cfasync="false" src="/shared/dust-wave-platform/packages/admin-shell/src/editor-media-browser.js?v={{ asset_version }}" defer></script>
   <script data-cfasync="false" src="/shared/dust-wave-platform/packages/admin-shell/src/block-editor-browser.js?v={{ asset_version }}" defer></script>
   <script data-cfasync="false" src="/shared/dust-wave-platform/packages/admin-shell/src/turnstile-browser.js?v={{ asset_version }}" defer></script>
-  <script data-cfasync="false" src="/shared/dust-wave-platform/packages/admin-shell/src/vendor/qrcode-generator.js?v={{ asset_version }}" defer></script>
   <script
     data-cfasync="false"
     src="/assets/js/admin-dashboard.js?v={{ asset_version }}"
@@ -345,6 +344,7 @@
     data-collections="{{ site.storefront.collections | jsonify | escape }}"
     data-categories="{{ site.storefront.categories | jsonify | escape }}"
     data-admin-download-module="/shared/dust-wave-platform/packages/admin-shell/src/credentialed-download.js?v={{ asset_version }}"
+    data-admin-qr-module="/shared/dust-wave-platform/packages/admin-shell/src/vendor/qrcode-generator.js?v={{ asset_version }}"
     data-canonical-site-url="{{ site.admin_production_site_url | default: admin_config.production_site_url | default: site.platform.site_url | default: site.url | escape }}"
     data-canonical-worker-base="{{ site.admin_production_worker_url | default: admin_config.production_worker_url | default: site.platform.worker_url | escape }}"
     data-marketing-default-utm-source="{{ site.marketing.default_utm_source | default: 'dustwave' | escape }}"

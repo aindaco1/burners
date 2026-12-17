@@ -75,7 +75,7 @@ test.describe('Store Public Page Controls', () => {
   });
 
   test('mobile cards preload the first visible artwork and size responsive portraits appropriately', async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.75 });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
     try {
       const page = await context.newPage();
       await gotoDomReady(page, '/');
@@ -91,7 +91,8 @@ test.describe('Store Public Page Controls', () => {
       const picture = page.locator(`${PRODUCT_CARD} picture`).first();
       const sizes = await picture.locator('source').getAttribute('sizes');
       expect(sizes).toBeTruthy();
-      await expect.poll(() => picture.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.currentSrc)).toMatch(/-(?:320|480|640)\.webp$/);
+      // The 158px binder slot needs only the 320px file at 2x, including its preload.
+      await expect.poll(() => picture.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.currentSrc)).toMatch(/-320\.webp$/);
     } finally {
       await context.close();
     }
@@ -159,9 +160,11 @@ test.describe('Store Public Page Controls', () => {
     test('teams follow the chosen sport and browser history at ' + home, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await gotoDomReady(page, home);
-      await page.locator('.album-toggle').click();
       const team = page.locator('[data-team-picker]');
       const options = team.locator('option:not([value=""])');
+      await expect(page.locator('.album-toggle')).toBeVisible();
+      await expect(options).toHaveCount(0);
+      await page.locator('.album-toggle').click();
       const sport = (id: string) => page.locator(`[data-filter-options="sport"] button[value="${id}"]`);
       await expect(options).toHaveCount(276);
       await waitForStableRendering(page);
@@ -173,7 +176,9 @@ test.describe('Store Public Page Controls', () => {
       await probe.evaluate(el => el.remove());
       expect(Math.abs(parseFloat(pickerHeight) - parseFloat(buttonHeight))).toBeLessThan(0.25);
       await expectInsetCaret(team);
+      const browns = await team.locator('option[value="cleveland browns"]').elementHandle();
       await team.selectOption('cleveland browns');
+      expect(await browns!.evaluate(option => option.isConnected && option.matches(':disabled'))).toBe(true);
       const football = page.url();
       await sport('basketball').click();
       expect(new URL(page.url()).searchParams.has('team')).toBe(false);

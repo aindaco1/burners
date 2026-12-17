@@ -1,6 +1,7 @@
 // Only the storefront, admin UI and their static dependencies go to Pages.
 import assert from 'node:assert/strict';
-import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { parseWranglerConfig } from './lib/wrangler-config.mjs';
@@ -9,6 +10,8 @@ const { vars } = parseWranglerConfig(readFileSync('worker/wrangler.staging.toml'
 process.chdir('dist');
 const home = new JSDOM(readFileSync('index.html', 'utf8')).window.document;
 const base = new URL(home.querySelector('link[rel="canonical"]').href);
+const buildVersion = home.querySelector('[data-store-cart-runtime-loader]').dataset.assetVersion;
+assert.match(buildVersion, /^\d+$/);
 assert.equal(base.href, vars.SITE_BASE + '/');
 assert.doesNotMatch(readFileSync('robots.txt', 'utf8'), /^\s*Sitemap:/im);
 // Admin preview frame, lazy imports and styles loaded on demand.
@@ -16,7 +19,7 @@ const files = new Set([
   'index.html', '404.html', 'admin/email-preview-frame/index.html', 'assets/admin-event-followup.css',
   'assets/js/admin-settings-review.js', 'assets/js/software-management.js', 'assets/i18n.json'
 ]);
-for (const name of ['credentialed-download', 'marketing-assets', 'html-attribute']) {
+for (const name of ['marketing-assets', 'html-attribute']) {
   files.add('shared/dust-wave-platform/packages/admin-shell/src/' + name + '.js');
 }
 const adminEntries = new Set(['admin/index.html', 'es/admin/index.html']);
@@ -48,9 +51,17 @@ for (const file of files) {
   if (file.endsWith('.html')) {
     const html = readFileSync(file, 'utf8');
     const doc = new JSDOM(html).window.document;
+    const config = doc.querySelector('[data-store-config-script]');
+    if (config) {
+      const messages = JSON.parse(config.dataset.runtimeMessages);
+      assert.deepEqual(Object.keys(messages).sort(), adminEntries.has(file) ? ['admin', 'software'] : ['cart'], file);
+    }
     assert.match(doc.querySelector('meta[name=robots]').content, /noindex/);
     assert.doesNotMatch(html, /studio@example\.com|127\.0\.0\.1|wholecardburners\.invalid|data-stripe-publishable-key="[^"]+|stripe\.com/);
     if (adminEntries.has(file)) {
+      const dashboard = doc.querySelector('[data-admin-dashboard-script]').dataset;
+      add(dashboard.adminDownloadModule);
+      add(dashboard.adminQrModule);
       assert.equal(doc.querySelector('meta[http-equiv="refresh"]'), null);
       assert.equal(doc.querySelector('[data-worker-base]').dataset.workerBase, vars.WORKER_BASE);
       assert.match(doc.querySelector('#admin-login-form').dataset.adminTurnstileSiteKey, /^0x[\w-]+$/);
@@ -83,8 +94,27 @@ for (const file of files) {
       set.split(',').forEach(entry => add(entry.trim().split(/\s+/)[0]));
     }
   }
-  mkdirSync(dirname('pages/' + file), {recursive: true});
-  copyFileSync(file, 'pages/' + file);
+}
+
+// Keep cached scripts and styles across card publishes. The lazy cart and
+// dashboard modules share the same version as their loaders.
+const assets = createHash('sha256');
+for (const file of [...files].sort()) {
+  if (/\.(css|js)$/.test(file)) assets.update(file).update('\0').update(readFileSync(file));
+}
+const version = assets.digest('hex').slice(0, 16);
+for (const file of files) {
+  const destination = 'pages/' + file;
+  mkdirSync(dirname(destination), {recursive: true});
+  if (file.endsWith('.html')) {
+    const html = readFileSync(file, 'utf8')
+      .replaceAll('.css?v=' + buildVersion, '.css?v=' + version)
+      .replaceAll('.js?v=' + buildVersion, '.js?v=' + version)
+      .replaceAll('data-asset-version="' + buildVersion + '"', 'data-asset-version="' + version + '"');
+    writeFileSync(destination, html);
+  } else {
+    copyFileSync(file, destination);
+  }
 }
 assert.ok(files.has('es/index.html') && [...files].some(file => file.startsWith('products/')));
 for (const entry of adminEntries) assert.ok(files.has(entry), entry);

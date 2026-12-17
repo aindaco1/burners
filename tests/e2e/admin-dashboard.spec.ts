@@ -2456,6 +2456,11 @@ test.describe('Admin Dashboard', () => {
   test('covers Store admin login, settings, readiness, plan usage, analytics, marketing, orders, products, downloads, and inventory', async ({ page }) => {
     await useStoreFixture(page);
     const calls = await routeAdminWorker(page);
+    const qrRequests: string[] = [];
+    page.on('request', request => {
+      const name = new URL(request.url()).pathname.split('/').pop();
+      if (name === 'marketing-assets.js' || name === 'qrcode-generator.js') qrRequests.push(name);
+    });
     // Chromium treats the sandboxed preview as a separate origin. Its test
     // assets live on loopback and the fixture blocks other network requests.
     await page.context().grantPermissions(['local-network-access']);
@@ -2763,6 +2768,7 @@ test.describe('Admin Dashboard', () => {
     await page.locator('#admin-store-analytics-results').getByRole('button', { name: 'Export CSV' }).click();
     await expect(page.locator('#admin-store-analytics-status')).toContainText('Analytics CSV download started.');
 
+    expect(qrRequests).toEqual([]);
     await selectAdminSection(page, 'Marketing');
     await expect.poll(() => calls.storeMarketingReferrals.length).toBeGreaterThan(0);
     await expect.poll(() => calls.storeMarketingAbandonedHealth.length).toBeGreaterThan(0);
@@ -2780,6 +2786,7 @@ test.describe('Admin Dashboard', () => {
     await expect(page.locator('#admin-store-marketing-url')).not.toHaveValue(/utm_medium=social/);
     await expect(page.locator('#admin-store-marketing-url')).not.toHaveValue(/utm_campaign=shop/);
     await expect(page.locator('#admin-store-marketing-qr-preview canvas')).toBeVisible();
+    expect(qrRequests.sort()).toEqual(['marketing-assets.js', 'qrcode-generator.js']);
     for (const extension of ['svg', 'png']) {
       const event = page.waitForEvent('download');
       await page.locator('#admin-store-marketing-qr-download-' + extension).click();

@@ -1,8 +1,16 @@
 # Performance
 
-Store performance depends on static public pages, lazy cart loading, generated media derivatives, compact Worker payloads, and bounded admin reads.
+Whole Card Burners serves the storefront and admin UI from GitHub Pages. The staging storefront is static, uses sample stock and keeps checkout disabled.
 
-## Current Baseline
+## Whole Card Burners
+
+- The binder and first image preload share the same responsive sizes. The two-column mobile layout gives a card 44% of the space inside the page margins. At 390px and 2× density, a square card needs the 320px WebP. The detail page has its own larger image slot.
+- The filter toolbar reserves its height while the script loads. An unfiltered visit builds team options when the picker first opens. Sport changes rebuild the roster. Team selections reuse it.
+- Storefront pages send cart messages, with lookup and confirmation messages on their own routes. Confirmation and admin pages also load the software messages used by the shared license controls. The QR generator and drawing tools load when Marketing opens.
+- The Pages packager hashes the shipped JavaScript and CSS to version their URLs and the cart loader. Publishing new card data keeps the same version. Editing a script or stylesheet changes it.
+- Staging deliberately uses `noindex`. Check Lighthouse performance, accessibility and best practices on the Pages package. The pre-merge SEO audit uses an isolated indexable build.
+
+## Inherited Store behavior
 
 - Public pages remain statically rendered and cart runtime loading remains lazy.
 - Inventory-tracked catalog pages make one non-blocking `GET /api/store/inventory` request per navigation and never poll. The response is a sanitized SKU/available projection from the existing Durable Object-synced KV key, is cached in the browser and Workers Cache for 15 seconds without stale serving, and never invokes the coordinator or scans orders.
@@ -13,20 +21,14 @@ Store performance depends on static public pages, lazy cart loading, generated m
 - Spanish public shells share the English page includes and runtime message payloads; they do not duplicate product rendering or add locale-specific bundles.
 - Admin dashboard tab restoration reads and writes one small sanitized `localStorage` object only when an admin tab or Settings section changes; it does not add network calls or polling.
 - Active-session and audit-review rendering lives in `admin-settings-review.js`, loaded only when a super admin opens either Settings section. It reuses the dashboard's request/format/i18n helpers and does not duplicate authentication or state ownership.
-- Generated assets and pinned Site Shell copies minify local JavaScript
-  identifiers while preserving public global names. Build Core accepts only the
-  two explicit traversal-safe roots, and `npm run assets:minify:check` verifies
-  them after each build.
-- The six generated Site Shell scripts total 9,531 raw bytes after Build Core
-  minification (15,573 before; 6,042 bytes or 38.8% removed) without adding a
-  request or eager runtime.
+- Platform Build Core minifies generated assets and both Site Shell and Admin Shell scripts. The minifier skips vendored code. `npm run assets:minify:check` verifies the same directories.
 - `config/performance-budgets.json` now owns generated JS/CSS, Lighthouse category/Web Vital/resource, dashboard timing, Worker-route, and cache-policy budgets.
 - The pre-merge production build enforces the generated JS/CSS budgets after
   minification so the documented ceilings cannot drift from deployed assets.
 - The dedicated Licenses tab reuses the admin panels, field stacks and help tooltips. Its small layout rules stay in `admin.css`; the admin and aggregate CSS ceilings are 118,000 and 201,000 bytes respectively (a 1,000-byte allowance for the new tab and keyboard-dismissable help). Public CSS keeps its existing ceiling.
 - The minified core admin dashboard must remain at or below 320,000 bytes; the lazy session/audit review module has its own 30,000-byte ceiling and still counts toward the aggregate generated-JavaScript budget.
-- The local mobile Lighthouse hard gate requires at least 0.80 performance, 0.95 accessibility/SEO, 0.90 best practices, no more than 4,000 ms LCP, 0.10 CLS, 300 ms TBT, 1 MB total transfer, 300 KB images, 100 KB stylesheets, and 75 KB third-party transfer. This is a regression ceiling, not a claim that 4-second LCP is the desired production percentile; the external Adobe project should use [`font-display: optional` or `fallback`](https://helpx.adobe.com/fonts/using/font-display-settings.html) when the operator can update that licensed kit.
-- Public `main.css` excludes the roughly 5,000-line admin stylesheet; `/admin/` loads `admin.css` separately. Inter is a licensed local WOFF2 subset, while Adobe display CSS loads without blocking first render.
+- The local mobile Lighthouse hard gate requires at least 0.80 performance, 0.95 accessibility/SEO, 0.90 best practices, no more than 4,000 ms LCP, 0.10 CLS, 300 ms TBT, 1 MB total transfer, 300 KB images, 100 KB stylesheets, and 75 KB third-party transfer.
+- Public `main.css` excludes the roughly 5,000-line admin stylesheet; `/admin/` loads `admin.css` separately. Inter and Anton load from local WOFF2 files.
 - Home pages preload the responsive candidate set for the first visible catalog product. The preload and rendered grid share the same public active/sold-out visibility predicate and `local_responsive_image_srcset`, so environment changes, product reordering, and media customization cannot silently expose private/archive records or leave a hard-coded LCP resource behind.
   When that product has no responsive derivatives, preload its original image instead.
 

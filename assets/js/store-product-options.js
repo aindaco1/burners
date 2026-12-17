@@ -1,8 +1,6 @@
 (function() {
   'use strict';
 
-  var titleResizeObserver = null;
-  var titleFitQueued = false;
   var productImageRecoveryReady = false;
   var productImageRefreshQueued = false;
   var maxProductImageRetries = 2;
@@ -27,41 +25,6 @@
 
   function getProductCard(controls) {
     return controls?.closest?.('[data-store-product-card]') || null;
-  }
-
-  function fitProductTitle(title) {
-    if (!title) return;
-
-    title.style.removeProperty('--store-product-title-size');
-
-    var styles = window.getComputedStyle(title);
-    var baseSize = parseFloat(styles.fontSize || '0');
-    if (!Number.isFinite(baseSize) || baseSize <= 0) return;
-
-    var minSize = Math.max(10, baseSize * 0.56);
-    var nextSize = baseSize;
-
-    while (title.scrollHeight > title.clientHeight + 1 && nextSize > minSize) {
-      nextSize -= 0.5;
-      title.style.setProperty('--store-product-title-size', nextSize.toFixed(1) + 'px');
-    }
-  }
-
-  function fitProductTitles() {
-    titleFitQueued = false;
-    document.querySelectorAll('.store-product-card__title').forEach(fitProductTitle);
-    window.requestAnimationFrame(function() {
-      if (!titleFitQueued) {
-        document.documentElement.dataset.storeProductTitlesFit = 'ready';
-      }
-    });
-  }
-
-  function scheduleProductTitleFit() {
-    if (titleFitQueued) return;
-    titleFitQueued = true;
-    document.documentElement.dataset.storeProductTitlesFit = 'pending';
-    window.requestAnimationFrame(fitProductTitles);
   }
 
   function isProductCardImage(image) {
@@ -158,26 +121,6 @@
     });
   }
 
-  function initProductTitleFit() {
-    scheduleProductTitleFit();
-
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(scheduleProductTitleFit).catch(function() {});
-      document.fonts.addEventListener?.('loadingdone', scheduleProductTitleFit);
-    }
-
-    if ('ResizeObserver' in window) {
-      if (!titleResizeObserver) {
-        titleResizeObserver = new ResizeObserver(scheduleProductTitleFit);
-      }
-      document.querySelectorAll('.store-product-card__title').forEach(function(title) {
-        titleResizeObserver.observe(title);
-      });
-    } else {
-      window.addEventListener('resize', scheduleProductTitleFit, { passive: true });
-    }
-  }
-
   function initStorefrontFilters() {
     const root = document.querySelector('[data-store-product-filters]');
     if (!root) return;
@@ -241,12 +184,10 @@
       Array.from(choices).sort((a, b) => a[1].localeCompare(b[1])).forEach(([id, name]) => addChoice(row, id, name));
     });
 
-    function updateTeams(selected) {
-      const sport = panel.querySelector('[data-filter-options="sport"] button[aria-pressed=true]')?.value;
+    // The roster only changes with the sport. Leave the closed, unfiltered picker empty.
+    let renderedSport;
+    function renderRoster(sport) {
       const sections = new Map();
-      teamPicker.replaceChildren(teamPicker.options[0]);
-      teamPicker.value = '';
-      teamRow.querySelectorAll('button').forEach(button => button.remove());
       for (const [id, team] of teams) {
         if (sport && !team.groups.has(sport)) continue;
         const label = sport ? team.groups.get(sport) :
@@ -255,16 +196,22 @@
           const group = document.createElement('optgroup');
           group.label = label;
           sections.set(label, group);
-          teamPicker.appendChild(group);
         }
-        const option = new Option(team.name, id);
-        if (selected.includes(id)) {
-          option.disabled = true;
-          addChoice(teamRow, id, team.name, true);
-        }
-        sections.get(label).appendChild(option);
+        sections.get(label).appendChild(new Option(team.name, id));
       }
+      teamPicker.replaceChildren(teamPicker.options[0], ...sections.values());
       teamRow.hidden = !sections.size;
+      renderedSport = sport;
+    }
+    function updateTeams(selected) {
+      const sport = panel.querySelector('[data-filter-options="sport"] button[aria-pressed=true]')?.value || '';
+      if (renderedSport !== sport) renderRoster(sport);
+      teamPicker.value = '';
+      teamRow.querySelectorAll('button').forEach(button => button.remove());
+      for (const option of teamPicker.options) {
+        option.disabled = !!option.value && selected.includes(option.value);
+        if (option.disabled) addChoice(teamRow, option.value, option.text, true);
+      }
     }
     const selectedTeams = () => Array.from(teamRow.querySelectorAll('button[aria-pressed=true]'), button => button.value);
     teamPicker.addEventListener('change', () => {
@@ -312,7 +259,6 @@
         ? status.dataset.label + ' ' + shown + '/' + cards.length + ' · ' + labels.join(' + ') : '';
       clear.hidden = !labels.length;
       empty.hidden = shown > 0;
-      scheduleProductTitleFit();
       return url;
     }
 
@@ -326,7 +272,9 @@
         row.querySelectorAll('button').forEach(button =>
           button.setAttribute('aria-pressed', many.has(key) ? selected.includes(button.value) : selected[0] === button.value));
       });
-      updateTeams(params.getAll('team').map(value => value.toLowerCase()));
+      if (renderedSport !== undefined || params.has('sport') || params.has('team')) {
+        updateTeams(params.getAll('team').map(value => value.toLowerCase()));
+      }
     }
     function readUrl() {
       const params = new URLSearchParams(location.search);
@@ -343,6 +291,7 @@
       const button = event.target.closest('button');
       if (!button) return;
       if (button === toggle) {
+        if (renderedSport === undefined) updateTeams([]);
         panel.hidden = !panel.hidden;
         toggle.setAttribute('aria-expanded', !panel.hidden);
         return;
@@ -603,7 +552,6 @@
     document.querySelectorAll('[data-store-product-controls]').forEach(syncControls);
     initProductImageRecovery();
     initStorefrontFilters();
-    initProductTitleFit();
     refreshPublicInventory();
 
     document.addEventListener('change', function(event) {
