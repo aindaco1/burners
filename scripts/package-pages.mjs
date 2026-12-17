@@ -42,6 +42,12 @@ for (const file of files) {
     assert.match(doc.querySelector('meta[name=robots]').content, /noindex/);
     assert.match(doc.querySelector('meta[http-equiv="Content-Security-Policy"]').content, /connect-src 'none'/);
     assert.doesNotMatch(html, /(?:studio@example\.com|127\.0\.0\.1|wholecardburners\.invalid|data-(?:worker-base|stripe-publishable-key)="[^"]+|stripe\.com)/);
+    const cart = JSON.parse(doc.querySelector('[data-add-ons]').dataset.addOns);
+    for (const product of cart.products) {
+      add(product.image_url);
+      add(product.source_url);
+      if (product.status === 'active' && product.shipping_preset === 'card') assert.equal(product.inventory, 1);
+    }
     for (const element of doc.querySelectorAll('[href],[src],[data-item-image],[data-item-url]')) {
       for (const key of ['href', 'src', 'data-item-image', 'data-item-url']) add(element.getAttribute(key));
     }

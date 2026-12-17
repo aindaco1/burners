@@ -20,9 +20,6 @@
 {%- if product.inventory_tracking == true -%}
   {%- assign tracks_inventory = true -%}
 {%- endif -%}
-{%- if site.pages_preview and product.shipping_preset == 'card' and product_status == 'active' -%}
-  {%- assign product_inventory = 1 -%}
-{%- endif -%}
 {%- assign low_stock_threshold = site.inventory.low_stock_threshold | default: site.add_ons.low_stock_threshold | default: 5 | plus: 0 -%}
 {%- assign variants = product.variants -%}
 {%- assign variant_count = 0 -%}

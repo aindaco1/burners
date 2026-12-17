@@ -56,7 +56,7 @@
             "sku": {{ product.sku | default: product_id | jsonify }},
             "name": {{ product.name | jsonify }},
             "description": {{ product.description | default: product.content | strip_html | strip | jsonify }},
-            "image_url": {{ product.image | jsonify }},
+            "image_url": {{ product.image | relative_url | jsonify }},
             "pricing_mode": {{ product.pricing_mode | default: "fixed" | jsonify }},
             "price": {{ product.price | default: 0 | plus: 0 }},
             "inventory": {{ product.inventory | jsonify }},
