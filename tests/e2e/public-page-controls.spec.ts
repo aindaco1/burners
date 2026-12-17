@@ -164,6 +164,14 @@ test.describe('Store Public Page Controls', () => {
       const options = team.locator('option:not([value=""])');
       const sport = (id: string) => page.locator(`[data-filter-options="sport"] button[value="${id}"]`);
       await expect(options).toHaveCount(276);
+      await waitForStableRendering(page);
+      await expect(team).toHaveCSS('font-size', '16px');
+      // Compare the rendered lowercase height while keeping the native select at 16px.
+      const probe = await page.addStyleTag({ content: '#album-filters :is(select, button) { text-underline-offset: 1ex; }' });
+      const buttonHeight = await sport('football').evaluate(el => getComputedStyle(el).textUnderlineOffset);
+      const pickerHeight = await team.evaluate(el => getComputedStyle(el).textUnderlineOffset);
+      await probe.evaluate(el => el.remove());
+      expect(Math.abs(parseFloat(pickerHeight) - parseFloat(buttonHeight))).toBeLessThan(0.25);
       await expectInsetCaret(team);
       await team.selectOption('cleveland browns');
       const football = page.url();
