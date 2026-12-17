@@ -219,6 +219,8 @@ select.store-first-party-cart__input--select {
   }
   &.work-mat .store-product-card::before { display:none; }
   .store-product-card__body {
+    // Keep the tilted photo from intercepting taps along the top of the add button.
+    position:relative;
     padding:0; display:flex; flex-flow:row wrap; align-content:flex-start; align-items:center; justify-content:space-between; gap:8px;
     .store-product-card__header { align-self:center; }
   }

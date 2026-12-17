@@ -269,7 +269,7 @@ test.describe('Store Public Page Controls', () => {
     });
   }
 
-  for (const width of [390, 1280]) {
+  for (const width of [390, 768, 1280]) {
     test('unique originals and sold artwork have correct preview controls at ' + width, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await gotoDomReady(page, '/');
@@ -279,6 +279,14 @@ test.describe('Store Public Page Controls', () => {
       await expect(page.locator('#love-lizard [data-store-availability]')).toBeVisible();
       await expect(page.locator('#love-lizard .store-add-item')).toBeDisabled();
       await expect(page.locator('#love-lizard .card-facts')).toBeVisible();
+      await waitForStableRendering(page);
+      for (const add of await page.locator('.binder .store-add-item:enabled').all()) {
+        await add.scrollIntoViewIfNeeded();
+        expect(await add.evaluate(button => {
+          const { x, y, width } = button.getBoundingClientRect();
+          return button.contains(document.elementFromPoint(x + width / 2, y + 5));
+        })).toBe(true);
+      }
       await expectNoHorizontalOverflow(page);
     });
   }
