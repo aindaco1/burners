@@ -32,7 +32,7 @@ Options:
   --evidence-file <path>  Write a Markdown evidence/sign-off file.
   --podman-e2e           Require the Podman headless E2E phase.
   --skip-podman-e2e      Skip the Podman headless E2E phase.
-  --skip-premerge        Skip npm run test:premerge.
+  --skip-premerge        Skip npm run test:premerge:store.
   --skip-readiness       Skip npm run launch:readiness.
   --skip-a11y-evidence   Skip focused accessibility evidence when not covered by Podman E2E.
   --skip-i18n-seo-evidence
@@ -350,7 +350,7 @@ trap finish EXIT
 printf '==> Store release smoke\n\n'
 
 if [ "$RUN_PREMERGE" = "true" ]; then
-  run_required_phase "1. Pre-merge regression gate" npm run test:premerge
+  run_required_phase "1. Pre-merge regression gate" npm run test:premerge:store
 else
   record_skip "1. Pre-merge regression gate" "Skipped by --skip-premerge"
 fi

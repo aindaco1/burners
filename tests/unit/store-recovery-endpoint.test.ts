@@ -2,47 +2,16 @@ import { describe, expect, it, vi } from 'vitest';
 
 import worker, { StoreInventoryCoordinator } from '../../worker/src/index.js';
 import { STORE_INVENTORY_RECONCILIATION_ACKNOWLEDGEMENT } from '../../worker/src/store-recovery-reconciliation.js';
+import { storeCatalogEnv } from './helpers/store-products';
+import { MemoryKV } from './helpers/memory-kv';
+import { Storage } from './helpers/storage';
 
-class MockKVNamespace {
-  store = new Map<string, string>();
+class RecordingKV extends MemoryKV {
   listPrefixes: string[] = [];
 
-  async get(key: string, options?: { type?: string }) {
-    const value = this.store.get(key);
-    if (value == null) return null;
-    return options?.type === 'json' ? JSON.parse(value) : value;
-  }
-
-  async put(key: string, value: string) {
-    this.store.set(key, value);
-  }
-
-  async delete(key: string) {
-    this.store.delete(key);
-  }
-
-  async list({ prefix = '' }: { prefix?: string } = {}) {
-    this.listPrefixes.push(prefix);
-    return {
-      keys: Array.from(this.store.keys()).filter((key) => key.startsWith(prefix)).map((name) => ({ name })),
-      list_complete: true
-    };
-  }
-}
-
-class MockStorage {
-  store = new Map<string, unknown>();
-
-  async get(key: string) {
-    return this.store.get(key);
-  }
-
-  async put(key: string, value: unknown) {
-    this.store.set(key, value);
-  }
-
-  async transaction<T>(callback: (storage: MockStorage) => Promise<T>) {
-    return callback(this);
+  async list(options: { prefix?: string; limit?: number } = {}) {
+    this.listPrefixes.push(options.prefix || '');
+    return super.list(options);
   }
 }
 
@@ -56,9 +25,10 @@ function buildContext() {
 }
 
 function buildEnvironment() {
-  const storeState = new MockKVNamespace();
+  const storeState = new RecordingKV();
   const env: any = {
     APP_MODE: 'test',
+    ...storeCatalogEnv,
     SITE_BASE: 'http://127.0.0.1:4002',
     WORKER_BASE: 'http://127.0.0.1:8989',
     CORS_ALLOWED_ORIGIN: 'http://127.0.0.1:4002',
@@ -72,9 +42,9 @@ function buildEnvironment() {
     OBSERVABILITY_SAMPLE_RATE: '0',
     WORKERS_CACHE_ENABLED: 'false',
     STORE_STATE: storeState,
-    RATELIMIT: new MockKVNamespace()
+    RATELIMIT: new MemoryKV()
   };
-  const coordinator = new StoreInventoryCoordinator({ storage: new MockStorage() } as never, env);
+  const coordinator = new StoreInventoryCoordinator({ storage: new Storage() } as never, env);
   env.STORE_INVENTORY_COORDINATOR = {
     idFromName: vi.fn(() => ({ toString: () => 'store' })),
     get: vi.fn(() => ({

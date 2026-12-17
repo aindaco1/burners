@@ -2,14 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { auditProductionPosture, productionPostureIssue } from '../../scripts/audit-production-posture.mjs';
-import { normalizeWranglerInventory, parseWranglerConfig } from '../../scripts/lib/wrangler-config.mjs';
+import { readWorkerConfig } from './helpers/config';
+import { normalizeWranglerInventory } from '../../scripts/lib/wrangler-config.mjs';
 
 const root = path.resolve(__dirname, '..', '..');
 
+const config = JSON.parse(fs.readFileSync(path.join(root, 'config', 'production-posture.json'), 'utf8'));
+
 function productionConfig() {
-  const config = JSON.parse(fs.readFileSync(path.join(root, 'config', 'production-posture.json'), 'utf8'));
-  const wranglerSource = fs.readFileSync(path.join(root, 'worker', 'wrangler.toml'), 'utf8');
-  const inventory = normalizeWranglerInventory(wranglerSource);
+  const wranglerConfig = readWorkerConfig();
+  const inventory = normalizeWranglerInventory(wranglerConfig);
   return {
     config,
     inventory: {
@@ -17,18 +19,28 @@ function productionConfig() {
       vars: {
         ...inventory.vars,
         APP_MODE: 'live',
-        SITE_BASE: 'https://shop.dustwave.xyz',
-        WORKER_BASE: 'https://checkout.dustwave.xyz',
-        CANONICAL_SITE_BASE: 'https://shop.dustwave.xyz',
-        CANONICAL_WORKER_BASE: 'https://checkout.dustwave.xyz',
-        CORS_ALLOWED_ORIGIN: 'https://shop.dustwave.xyz'
+        ADMIN_USERS_JSON: JSON.stringify([{ email: 'operator@example.com', role: 'super_admin' }]),
+        SITE_BASE: 'https://shop.example.com',
+        WORKER_BASE: 'https://checkout.example.com',
+        CANONICAL_SITE_BASE: 'https://shop.example.com',
+        CANONICAL_WORKER_BASE: 'https://checkout.example.com',
+        CORS_ALLOWED_ORIGIN: 'https://shop.example.com'
       }
     },
-    wranglerConfig: parseWranglerConfig(wranglerSource)
+    wranglerConfig
   };
 }
 
-describe('Store production posture audit', () => {
+describe('production posture audit', () => {
+  it('flags the staging Worker as unready for sales even with simulated secrets', () => {
+    const wranglerConfig = readWorkerConfig('wrangler.staging.toml');
+    const inventory = normalizeWranglerInventory(wranglerConfig);
+    const secrets = config.requiredSecrets.map((name: string) => ({ name }));
+    const evidence = auditProductionPosture({ config, inventory, wranglerConfig, secrets });
+    expect(evidence.checks).toContainEqual(expect.objectContaining({ id: 'config:app-mode', status: 'action' }));
+    expect(evidence.status).toBe('action');
+  });
+
   it('reports names and statuses without secret values', () => {
     const { config, inventory, wranglerConfig } = productionConfig();
     const allSecrets = [...config.requiredSecrets, ...config.recommendedSecrets].map((name: string) => ({ name, type: 'secret_text' }));

@@ -60,7 +60,7 @@ The preview creates ignored files `_config.local.yml` and `worker/.dev.vars` on 
 
 ## Verify
 
-`npm run check:preview` runs the focused storefront, checkout, inventory and admin tests, product content and translation checks, media verification, static packaging, asset budgets, the Pages link and privacy checks and a local Worker bundle dry run. It tests indexable metadata in an isolated temporary build that is never served. The Pages package in `dist/pages/` stays noindex. [The GitHub workflow](.github/workflows/preview.yml) runs the same checks. It requires read access to both submodules.
+`npm run test:premerge` runs the secret audit and `npm run check:preview`. The preview checks cover the template pin, the full unit suite, product content and translation checks, media verification, static packaging, asset budgets, the Pages link and privacy checks and local dry runs of both Worker bundles. Store-specific products used in tests are fixtures and never enter the card catalog. It tests indexable metadata in an isolated temporary build that is never served. The Pages package in `dist/pages/` stays noindex. [The GitHub workflow](.github/workflows/preview.yml) runs the same checks. It requires read access to both submodules.
 
 The Worker still owns checkout validation, inventory holds, payment reconciliation and order emails. The storefront reuses Store’s cart and the dashboard uses Store’s existing role and session checks. The preview uses local storage and no external payment or mail keys.
 
@@ -68,7 +68,7 @@ The Worker still owns checkout validation, inventory holds, payment reconciliati
 
 - Confirm the venture name, domain, image permissions and original scans with Dusty. Verify what is for sale, prices, packing dimensions, shipping destinations, returns and tax settings.
 - Provision separate bindings, routes and admin identities for [Store’s API Worker](worker/wrangler.toml). Keep the GitHub Pages link for design review under [GitHub’s hosting limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). Choose compliant production hosting before processing orders.
-- Verify production admin publishing separately and configure a Stripe test account, webhook and verified transactional sender. Test two buyers competing for one card, payment retries, cancellation, refunds, shipping, receipts and recovery. Run the full Store pre-merge and release checks in an isolated environment.
+- Verify production admin publishing separately and configure a Stripe test account, webhook and verified transactional sender. Test two buyers competing for one card, payment retries, cancellation, refunds, shipping, receipts and recovery. Run `npm run test:premerge:store` and the Store release checks in an isolated environment. Those checks require an indexable storefront and Podman.
 - Replace placeholder origins, configure a separate production build, enable indexing and verify canonical URLs and stock metadata on staging before opening checkout.
 
 Store code retains its [license](LICENSE). The photos and artwork belong to their respective rights holders. This preview makes no grant to redistribute them.

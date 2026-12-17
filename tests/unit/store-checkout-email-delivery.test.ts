@@ -1,36 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker, { attemptStoreOrderAdminNotificationDelivery } from '../../worker/src/index.js';
+import { storeCatalogEnv } from './helpers/store-products';
+import { MemoryKV } from './helpers/memory-kv';
 
-class MockKVNamespace {
-  store = new Map<string, string>();
-
-  async get(key: string, options?: { type?: string }) {
-    if (!this.store.has(key)) return null;
-    const value = this.store.get(key) as string;
-    if (options?.type === 'json') return JSON.parse(value);
-    return value;
-  }
-
-  async put(key: string, value: string) {
-    this.store.set(key, value);
-  }
-
-  async delete(key: string) {
-    this.store.delete(key);
-  }
-
-  async list() {
-    return {
-      keys: Array.from(this.store.keys()).map((name) => ({ name })),
-      list_complete: true,
-      cursor: undefined
-    };
-  }
-}
-
-function baseEnv(storeState = new MockKVNamespace(), ratelimit = new MockKVNamespace()) {
+function baseEnv(storeState = new MemoryKV(), ratelimit = new MemoryKV()) {
   return {
     APP_MODE: 'test',
+    ...storeCatalogEnv,
     SITE_BASE: 'http://127.0.0.1:4002',
     CORS_ALLOWED_ORIGIN: 'http://127.0.0.1:4002',
     STRIPE_SECRET_KEY: 'sk_test_store',
@@ -56,8 +32,8 @@ describe('Store checkout email delivery', () => {
   });
 
   it('creates Stripe PaymentIntents without delegating receipt email delivery to Stripe', async () => {
-    const storeState = new MockKVNamespace();
-    const ratelimit = new MockKVNamespace();
+    const storeState = new MemoryKV();
+    const ratelimit = new MemoryKV();
     let stripeBody = '';
     vi.stubGlobal('fetch', vi.fn(async (input, init) => {
       const url = String(input || '');
@@ -103,7 +79,7 @@ describe('Store checkout email delivery', () => {
   });
 
   it('notifies effective super admins for confirmed orders and records per-recipient delivery state', async () => {
-    const storeState = new MockKVNamespace();
+    const storeState = new MemoryKV();
     const env = {
       ...baseEnv(storeState),
       ADMIN_USERS_JSON: JSON.stringify([

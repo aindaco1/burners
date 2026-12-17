@@ -3,6 +3,7 @@ import { StoreInventoryCoordinator } from '../../worker/src/tier-inventory-do.js
 import { EMAIL_DELIVERY_PREFIX, EMAIL_OUTBOX_PREFIX, processEmailOutbox } from '../../worker/src/email-outbox.js';
 import catalog from '../../worker/src/generated/catalog-snapshot.js';
 
+import { contribution } from './helpers/store-products';
 import { Storage } from './helpers/storage';
 const first = 'a'.repeat(64), second = 'b'.repeat(64);
 const inventory = { ticket: { limit: 1, claimed: 0 }, mug: { limit: 2, claimed: 0 } };
@@ -255,9 +256,7 @@ describe('public checkout gateway', () => {
           public: true, price_cents: 2000, currency: 'USD', type: 'ticket', fulfillment_type: 'ticket',
           inventory_tracking: true, inventory: 100, tax_category: 'admission',
           event_details: { venue: 'Test theater', starts_at: '2030-01-01T19:00:00Z', ticket_delivery: 'qr' } },
-        { id: 'support-paradiso', sku: 'support-paradiso', name: 'Test contribution', status: 'active',
-          public: true, price_cents: 1000, currency: 'USD', type: 'service', fulfillment_type: 'service',
-          pricing_mode: 'pay_what_you_want', suggested_amounts: [10, 25, 50, 100], inventory_tracking: false }
+        contribution
       ] }),
       SITE_BASE: 'http://127.0.0.1:4002', CORS_ALLOWED_ORIGIN: 'http://127.0.0.1:4002',
       STRIPE_WEBHOOK_SECRET_TEST: 'whsec_fixture',

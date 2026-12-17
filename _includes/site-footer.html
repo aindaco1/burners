@@ -16,7 +16,10 @@
         </div>
         <nav class="site-footer__policies" aria-label="{% include t.html key='nav.policies' lang=current_lang %}">
           {% unless site.preview_only and jekyll.environment == 'production' %}<a href="{% include localized-url.html lang=current_lang translation_key='orders' %}">{% include t.html key='nav.orders' lang=current_lang %}</a>{% endunless %}
-          {% include policy-links.html lang=current_lang %}
+          {% comment %}The pinned template emits root-relative links. Scope them to the Pages project.{% endcomment -%}
+          {% capture policy_links %}{% include policy-links.html lang=current_lang %}{% endcapture -%}
+          {% assign policy_root = '/' | relative_url | prepend: 'href="' -%}
+          {{ policy_links | replace: 'href="/', policy_root }}
           <a href="{{ site.seo.same_as.first | escape }}">@dustydeensdraws ↗</a>
         </nav>
       </div>

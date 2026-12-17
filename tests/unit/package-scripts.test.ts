@@ -67,7 +67,16 @@ describe('package test scripts', () => {
     expect(e2eScript).toContain('CI=1 ./scripts/podman-playwright-run.sh npx playwright test');
   });
 
-  it('keeps pre-merge runtime gates on Podman-backed defaults', () => {
+  it('runs the complete unit suite in preview and keeps the Store release gate separate', () => {
+    const { scripts } = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'));
+    expect(scripts['test:premerge']).toBe('npm run test:secrets && npm run check:preview');
+    expect(readFileSync(join(repoRoot, 'scripts/audit-preview.sh'), 'utf8')).toContain('npm run test:preview');
+    expect(scripts['test:preview']).toContain('npm run test:unit');
+    expect(scripts['test:premerge:store']).toBe('./scripts/pre-merge-regression.sh');
+    expect(readFileSync(join(repoRoot, 'scripts/release-smoke.sh'), 'utf8')).toContain('npm run test:premerge:store');
+  });
+
+  it('keeps Store release runtime gates on Podman-backed defaults', () => {
     const preMergeScript = readFileSync(join(repoRoot, 'scripts/pre-merge-regression.sh'), 'utf8');
 
     expect(preMergeScript).toContain('run_phase "8. Security suite" npm run test:security');

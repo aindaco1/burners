@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { storeFixtures } from './helpers/store-products';
+import { storeCatalogEnv as eventEnv } from './helpers/store-products';
 
 import {
   applyAdminStoreProductPatchToMarkdown,
   normalizeAdminStoreProductPublishBody
 } from '../../worker/src/index.js';
 
-const eventEnv = { STORE_CATALOG_JSON: JSON.stringify(storeFixtures) };
 const beforeEvent = { nowMs: Date.parse('2026-08-10T12:00:00Z') };
 
 function registrationFields() {

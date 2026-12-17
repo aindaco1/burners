@@ -53,7 +53,7 @@ describe('release version contract', () => {
       new RegExp(`^## v${WORKER_VERSION} - \\d{4}-\\d{2}-\\d{2}$`, 'm')
     );
     expect(changelog).not.toContain(`## v${WORKER_VERSION} - Unreleased`);
-    expect(readme).toContain(`Current release: \`v${WORKER_VERSION}\``);
+    expect(readme).toContain(`[Dust Wave Store v${WORKER_VERSION}](https://github.com/aindaco1/store/tree/`);
     expect(overview).toContain(`Current release: \`v${WORKER_VERSION}\``);
   });
 });

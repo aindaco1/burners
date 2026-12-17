@@ -9,6 +9,7 @@ process.chdir('dist');
 const home = new JSDOM(readFileSync('index.html', 'utf8')).window.document;
 const base = new URL(home.querySelector('link[rel="canonical"]').href);
 assert.equal(base.href, 'https://aindaco1.github.io/whole-card-burners/');
+assert.doesNotMatch(readFileSync('robots.txt', 'utf8'), /^\s*Sitemap:/im);
 const files = new Set(['index.html', '404.html']);
 
 function add(link) {
@@ -42,6 +43,13 @@ for (const file of files) {
   if (file.endsWith('.html')) {
     const html = readFileSync(file, 'utf8');
     const doc = new JSDOM(html).window.document;
+    if (file === 'index.html' || file === 'es/index.html') {
+      const terms = new URL('terms/', new URL(file, base));
+      for (const id of ['shipping-policy', 'returns-refunds']) {
+        const href = terms.pathname + '#' + id;
+        assert.ok(doc.querySelector('footer a[href="' + href + '"]'), 'Missing policy link: ' + href);
+      }
+    }
     assert.ok(doc.body.hasAttribute('data-studio-preview'));
     assert.match(doc.querySelector('meta[name=robots]').content, /noindex/);
     assert.match(doc.querySelector('meta[http-equiv="Content-Security-Policy"]').content, /connect-src 'none'/);

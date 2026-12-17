@@ -1,8 +1,18 @@
 // Store's other product types are regression fixtures, never shop merchandise.
 const base = { public: true, status: 'active', currency: 'USD', tax_category: 'standard' };
+export const contribution = {
+  ...base, id: 'support-paradiso', slug: 'support-paradiso', sku: 'support-paradiso', name: 'Support Paradiso',
+  type: 'service', fulfillment_type: 'service', price_cents: 1000, inventory_tracking: false,
+  pricing_mode: 'pay_what_you_want', suggested_amounts: [10, 25, 50, 100]
+};
 export const storeFixtures = {
   version: 1, source: 'fixture', defaults: { currency: 'USD' },
   products: [
+    contribution,
+    { ...base, id: 'download-1', sku: 'download-1', name: 'Test download', fulfillment_type: 'digital',
+      price_cents: 500, inventory_tracking: false },
+    { ...base, id: 'mug-1', sku: 'mug-1', name: 'Test mug', fulfillment_type: 'physical',
+      price_cents: 1500, inventory_tracking: true, inventory: 5 },
     { ...base, id: 't-shirt-2', sku: 't-shirt-2', name: 'Fronteras T-Shirt', collection: 'fronteras',
       fulfillment_type: 'physical', category: 'apparel', shipping_preset: 'tshirt', price_cents: 3000,
       inventory_tracking: true, inventory: 0,
@@ -21,3 +31,5 @@ export const storeFixtures = {
     } }
   ]
 };
+
+export const storeCatalogEnv = { STORE_CATALOG_JSON: JSON.stringify(storeFixtures) };
