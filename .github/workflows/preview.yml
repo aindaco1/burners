@@ -82,7 +82,7 @@ jobs:
         env:
           SAVED: ${{ inputs.ref }}
         run: test "$SAVED" = main || test "$SAVED" = "$GITHUB_SHA"
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
         with:
           ruby-version: '3.2'
           bundler-cache: true
