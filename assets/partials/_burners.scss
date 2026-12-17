@@ -292,7 +292,7 @@ select.store-first-party-cart__input--select {
   .album-tools {
     gap:2px;
     > div { gap:0; }
-    button { padding:0 6px; font-size:13px; }
+    button { padding:0 clamp(2px, 4vw - 11px, 6px); font-size:13px; }
     [data-stock][aria-pressed=true]::before { inset-inline:1px; }
     .album-toggle { gap:4px; }
     [data-view] { width:36px; }
@@ -324,15 +324,14 @@ select.store-first-party-cart__input--select {
   }
 }
 @media(max-width:416px) {
-  .album-tools button { padding:0 4px; font-size:12px; }
+  .album-tools button { font-size:12px; }
+  .album-tools .album-toggle::after { display:none; }
+  .album-tools .album-toggle[aria-expanded=true] { background:var(--marker); }
 }
-@media(max-width:366px) {
+@media(max-width:379px) {
   .album-tools {
-    .album-toggle { width:34px; }
-    .album-toggle::after { display:none; }
-    [data-view] { width:33px; }
+    .album-toggle, [data-view] { width:32px; }
     .album-toggle span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-    .album-toggle[aria-expanded=true] { background:var(--marker); }
   }
   .binder .card-facts [data-card-filter=collection] { font-size:12px; letter-spacing:.015em; }
 }

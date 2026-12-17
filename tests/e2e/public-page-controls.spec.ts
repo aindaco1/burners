@@ -147,7 +147,7 @@ test.describe('Store Public Page Controls', () => {
         await expect(mat).toHaveAccessibleName(/Work mat|Mesa/);
         const tops = await page.locator('.album-tools button').evaluateAll(buttons =>
           buttons.map(button => Math.round(button.getBoundingClientRect().top)));
-        expect(new Set(tops).size).toBe(1);
+        expect(new Set(tops).size, `Toolbar at ${width}px: ${tops}`).toBe(1);
       }
       await mat.press('Space');
       await expect(page.locator('.binder')).toHaveClass(/work-mat/);
