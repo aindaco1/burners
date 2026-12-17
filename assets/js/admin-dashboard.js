@@ -3420,7 +3420,10 @@
   var marketingQrTools;
   var qrPreviewRequest;
   async function loadMarketingQrTools() {
-    marketingQrTools = await import('../../shared/dust-wave-platform/packages/admin-shell/src/marketing-assets.js');
+    [marketingQrTools] = await Promise.all([
+      import('../../shared/dust-wave-platform/packages/admin-shell/src/marketing-assets.js' + new URL(script.src).search),
+      import(script.dataset.adminQrModule)
+    ]);
     return marketingQrTools;
   }
 
@@ -3452,10 +3455,6 @@
     clear(preview);
     if (!storeMarketingCurrentQrUrl) {
       setStatus(status, '');
-      return;
-    }
-    if (typeof window.qrcode !== 'function') {
-      setStatus(status, 'QR generation is unavailable.');
       return;
     }
     try {
@@ -3967,7 +3966,7 @@
     if (!urlField) return;
     var url = storeMarketingUrlFromFields();
     urlField.value = url;
-    renderStoreMarketingQr(url);
+    if (!$('#admin-panel-store-marketing').hidden) renderStoreMarketingQr(url);
   }
 
   function resetStoreMarketingBuilder() {

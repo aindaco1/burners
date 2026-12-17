@@ -27,5 +27,5 @@
   {% else %}
     <a href="{{ home_url | strip | relative_url }}">{% include t.html key='burners.view_store' lang=current_lang %} ↗</a>
   {% endunless %}
-  <script src="{{ site.baseurl }}/shared/dust-wave-platform/packages/site-shell/src/a11y-live-browser.js?v={{ asset_version }}" defer></script>
+  <script data-cfasync="false" src="{{ site.baseurl }}/shared/dust-wave-platform/packages/site-shell/src/a11y-live-browser.js?v={{ asset_version }}" defer></script>
 </header>
