@@ -175,7 +175,7 @@ describe('product report authoring', () => {
   it.each([true, false])('persists recipients through canonical %s product authoring, and removes all to disable', (createProduct) => {
     const e = env();
     for (const recipients of [['Runner@Example.com', 'runner@example.com'], []]) {
-      const normalized = normalizeAdminStoreProductPublishBody({ intent: 'publish', createProduct, productId: createProduct ? 'new-product' : 'sample', fields: { name: 'Sample', dailyReportEmails: recipients } }, e);
+      const normalized = normalizeAdminStoreProductPublishBody({ intent: 'publish', createProduct, productId: createProduct ? 'new-product' : 'sample', fields: { name: 'Sample', image: '/assets/images/buggin-out.jpg', dailyReportEmails: recipients } }, e);
       expect(normalized.ok, JSON.stringify(normalized.errors)).toBe(true);
       const source = '---\nidentifier: sample\nname: Sample\ndaily_report_emails: [old@example.com]\n---\nBody\n';
       const applied = applyAdminStoreProductPatchToMarkdown(source, normalized.patch);

@@ -38,6 +38,22 @@ describe('admin product status publishing', () => {
     }
   );
 
+  it('allows incomplete previews but stops missing images before a catalog commit', () => {
+    const card = { createProduct: true, productId: 'new-card', fields: { name: 'New Card', price: 50, status: 'archived' } };
+    const preview = normalizeAdminStoreProductPublishBody({ ...card, intent: 'preview' }, {}, { intent: 'preview' });
+    expect(preview.ok).toBe(true);
+
+    for (const edit of [
+      card,
+      { ...card, fields: { ...card.fields, image: '' } },
+      { productId: 'buggin-out', fields: { image: '  ' } }
+    ]) {
+      const result = normalizeAdminStoreProductPublishBody({ ...edit, intent: 'publish' });
+      expect(result.ok).toBe(false);
+      expect(result.errors).toContain('Product image is required.');
+    }
+  });
+
   it('returns exact-commit deployment metadata for product order saves', () => {
     const source = readFileSync('worker/src/index.js', 'utf8');
     const start = source.indexOf('async function handleAdminStoreProductOrderPublish');

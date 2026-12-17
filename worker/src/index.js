@@ -9810,6 +9810,9 @@ function normalizeAdminStoreProductPublishBody(body = {}, env = {}, options = {}
   if (createProduct && !hasAdminStoreProductPatchField(fields, 'name')) {
     errors.push('Product name is required.');
   }
+  if (createProduct && intent === 'publish' && !hasAdminStoreProductPatchField(fields, 'image')) {
+    errors.push('Product image is required.');
+  }
   const frontMatter = [];
   const changedFields = [];
   if (hasAdminStoreProductPatchField(fields, 'dailyReportEmails')) {
@@ -9947,7 +9950,7 @@ function normalizeAdminStoreProductPublishBody(body = {}, env = {}, options = {}
   }
 
   addScalarField('name', 'name', 'Product name', { required: true, max: 160 });
-  addScalarField('image', 'image', 'Product image', { required: false, max: 320 });
+  addScalarField('image', 'image', 'Product image', { required: intent === 'publish', max: 320 });
   addScalarField('fulfillmentType', 'fulfillment_type', 'Fulfillment type', { required: true, token: true, max: 40 });
   addScalarField('fulfillment_type', 'fulfillment_type', 'Fulfillment type', { required: true, token: true, max: 40 });
   if (hasAdminStoreProductPatchField(fields, 'status')) {
