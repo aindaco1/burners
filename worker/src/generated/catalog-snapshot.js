@@ -4,6 +4,14 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
   "source": "_products",
   "defaults": {
     "currency": "USD",
+    "sports": [
+      "football",
+      "fútbol americano",
+      "basketball",
+      "baloncesto",
+      "baseball",
+      "béisbol"
+    ],
     "tax_category": "standard"
   },
   "shipping": {
@@ -106,11 +114,15 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "public": true,
       "launch_test": false,
       "order": 1.0,
-      "collection": "burners",
-      "category": "cards",
+      "collection": "creature-features",
+      "category": "football",
+      "teams": [
+        "Cleveland Browns"
+      ],
+      "card_year": "2022",
+      "season": "2022",
       "tags": [
-        "Creatures",
-        "Football"
+        "Creatures"
       ],
       "localized_paths": {
         "en": "/products/buggin-out/",
@@ -148,8 +160,10 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "public": true,
       "launch_test": false,
       "order": 2.0,
-      "collection": "burners",
-      "category": "cards",
+      "collection": "creature-features",
+      "additional_collections": [
+        "in-flight"
+      ],
       "tags": [
         "Creatures",
         "Flight"
@@ -190,8 +204,7 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "public": true,
       "launch_test": false,
       "order": 3.0,
-      "collection": "burners",
-      "category": "cards",
+      "collection": "creature-features",
       "tags": [
         "Creatures",
         "Hearts"
@@ -232,8 +245,7 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "public": true,
       "launch_test": false,
       "order": 4.0,
-      "collection": "burners",
-      "category": "cards",
+      "collection": "in-flight",
       "tags": [
         "Flight"
       ],
@@ -273,11 +285,13 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "public": true,
       "launch_test": false,
       "order": 5.0,
-      "collection": "burners",
-      "category": "cards",
+      "collection": "creature-features",
+      "category": "basketball",
+      "additional_collections": [
+        "cut-and-paste"
+      ],
       "tags": [
-        "Creatures",
-        "Basketball"
+        "Creatures"
       ],
       "localized_paths": {
         "en": "/products/horsin-around/",
@@ -315,8 +329,10 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "public": true,
       "launch_test": false,
       "order": 6.0,
-      "collection": "burners",
-      "category": "cards",
+      "collection": "cut-and-paste",
+      "additional_collections": [
+        "creature-features"
+      ],
       "tags": [
         "Underwater"
       ],
@@ -339,7 +355,7 @@ export const STORE_CATALOG_SNAPSHOT = Object.freeze({
       "turnstile_required": false
     }
   ],
-  "source_hash": "54882283db442e09d746b0960def63aa573adf7936482d16f96524865bc729f4"
+  "source_hash": "76bafb907a3b9feff5b0f14ac9a6d24b41e5976c7be703aeb492b15b37afb06d"
 });
 
 export default STORE_CATALOG_SNAPSHOT;

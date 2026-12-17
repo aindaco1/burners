@@ -10,9 +10,10 @@ image_alt: "A basketball player with a strawberry head peers over a horse with a
 type: "card"
 fulfillment_type: "physical"
 status: "active"
-store_collection: "burners"
-storefront_category: "cards"
-tags: ["Creatures","Basketball"]
+store_collection: "creature-features"
+additional_collections: ["cut-and-paste"]
+storefront_category: "basketball"
+tags: ["Creatures"]
 order: 5
 shipping_preset: "card"
 tax_category: "standard"

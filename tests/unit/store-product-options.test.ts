@@ -203,18 +203,23 @@ describe('Store product options live inventory', () => {
 describe('Card filters', () => {
   it('combines metadata, tags and live stock, with independent view controls and reset', async () => {
     vi.resetModules();
-    const card = (name, collection, category, tags, stock, extra = '') => `
-      <article data-store-product-card data-store-collection-label="${collection}" data-store-additional-collections="${extra}"
-        data-store-category-label="${category}" data-store-tags="${tags}">
+    const card = (name, collection, sport, tags, stock, extra = '') => {
+      const values = { collection: [collection, ...extra.split(',')], sport: [sport], tag: tags.split(','),
+        team: name === 'One' ? ['Home', 'Away'] : ['Home'], year: ['1986'], season: ['1973-1974'] };
+      const links = Object.entries(values).flatMap(([key, items]) => items.filter(Boolean).map(value =>
+        `<a data-card-filter="${key}" href="/?${key}=${encodeURIComponent(value.toLowerCase())}">${value}</a>`));
+      return `<article data-store-product-card>${links.join('')}
         <span data-store-availability data-store-inventory-state="${stock}">${name}</span>
       </article>`;
+    };
     document.body.innerHTML = `<section class="binder">
       <div data-store-product-filters hidden>
         <div><button data-stock="all" aria-pressed="true">All</button><button data-stock="available">Available</button><button data-stock="sold">Sold</button></div>
         <button class="album-toggle">Filters</button>
         <div><button data-view="mat">Mat</button></div>
         <div id="album-filters" hidden>
-          <div data-filter-options="collection"></div><div data-filter-options="storefront_category"></div><div data-filter-options="tags"></div>
+          <div data-filter-options="collection"></div><div data-filter-options="sport"></div><div data-filter-options="tag"></div>
+          <div data-filter-options="team"></div><div data-filter-options="year"></div><div data-filter-options="season"></div>
         </div>
         <span data-store-filter-status data-label="Matching cards"></span><button data-store-filter-clear>Clear</button><p data-binder-empty hidden></p>
       </div>
@@ -227,14 +232,22 @@ describe('Card filters', () => {
     document.dispatchEvent(new Event('DOMContentLoaded'));
     const buttons = [...document.querySelectorAll('button')];
     const click = (name: string) => buttons.find(b => b.textContent === name)!.click();
-    const visible = () => [...document.querySelectorAll('article:not([hidden])')].map(el => el.textContent!.trim());
+    const visible = () => [...document.querySelectorAll('article:not([hidden]) span')].map(el => el.textContent!.trim());
+    history.replaceState(null, '', '/?team=away&year=1986&season=1973-1974');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(visible()).toEqual(['One']);
+    click('Home');
+    expect(visible()).toHaveLength(4);
+    expect(new URLSearchParams(location.search).getAll('team').sort()).toEqual(['away', 'home']);
+    click('Clear');
+    expect(location.search).toBe('');
     expect(buttons.filter(b => b.value === 'team')).toHaveLength(1);
     click('Filters');
     expect(document.querySelector('#album-filters')!.hidden).toBe(false);
     click('A');
     expect(visible()).toEqual(['One', 'Two', 'Four']);
     click('Ink');
-    click('Team');
+    click('team');
     expect(visible()).toEqual(['One', 'Two']);
     click('1991');
     click('18+');

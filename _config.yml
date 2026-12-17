@@ -201,15 +201,39 @@ performance:
   intent_prefetch_delay_ms: 90
   intent_prefetch_limit: 3
 storefront:
+  filters: [collection, sport, team, year, season, tag]
   collections:
-  - id: burners
-    label: Whole Card Burners
-  categories:
-  - id: cards
-    label: Art cards
+  - id: creature-features
+    label: Creature Features
     localized:
       es:
-        label: Tarjetas de arte
+        label: Criaturas
+  - id: in-flight
+    label: In Flight
+    localized:
+      es:
+        label: En vuelo
+  - id: cut-and-paste
+    label: Cut & Paste
+    localized:
+      es:
+        label: Recortes
+  categories:
+  - id: football
+    label: Football
+    localized:
+      es:
+        label: Fútbol americano
+  - id: basketball
+    label: Basketball
+    localized:
+      es:
+        label: Baloncesto
+  - id: baseball
+    label: Baseball
+    localized:
+      es:
+        label: Béisbol
 i18n:
   default_lang: en
   supported_langs:

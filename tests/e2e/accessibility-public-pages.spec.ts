@@ -1,3 +1,4 @@
+import { useStoreFixture } from './helpers/store';
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
 import { expectNoHorizontalOverflow } from './helpers/mobile';
@@ -63,8 +64,8 @@ test.describe('Public Page Accessibility', () => {
     await expect.poll(() => page.locator('.store-product-card').count()).toBeGreaterThan(0);
     await expectNoAxeViolations(page);
     await expectAriaSnapshotToContain(page.locator('main'), [
-      'heading "Fronteras T-Shirt"',
-      'button "Add to Cart - $30"'
+      'heading "Buggin Out"',
+      'button "Add to Cart - $50 · Buggin Out"'
     ]);
   });
 
@@ -92,29 +93,30 @@ test.describe('Public Page Accessibility', () => {
   }
 
   test('product detail page has no obvious axe violations', async ({ page }) => {
-    await gotoDomReady(page, '/products/fronteras-poster-big/');
+    await gotoDomReady(page, '/products/buggin-out/');
     await expect(page.locator('main')).toBeVisible();
-    await expect(page.locator('h1')).toContainText('Fronteras Poster (Big)');
+    await expect(page.locator('h1')).toContainText('Buggin Out');
     await expectNoAxeViolations(page);
     await expectAriaSnapshotToContain(page.locator('main'), [
-      'heading "Fronteras Poster (Big)"',
-      'button "Add to Cart - $35"'
+      'heading "Buggin Out"',
+      'button "Add to Cart - $50 · Buggin Out"'
     ]);
   });
 
   test('product detail page stays tidy on a small phone viewport', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await gotoDomReady(page, '/products/fronteras-poster-big/');
+    await gotoDomReady(page, '/products/buggin-out/');
     await expect(page.locator('main')).toBeVisible();
     await expectNoHorizontalOverflow(page);
 
-    const addButton = page.getByRole('button', { name: 'Add to Cart - $35' });
+    const addButton = page.getByRole('button', { name: 'Add to Cart - $50 · Buggin Out' });
     await expect(addButton).toBeVisible();
     await addButton.scrollIntoViewIfNeeded();
     await expect(addButton).toBeInViewport();
   });
 
   test('cart and checkout panel have no obvious axe violations', async ({ page }) => {
+    await useStoreFixture(page);
     await routeCheckoutHold(page);
     await gotoDomReady(page, '/');
     const productCard = page.locator('.store-product-card').filter({ hasText: 'Fronteras T-Shirt' });
@@ -140,18 +142,19 @@ test.describe('Public Page Accessibility', () => {
   test('terms page has no obvious axe violations', async ({ page }) => {
     await gotoDomReady(page, '/terms/');
     await expect(page.locator('main')).toBeVisible();
-    await expect(page.locator('h1')).toContainText('Terms & Store Policies');
-    await expect(page.locator('#shipping-policy')).toContainText('4. Shipping and fulfillment');
-    await expect(page.locator('#returns-refunds')).toContainText('5. No returns, fulfillment problems, and refunds');
+    await expect(page.locator('h1')).toContainText('Studio preview');
+    await expect(page.locator('#shipping-policy')).toContainText('Shipping');
+    await expect(page.locator('#returns-refunds')).toContainText('Returns');
     await expectNoAxeViolations(page);
     await expectAriaSnapshotToContain(page.locator('main'), [
-      'heading "Terms & Store Policies"',
-      'heading "4. Shipping and fulfillment"',
-      'heading "5. No returns, fulfillment problems, and refunds"'
+      'heading "Studio preview"',
+      'heading "Shipping"',
+      'heading "Returns"'
     ]);
   });
 
   test('order lookup page has no obvious axe violations', async ({ page }) => {
+    await useStoreFixture(page);
     await page.route('**/api/orders/lookup', async (route) => {
       await route.fulfill({
         status: 200,
@@ -181,6 +184,7 @@ test.describe('Public Page Accessibility', () => {
   });
 
   test('order success page has no obvious axe violations', async ({ page }) => {
+    await useStoreFixture(page);
     await page.route('**/api/orders/store-order-demo123', async (route) => {
       await route.fulfill({
         status: 200,
@@ -195,7 +199,7 @@ test.describe('Public Page Accessibility', () => {
             currency: 'USD'
           },
           items: [{
-            name: 'Fronteras Poster (Big)',
+            name: 'Buggin Out',
             sku: 'poster-1',
             quantity: 1,
             subtotalCents: 3500,
@@ -212,12 +216,13 @@ test.describe('Public Page Accessibility', () => {
     await expectAriaSnapshotToContain(page.locator('main'), [
       'heading "Order received"',
       'heading "Order confirmed"',
-      'heading "Fronteras Poster (Big)"',
+      'heading "Buggin Out"',
       'link "Return to the store"'
     ]);
   });
 
   test('release checkout and order surfaces tolerate 200% text scaling', async ({ page }) => {
+    await useStoreFixture(page);
     await routeCheckoutHold(page);
     await page.setViewportSize({ width: 640, height: 900 });
     await gotoDomReady(page, '/');
@@ -256,7 +261,7 @@ test.describe('Public Page Accessibility', () => {
           confirmedAt: '2026-06-11T18:00:00.000Z',
           totals: { totalCents: 3500, currency: 'USD' },
           items: [{
-            name: 'Fronteras Poster (Big)',
+            name: 'Buggin Out',
             sku: 'poster-1',
             quantity: 1,
             subtotalCents: 3500,

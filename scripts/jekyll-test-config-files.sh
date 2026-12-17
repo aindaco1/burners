@@ -12,6 +12,7 @@ WORKER_BASE_VALUE="${WORKER_BASE:-${WORKER_URL:-${PLAYWRIGHT_WORKER_BASE_URL:-ht
 
 cat > "${OUTPUT_PATH}" <<EOF
 url: "${SITE_BASE_VALUE}"
+pages_preview: true
 platform:
   site_url: "${SITE_BASE_VALUE}"
   worker_url: "${WORKER_BASE_VALUE}"

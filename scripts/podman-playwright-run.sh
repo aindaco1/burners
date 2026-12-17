@@ -18,6 +18,7 @@ PODMAN_REBUILD="${PODMAN_REBUILD:-0}"
 PODMAN_STACK_STARTED=false
 DEV_PID=""
 STOP_FILE=""
+FIXTURE_DIR=""
 
 prefer_podman_path() {
   command -v podman >/dev/null 2>&1 && return 0
@@ -37,6 +38,7 @@ prefer_podman_path() {
 }
 
 cleanup() {
+  if [ -n "${FIXTURE_DIR:-}" ]; then rm -rf "$FIXTURE_DIR"; fi
   if [ "$PODMAN_STACK_STARTED" = "true" ]; then
     if [ -n "$STOP_FILE" ]; then
       touch "$STOP_FILE" 2>/dev/null || true
@@ -77,16 +79,8 @@ shared_stack_ready() {
   store_podman_test_state_isolated || return 1
   curl -fsS http://127.0.0.1:4002/ >/dev/null 2>&1 || return 1
 
-  local status=""
-  status="$(curl -sS -o /dev/null -w "%{http_code}" \
-    -X POST http://127.0.0.1:8989/api/cart/validate \
-    -H "Content-Type: application/json" \
-    --data '{"items":[{"id":"t-shirt-2__m","price":30,"quantity":1}]}' 2>/dev/null || true)"
-  if [ "$status" = "200" ]; then
-    return 0
-  fi
-
-  return 1
+  # The local Worker can be ready even though checkout is disabled.
+  [ "$(curl -sS -o /dev/null -w "%{http_code}" http://127.0.0.1:8989/notfound)" = "404" ]
 }
 
 if ! shared_stack_ready; then
@@ -121,6 +115,14 @@ fi
 
 podman volume exists "$PLAYWRIGHT_NODE_MODULES_VOLUME" >/dev/null 2>&1 || podman volume create "$PLAYWRIGHT_NODE_MODULES_VOLUME" >/dev/null
 
+# The browser image contains Node only. Use the stack's existing Ruby bundle.
+FIXTURE_DIR="$(mktemp -d "$ROOT_DIR/.wcb-fixtures.XXXXXX")"
+fixture_path="/workspace/${FIXTURE_DIR##*/}"
+export PLAYWRIGHT_BASE_URL="${PLAYWRIGHT_BASE_URL:-http://127.0.0.1:4000}"
+export PLAYWRIGHT_WORKER_BASE_URL="${PLAYWRIGHT_WORKER_BASE_URL:-http://127.0.0.1:8787}"
+podman exec -w /workspace store-dev-site bundle exec ruby tests/fixtures/store.rb \
+  "$fixture_path" "$PLAYWRIGHT_BASE_URL" "$PLAYWRIGHT_WORKER_BASE_URL"
+
 set +e
 podman run --rm \
   --pod store-dev-pod \
@@ -130,8 +132,8 @@ podman run --rm \
   -w /workspace \
   -e CI="${CI:-1}" \
   -e PLAYWRIGHT_EXTERNAL_SERVER=1 \
-  -e PLAYWRIGHT_BASE_URL="${PLAYWRIGHT_BASE_URL:-http://127.0.0.1:4000}" \
-  -e PLAYWRIGHT_WORKER_BASE_URL="${PLAYWRIGHT_WORKER_BASE_URL:-http://127.0.0.1:8787}" \
+  -e PLAYWRIGHT_BASE_URL -e WCB_STORE_FIXTURES="$fixture_path" \
+  -e PLAYWRIGHT_WORKER_BASE_URL \
   -e PLAYWRIGHT_WORKERS="${PLAYWRIGHT_WORKERS:-1}" \
   "$PLAYWRIGHT_IMAGE" \
   bash /workspace/scripts/podman-playwright-entrypoint.sh "$@"

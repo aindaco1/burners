@@ -10,9 +10,12 @@ image_alt: "A blue insect in a number 95 football jersey runs through dark strok
 type: "card"
 fulfillment_type: "physical"
 status: "active"
-store_collection: "burners"
-storefront_category: "cards"
-tags: ["Creatures","Football"]
+store_collection: "creature-features"
+storefront_category: "football"
+teams: ["Cleveland Browns"]
+card_year: "2022"
+season: "2022"
+tags: ["Creatures"]
 order: 1
 shipping_preset: "card"
 tax_category: "standard"

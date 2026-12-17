@@ -4,7 +4,7 @@
 {%- assign header_logo_path = site.platform.logo_path | default: '/assets/images/logo.svg' -%}
 {%- capture home_url -%}{% include localized-url.html lang=current_lang translation_key="home" %}{%- endcapture -%}
 {% if site.preview_only %}
-<div class="studio-note">
+<div class="studio-note" role="region" aria-label="{{ platform_title | escape }}">
   <div class="album-width">
     <span>{% include t.html key='burners.preview' lang=current_lang %}</span>
     {% if include.hide_cart %}

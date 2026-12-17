@@ -584,16 +584,24 @@
         adminUserRoleHelp: 'Super admins can manage everything, including Store settings and users. Limited admins can manage all Store operations but cannot change settings or manage users.',
         about: 'About',
         collections: 'Collections',
-        storefrontCategory: 'Category',
+        storefrontCategory: 'Sport',
         tags: 'Tags',
         newCollection: 'Type a new collection',
         newTag: 'Type a new tag',
         pickCollection: 'Add an existing collection…',
         pickTag: 'Add an existing tag…',
-        createCategory: 'Create new category…',
-        collectionNote: 'Add one or more collections. The first is the primary collection.',
-        categoryName: 'New category name',
-        tagsNote: 'Press Enter or use a comma after each team, theme, year or 18+.',
+        createCategory: 'Create new sport…',
+        collectionNote: 'Group cards by theme. The first collection is primary.',
+        categoryName: 'New sport name',
+        tagsNote: 'Add subjects or content labels, e.g. 18+.',
+        teams: 'Teams',
+        newTeam: 'Type a new team',
+        pickTeam: 'Add an existing team…',
+        cardYear: 'Card year',
+        season: 'Season',
+        teamsNote: 'Leave unverified details blank.',
+        seasonNote: 'A year or an increasing range, e.g. 1986 or 1973-1974.',
+        noSport: 'No sport selected',
         removeItem: 'Remove %{item}',
         adminSection: 'Admin section',
         settingsSection: 'Settings section',
@@ -672,16 +680,24 @@
         adminUserRoleHelp: 'Los superadministradores pueden gestionar todo, incluida la configuración de Store y los usuarios. Los administradores limitados pueden gestionar todas las operaciones de Store, pero no la configuración ni los usuarios.',
         about: 'Acerca de',
         collections: 'Colecciones',
-        storefrontCategory: 'Categoría',
+        storefrontCategory: 'Deporte',
         tags: 'Etiquetas',
         newCollection: 'Escribe una nueva colección',
         newTag: 'Escribe una nueva etiqueta',
         pickCollection: 'Añadir una colección existente…',
         pickTag: 'Añadir una etiqueta existente…',
-        createCategory: 'Crear categoría…',
-        collectionNote: 'Añade una o más colecciones. La primera es la principal.',
-        categoryName: 'Nombre de la nueva categoría',
-        tagsNote: 'Pulsa Intro o escribe una coma tras cada equipo, tema, año o 18+.',
+        createCategory: 'Crear deporte…',
+        collectionNote: 'Agrupa las tarjetas por tema. La primera colección es la principal.',
+        categoryName: 'Nombre del nuevo deporte',
+        tagsNote: 'Añade temas o avisos de contenido, como 18+.',
+        teams: 'Equipos',
+        newTeam: 'Escribe un equipo',
+        pickTeam: 'Añadir un equipo existente…',
+        cardYear: 'Año de la tarjeta',
+        season: 'Temporada',
+        teamsNote: 'Deja en blanco los datos sin confirmar.',
+        seasonNote: 'Un año o un intervalo ascendente, p. ej. 1986 o 1973-1974.',
+        noSport: 'Sin deporte',
         removeItem: 'Quitar %{item}',
         adminSection: 'Seccion de administracion',
         settingsSection: 'Seccion de configuracion',
@@ -8387,15 +8403,15 @@
   }
 
   function filterItems(product, key, values, choices) {
-    var collections = key === 'collections';
+    var kind = { collections: 'Collection', teams: 'Team', tags: 'Tag' }[key];
     var field = productItemField(product, key, {
       values: values, key: value => value.toLowerCase(), help: false,
-      placeholder: localizedAdminText(collections ? 'newCollection' : 'newTag'),
-      note: localizedAdminText(collections ? 'collectionNote' : 'tagsNote')
+      placeholder: localizedAdminText('new' + kind),
+      note: localizedAdminText(key === 'collections' ? 'collectionNote' : key + 'Note')
     });
     var input = $('[data-store-product-field]', field);
     var picker = createElement('select', 'admin-settings__input');
-    var title = localizedAdminText(collections ? 'pickCollection' : 'pickTag');
+    var title = localizedAdminText('pick' + kind);
     picker.setAttribute('aria-label', title);
     picker.appendChild(new Option(title, ''));
     var names = new Map(choices.map(name => [name.toLowerCase(), name]));
@@ -8423,16 +8439,17 @@
       if (value && !options.has(value)) options.set(value, value);
     });
     var choices = [...options].sort((a, b) => a[1].localeCompare(b[1]));
-    choices.push(['', localizedAdminText('createCategory')]);
+    choices.unshift(['', localizedAdminText('noSport')]);
+    choices.push(['__new__', localizedAdminText('createCategory')]);
     var group = createElement('div');
     var picker = productField(localizedAdminText('storefrontCategory'), 'storefrontCategory',
-      product.storefrontCategory || categoryDefaults[0]?.id || '', 'select', { options: choices, noHelp: true });
+      product.storefrontCategory || '', 'select', { options: choices, noHelp: true });
     var editor = productField(localizedAdminText('categoryName'), 'storefrontCategory', '', 'text',
       { required: true, maxLength: 60, noHelp: true });
     var select = $('select', picker);
     var name = $('input', editor);
     function syncEditor() {
-      editor.hidden = name.disabled = Boolean(select.value);
+      editor.hidden = name.disabled = select.value !== '__new__';
     }
     select.addEventListener('change', function() {
       syncEditor();
@@ -8446,9 +8463,16 @@
   function appendProductFilters(fields, product) {
     var section = createElement('div', 'admin-store-products__editor-section');
     var collections = collectionDefaults.map(filterLabel).concat(currentStoreProducts.flatMap(collectionNames));
-    var tags = currentStoreProducts.flatMap(card => card.tags || []);
+    function items(key) {
+      return filterItems(product, key, product[key] || [], currentStoreProducts.flatMap(card => card[key] || []));
+    }
     section.append(filterItems(product, 'collections', collectionNames(product), collections),
-      categoryField(product), filterItems(product, 'tags', product.tags || [], tags));
+      categoryField(product), items('teams'),
+      productField(localizedAdminText('cardYear'), 'cardYear', product.cardYear || '', 'text',
+        { pattern: '[1-9][0-9]{3}', placeholder: '1986', noHelp: true }),
+      productField(localizedAdminText('season'), 'season', product.season || '', 'text',
+        { pattern: '[1-9][0-9]{3}(-[1-9][0-9]{3})?', placeholder: '1973-1974', note: localizedAdminText('seasonNote'), noHelp: true }),
+      items('tags'));
     fields.appendChild(section);
   }
 
@@ -8488,6 +8512,14 @@
     }
     if (opts.required) input.required = true;
     if (opts.maxLength) input.maxLength = opts.maxLength;
+    if (opts.pattern) input.pattern = opts.pattern;
+    if (field === 'season') {
+      input.addEventListener('input', () => {
+        const [start, end] = input.value.split('-');
+        input.setCustomValidity(end && start >= end ? localizedAdminText('seasonNote') : '');
+      });
+    }
+    if (opts.placeholder) input.placeholder = opts.placeholder;
     if (opts.disabled) input.disabled = true;
     if (opts.locked) input.dataset.storeProductLocked = 'true';
     input.className = 'admin-settings__input';
@@ -8800,11 +8832,11 @@
     $all('[data-store-product-field]', form).forEach(function(input) {
       if (input.disabled) return;
       var key = input.dataset.storeProductField;
-      if (key === 'tags' || key === 'dailyReportEmails') fields[key] = input.values();
+      if (key === 'tags' || key === 'teams' || key === 'dailyReportEmails') fields[key] = input.values();
       else if (key === 'suggestedAmounts') fields[key] = input.values().map(Number);
       else if (key === 'collections') fields[key] = input.values().map(value => configuredId(collectionDefaults, value));
       else if (key === 'storefrontCategory') {
-        if (input.tagName === 'SELECT' && !input.value) return;
+        if (input.tagName === 'SELECT' && input.value === '__new__') return;
         fields[key] = configuredId(categoryDefaults, input.value.trim());
       }
       else if (key === 'price') fields[key] = Number(input.value || 0);

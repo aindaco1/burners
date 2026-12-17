@@ -38,13 +38,13 @@ describe('package test scripts', () => {
     expect(packageJson.devDependencies['@vitest/coverage-v8']).toBeTruthy();
   });
 
-  it('keeps runtime-dependent default tests on the Podman stack', () => {
+  it('runs card previews on the host and retains the dedicated Store Podman checks', () => {
     const packageJson = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'));
     const scripts = packageJson.scripts || {};
 
     expect(scripts.test).toBe('npm run test:unit && npm run test:e2e');
-    expect(scripts['test:e2e']).toBe('./scripts/test-e2e.sh');
-    expect(scripts['test:e2e:headless']).toBe('npm run test:e2e:headless:podman');
+    expect(scripts['test:e2e']).toBe('playwright test');
+    expect(scripts['test:e2e:headless']).toBe('npm run test:e2e:headless:host');
     expect(scripts['test:e2e:headless:podman']).toContain('./scripts/podman-playwright-run.sh');
     expect(scripts['test:security']).toBe('npm run test:security:podman');
     expect(scripts['test:security:podman']).toContain('./scripts/podman-stack-run.sh');
@@ -54,7 +54,7 @@ describe('package test scripts', () => {
     const packageJson = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'));
     const scripts = packageJson.scripts || {};
 
-    expect(scripts['test:e2e:host']).toBe('./scripts/test-e2e.sh --host');
+    expect(scripts['test:e2e:host']).toBe('playwright test --headed');
     expect(scripts['test:e2e:headless:host']).toBe('CI=1 playwright test');
     expect(scripts['test:security:host']).toBe('vitest run --config vitest.security.config.mts');
   });
@@ -82,7 +82,7 @@ describe('package test scripts', () => {
     expect(preMergeScript).toContain('run_phase "8. Security suite" npm run test:security');
     expect(preMergeScript).toContain('run_phase "7b. Podman release resource check" env PODMAN_REQUIRE_RELEASE_RESOURCES=true npm run podman:doctor');
     expect(preMergeScript).toContain('run_phase "9. Podman Store Worker smoke" ./scripts/test-worker.sh --podman');
-    expect(preMergeScript).toContain('run_phase "10. Podman E2E suite" npm run test:e2e:headless');
+    expect(preMergeScript).toContain('run_phase "10. Podman E2E suite" npm run test:e2e:headless:podman');
     expect(preMergeScript).not.toContain('run_phase "9a. Host Store Worker smoke"');
     expect(preMergeScript).not.toContain('run_phase "10. Headless E2E suite"');
   });
@@ -139,7 +139,7 @@ describe('package test scripts', () => {
       expect(script).toContain('DEV_PID=$!');
       expect(script).toContain('touch "$STOP_FILE"');
       expect(script).toContain('wait "$DEV_PID"');
-      expect(script).toContain('/api/cart/validate');
+      expect(script).toContain(script === playwrightRun ? '/notfound' : '/api/cart/validate');
       expect(script).not.toContain('nohup env PODMAN_RESET_WRANGLER_STATE=true');
       expect(script).not.toContain('disown "$DEV_PID"');
       expect(script).not.toContain('kill "$DEV_PID"');

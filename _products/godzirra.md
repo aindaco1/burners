@@ -10,9 +10,9 @@ image_alt: "A bright green monster breathes fire above the letters FUN. Two plan
 type: "card"
 fulfillment_type: "physical"
 status: "active"
-store_collection: "burners"
-storefront_category: "cards"
-tags: ["Creatures","Flight"]
+store_collection: "creature-features"
+additional_collections: ["in-flight"]
+tags: ["Creatures", "Flight"]
 order: 2
 shipping_preset: "card"
 tax_category: "standard"

@@ -3,8 +3,6 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-rm -rf _site .jekyll-cache
-
 TEMP_JEKYLL_CONFIG_DIR="$(mktemp -d /tmp/store-playwright-jekyll.XXXXXX)"
 TEMP_JEKYLL_CONFIG="${TEMP_JEKYLL_CONFIG_DIR}/config.yml"
 cleanup() {
@@ -14,8 +12,19 @@ trap cleanup EXIT
 
 JEKYLL_CONFIG_FILES="$(./scripts/jekyll-test-config-files.sh "${TEMP_JEKYLL_CONFIG}")"
 
-bundle exec jekyll build --config "${JEKYLL_CONFIG_FILES}" --quiet
-cleanup
-trap - EXIT
+bundle exec jekyll build --config "${JEKYLL_CONFIG_FILES}" --destination "$TEMP_JEKYLL_CONFIG_DIR/site" --disable-disk-cache --quiet
 
-exec python3 -m http.server 4002 --bind 127.0.0.1 --directory _site
+# Concurrent Chromium tabs can exceed the default five pending connections.
+python3 - "$TEMP_JEKYLL_CONFIG_DIR/site" <<'PYTHON'
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import os, sys
+os.chdir(sys.argv[1])
+class Handler(SimpleHTTPRequestHandler):
+    def log_request(self, code='-', size='-'):
+        if str(code).startswith(('4', '5')):
+            super().log_request(code, size)
+
+ThreadingHTTPServer.request_queue_size = 128
+with ThreadingHTTPServer(('127.0.0.1', 4002), Handler) as server:
+    server.serve_forever()
+PYTHON

@@ -10,9 +10,8 @@ image_alt: "A teal lizard in white runs through a field of pink hearts."
 type: "card"
 fulfillment_type: "physical"
 status: "sold_out"
-store_collection: "burners"
-storefront_category: "cards"
-tags: ["Creatures","Hearts"]
+store_collection: "creature-features"
+tags: ["Creatures", "Hearts"]
 order: 3
 shipping_preset: "card"
 tax_category: "standard"

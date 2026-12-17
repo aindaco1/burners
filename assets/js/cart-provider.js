@@ -3812,7 +3812,7 @@
         if (!(child instanceof HTMLElement) || child === root) return;
         // Only lock Store's page content. Payment providers and password
         // managers can attach interactive overlays beside the cart root.
-        if (!child.matches('.skip-link, .site-header, #main-content, .site-footer, #aria-live-region')) return;
+        if (!child.matches('.skip-link, .site-header, .studio-note, .album-head, #main-content, .site-footer, #aria-live-region')) return;
         child.setAttribute('data-store-cart-lock', 'true');
         child.setAttribute('data-store-cart-prev-aria-hidden', child.getAttribute('aria-hidden') ?? '__none__');
         child.setAttribute('data-store-cart-prev-inert', child.inert ? 'true' : 'false');

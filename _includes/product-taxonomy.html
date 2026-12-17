@@ -68,7 +68,7 @@
 {%- if explicit_category != "" -%}
   {%- assign category_id = explicit_category | slugify -%}
 {%- endif -%}
-{%- if category_id == "" -%}
+{%- if category_id == "" and shipping_preset != "card" -%}
   {%- if fulfillment_type == "digital" -%}
     {%- assign category_id = "downloads" -%}
   {%- elsif fulfillment_type == "ticket" or fulfillment_type == "rsvp" -%}

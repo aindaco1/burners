@@ -10,8 +10,7 @@ image_alt: "A rider in green boots straddles a blue rocket against streaks of pi
 type: "card"
 fulfillment_type: "physical"
 status: "active"
-store_collection: "burners"
-storefront_category: "cards"
+store_collection: "in-flight"
 tags: ["Flight"]
 order: 4
 shipping_preset: "card"

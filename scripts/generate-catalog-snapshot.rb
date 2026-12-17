@@ -112,6 +112,7 @@ def default_storefront_category(product, config)
   explicit = present_string(product['storefront_category']) || present_string(product['product_category'])
   explicit ||= present_string(product['category']) unless category_is_collection?(product, config)
   return slugify(explicit) if explicit
+  return '' if default_shipping_preset(product) == 'card'
 
   raw_type = String(present_string(product['type']) || '').strip.downcase
   fulfillment_type = String(present_string(product['fulfillment_type']) || present_string(product['type']) || 'physical').strip.downcase
@@ -194,6 +195,14 @@ products = Dir.glob(File.join(PRODUCTS_DIR, '*.md')).sort.filter_map do |path|
   status = present_string(product['status']) || 'active'
   next if status == 'archive'
 
+  year = present_string(product['card_year'])
+  season = present_string(product['season'])
+  raise "Invalid card year in #{path}" if year && !year.match?(/\A[1-9]\d{3}\z/)
+  if season
+    first, last = season.split('-')
+    raise "Invalid season in #{path}" unless season.match?(/\A[1-9]\d{3}(-[1-9]\d{3})?\z/) && (!last || first < last)
+  end
+
   type = present_string(product['fulfillment_type']) || present_string(product['type']) || 'physical'
   price = numeric(product['price'], 0)
   shipping_preset = default_shipping_preset(product)
@@ -247,6 +256,9 @@ products = Dir.glob(File.join(PRODUCTS_DIR, '*.md')).sort.filter_map do |path|
     'collection_label' => present_string(product['collection_label']),
     'additional_collections' => Array(product['additional_collections']).map(&:to_s),
     'category_label' => present_string(product['category_label']),
+    'teams' => Array(product['teams']).map(&:to_s),
+    'card_year' => year,
+    'season' => season,
     'tags' => Array(product['tags']).map(&:to_s),
     'localized_paths' => product_localized_paths(config, product, slug),
     'variant_option_name' => present_string(product['variant_option_name']),
@@ -274,6 +286,9 @@ snapshot_body = {
   'source' => '_products',
   'defaults' => {
     'currency' => 'USD',
+    'sports' => Array(config.dig('storefront', 'categories')).flat_map do |sport|
+      [sport['id'], sport['label'], *sport.fetch('localized', {}).values.map { |label| label['label'] }]
+    end.compact.map(&:downcase).uniq,
     'tax_category' => 'standard'
   },
   'shipping' => {

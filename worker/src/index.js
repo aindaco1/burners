@@ -9371,6 +9371,9 @@ function buildAdminStoreEditableProduct(product = {}, overrides = {}, env = {}) 
     collection: String(product?.collection || product?.event || '').trim(),
     collections: [product.collection_label || product.collection || product.event, ...(product.additional_collections || [])].filter(Boolean),
     storefrontCategory: String(product?.category_label || product?.category || '').trim(),
+    teams: product.teams || [],
+    cardYear: product.card_year || '',
+    season: product.season || '',
     tags: product.tags || [],
     shippingPreset: String(product?.shipping_preset || '').trim(),
     taxCategory: String(product?.tax_category || '').trim(),
@@ -9892,13 +9895,35 @@ function normalizeAdminStoreProductPublishBody(body = {}, env = {}, options = {}
     changedFields.push('collections');
   }
   if (hasAdminStoreProductPatchField(fields, 'storefrontCategory')) {
-    writeFilter('storefront_category', 'category_label', filterName(fields.storefrontCategory, 'Category'));
+    if (fields.storefrontCategory === '') {
+      frontMatter.push({ key: 'storefront_category', remove: true }, { key: 'category_label', remove: true });
+    } else {
+      writeFilter('storefront_category', 'category_label', filterName(fields.storefrontCategory, 'Sport'));
+    }
     changedFields.push('storefrontCategory');
   }
-  if (hasAdminStoreProductPatchField(fields, 'tags')) {
-    const tags = filterList(fields.tags, 'Tag');
-    frontMatter.push({ key: 'tags', replacement: 'tags: ' + JSON.stringify(tags) });
-    changedFields.push('tags');
+  for (const [key, label] of [['teams', 'Team'], ['tags', 'Tag']]) {
+    if (!hasAdminStoreProductPatchField(fields, key)) continue;
+    const values = filterList(fields[key], label);
+    if (key === 'tags') {
+      const sports = new Set([...(catalog.defaults.sports || []), fields.storefrontCategory,
+        ...Array.from(catalog.productById.values()).flatMap(card => [card.category, card.category_label])]
+        .filter(Boolean).map(sport => String(sport).trim().toLowerCase()));
+      if (values.some(value => sports.has(value.toLowerCase()))) errors.push('Use Sport for sports, not Tags.');
+    }
+    frontMatter.push({ key, remove: key === 'teams' && !values.length, replacement: key + ': ' + JSON.stringify(values) });
+    changedFields.push(key);
+  }
+  for (const [field, key] of [['cardYear', 'card_year'], ['season', 'season']]) {
+    if (!hasAdminStoreProductPatchField(fields, field)) continue;
+    const value = typeof fields[field] === 'string' ? fields[field].trim() : null;
+    const valid = field === 'cardYear' ? /^[1-9]\d{3}$/ : /^[1-9]\d{3}(-[1-9]\d{3})?$/;
+    if (value === null || (value && (!valid.test(value) || (value.includes('-') && value.slice(0, 4) >= value.slice(5))))) {
+      errors.push(field === 'cardYear' ? 'Use a four-digit card year.' : 'Use a year or an increasing season range, e.g. 1973-1974.');
+      continue;
+    }
+    frontMatter.push({ key, remove: !value, replacement: adminStoreProductScalarLine(key, value, 'string') });
+    changedFields.push(field);
   }
 
   addScalarField('name', 'name', 'Product name', { required: true, max: 160 });

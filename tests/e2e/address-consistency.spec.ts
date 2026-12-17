@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { storeTest as test } from './helpers/store';
+import { expect } from '@playwright/test';
 import { routeCheckoutHold, gotoCheckoutProduct } from './helpers/checkout';
 import { checkAddressConsistency } from '../../worker/src/address-consistency.js';
 
