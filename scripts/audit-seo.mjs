@@ -8,6 +8,7 @@ import { assertAbsoluteSiteUrl, auditHreflang } from '../shared/dust-wave-platfo
 import { JSDOM } from 'jsdom';
 import { listProductFiles, readTopLevelScalar, splitFrontMatter } from './audit-product-content.mjs';
 import {
+  checkPrivateRoutes,
   validateSitemapResponse,
   validateTextSitemapResponse
 } from './audit-crawl-endpoints.mjs';
@@ -165,9 +166,7 @@ if (fs.existsSync(textSitemapPath)) {
 
 if (fs.existsSync(robotsPath)) {
   const robotsText = readFile(robotsPath);
-  for (const required of ['Disallow: /admin/', 'Disallow: /es/admin/', 'Disallow: /api/']) {
-    if (!robotsText.includes(required)) errors.push(`robots.txt: missing ${required}`);
-  }
+  errors.push(...checkPrivateRoutes(robotsText));
   for (const removed of ['Disallow: /orders/', 'Disallow: /es/orders/', 'Disallow: /order-success/', 'Disallow: /es/order-success/']) {
     if (robotsText.includes(removed)) errors.push(`robots.txt: ${removed} blocks crawlers from seeing noindex`);
   }

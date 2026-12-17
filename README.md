@@ -20,7 +20,7 @@ The card share panel uses the same title and description as Open Graph and X. St
 
 Staging uses `noindex` and serves no sitemap. Filtered views point to the unfiltered binder in the same language. Card search titles describe the artwork and include the sport when known. Share titles follow the pricing rules above.
 
-`npm run test:premerge` also builds an isolated, indexable copy and runs `npm run test:seo`. It checks both sitemaps against the rendered English and Spanish pages, language links, card lists, artwork and offers. When the production domain is ready, run `SEO_SITE_DIR=dist SEO_SITE_BASE=https://your-domain.example npm run test:seo` against the production build before release.
+`npm run test:premerge` checks the Pages package and builds an isolated, indexable copy for the [bilingual SEO audit](./docs/SEO.md).
 
 ## Publish from staging
 

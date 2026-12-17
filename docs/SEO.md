@@ -1,115 +1,32 @@
-# SEO
+# Whole Card Burners search visibility
 
-Store SEO focuses on public product, terms, and home pages. Admin pages are excluded from crawl-oriented metadata and audit coverage. Private order and fulfillment shells remain `noindex`.
+## Studio preview
 
-`npm run test:cache-policy` complements rendered SEO checks by verifying public cache lifetimes for product/catalog/add-on/social assets and private/no-store behavior for admin and tokenized Worker APIs. `npm run release:i18n-seo-evidence` continues to sample canonical, alternate, Open Graph, Twitter, Product/Offer/Breadcrumb/Organization, merchant return policy, sitemap, and robots output; real translated product-copy approval remains a future human QA gate.
+[Staging](https://burners.dustwave.xyz/) serves shareable English and Spanish pages with `noindex,nofollow,noarchive`. The Pages package includes the generated `robots.txt` with admin and API exclusions. Neither sitemap is published. The public gallery and card pages still have canonical links, alternate languages, social previews and artwork metadata. Sample prices, availability and return terms stay out of the public offer markup. Payments stay disabled.
 
-## Current Coverage
+Run `npm run test:premerge` for both the packaged preview and an isolated sales build. The latter sets `preview_only: false` in a temporary configuration. Keep the deployed preview settings intact.
 
-- Store-owned order emails and Order Success changes do not add indexable fulfillment URLs.
-- Ticket/download/check-in links remain token-scoped Worker routes outside the sitemap.
-- Admin remains disallowed in `robots.txt`; order lookup and Order Success are crawlable `noindex` pages so search engines can see the directive.
-- `sitemap.xml` and the diagnostic `/sitemap.txt` are emitted from one shared selector. Both include only canonical, indexable public pages and active/sold-out public products; archived, test-only, and `public: false` products are excluded.
-- XML `lastmod` is emitted only from an explicit content `last_modified_at`; build time is never presented as page freshness.
-- Sitemap and page metadata include reciprocal `hreflang` alternates for generated localized product routes and localized public shells such as home and Terms.
-- Product SEO still depends on `_products/*` fields, generated localized product routes, and Store's Product/Offer JSON-LD.
-- `v1.0.6` release evidence keeps rendered canonical, hreflang, Open Graph, Twitter card, Product/Offer/Breadcrumb JSON-LD, sitemap, robots, and private-route `noindex` behavior in the release smoke path.
+## Catalog and translations
 
-## Public Metadata
+- Each gallery and card has one canonical URL per language. Filtered views canonicalize to the gallery in that language. The default language is English. A translated slug can differ from the source permalink.
+- The gallery, structured card list and both sitemap formats use the storefront visibility check. Published sold cards keep their URLs. Draft, archive, private and test products stay out. Never put sensitive information in the public repository.
+- Write individual descriptions and image alternatives in both languages. Search titles use the card name and verified sport when available. Use original artwork for the product image. The generated poster and Story are separate downloads.
+- Set `last_modified_at` only for a real change. The XML sitemap uses explicit dates. The plain text sitemap lists the same URLs in the same order.
+- Admin, order lookup, order success, preview terms and error pages stay out of the sitemaps. Leave order URLs crawlable so crawlers can read `noindex`.
 
-Shared includes generate:
+## Before opening sales
 
-- canonical URLs
-- alternate locale links
-- Open Graph tags
-- Twitter card tags
-- JSON-LD
-- sitemap entries
+1. Use the final HTTPS origin for both `url` and `platform.site_url`. Inspect the packaged output and redirects, including the old domain. Limit the sitemap directive in `robots.txt` to the canonical XML feed.
+2. Confirm inventory and prices for every card. Replace the studio policy copy in both languages and check it against `seo.merchant_return_policy`. Sales offers reference the organization’s [return policy](https://developers.google.com/search/docs/appearance/structured-data/merchant-listing#offer). Only publish verified shipping rates, delivery times and genuine product reviews. The checkout fallback rate is unsuitable for a public shipping promise.
+3. Run these checks with `SITE_URL` set to the final HTTPS origin without a trailing slash. Use the first command on the production build directory and the second after deployment.
 
-Product pages emit Product JSON-LD from `_products/` metadata, including Product, Offer, BreadcrumbList, Organization, and merchant return policy data. Product pages with variants emit multiple Offer entries so each variant price/availability state can be represented. Super admins can customize social defaults, same-as links, and merchant return policy values from **Settings -> Brand & SEO**.
+   ```bash
+   SEO_SITE_DIR=dist SEO_SITE_BASE="$SITE_URL" npm run test:seo
+   npm run test:crawl-endpoints -- --base="$SITE_URL"
+   ```
 
-Storefront cards use the active language’s generated product URL and any localized name and description supplied in the product record. The product front matter `description` field is the SEO description. In the admin product editor it appears as **SEO description** and is intentionally separate from **Product page content**, which controls the visible product-detail body.
+4. Verify representative cards in both languages with the [Rich Results Test](https://search.google.com/test/rich-results). Check the actual HTML, canonical URLs, pricing and stock. Inspect the final domain in Search Console and submit `/sitemap.xml` only after launch approval.
 
-The rendered SEO audit checks localized product `inLanguage` against the HTML language and requires product BreadcrumbList entries with stable positions and absolute Store URLs.
+## Search Console product warnings
 
-`robots.txt` advertises the canonical XML sitemap only. The text sitemap is retained as a human- and tool-readable parity surface, not as a second canonical feed. `scripts/audit-seo.mjs` verifies both generated formats, while `npm run test:crawl-endpoints` verifies deployed status, MIME type, XML/text parity, private-route exclusion, canonical robots linkage, ordinary-versus-Google-Inspection responses, and every submitted URL. Deploy runs the live audit after Pages publication with bounded retries for propagation.
-
-## Search Console Product Warnings
-
-Every Offer, including each variant and both language routes, references the
-Organization's `hasMerchantReturnPolicy` by its canonical `@id`. The policy
-body and customer-facing Terms continue to use `seo.merchant_return_policy`;
-the default is `MerchantReturnNotPermitted`. The rendered SEO audit rejects
-missing or mismatched Offer references. This follows Google's supported
-[reference to a global return policy](https://developers.google.com/search/docs/appearance/structured-data/merchant-listing#offer).
-
-The other optional warnings need real business data, not placeholder markup:
-
-- **`shippingDetails`:** Store calculates USPS rates from the destination,
-  package, cart, and selected service. `shipping.fallback_flat_rate` is a
-  failure fallback, not the advertised rate. Do not publish it as a universal
-  charge, invent delivery times, or describe tickets/downloads as free physical
-  shipping. Google's offer markup needs a destination and numeric shipping
-  rate. For this carrier-calculated store, configure
-  [Merchant Center shipping](https://support.google.com/merchants/answer/12577710?hl=en)
-  against the actual checkout policy instead. Confirm account access, origin,
-  supported services, package weights/dimensions, handling days and cutoff,
-  and any rate adjustments before saving. Keep international and manual-rate
-  product exceptions separate. The repository does not yet supply approved
-  handling times or a Merchant Center feed. Until those settings are verified,
-  the shipping warning remains unresolved; adding an empty shipping object or
-  just a policy URL is not a valid fix.
-- **`review` / `aggregateRating`:** The catalog currently has no customer
-  review dataset or visible review UI. Leave these properties absent. Google
-  accepts `offers` for product-snippet eligibility and may still show these
-  [non-critical warnings](https://developers.google.com/search/docs/appearance/structured-data/product-snippet#product).
-  Only add ratings from genuine product reviews that are also visible to
-  shoppers, following the
-  [review guidelines](https://developers.google.com/search/docs/appearance/structured-data/review-snippet#guidelines).
-  Do not add fabricated reviews, zero-count aggregates, or store-level ratings
-  as product feedback.
-
-After the reviewed change is deployed, inspect the live English and Spanish
-mug pages with Google's Rich Results Test and Search Console URL Inspection.
-Confirm the Offer resolves to the configured return policy, then request
-validation for the return-policy issue. Record the optional warnings separately
-and allow Google to recrawl; a local passing audit does not establish that
-Search Console has cleared an issue.
-
-## Private Routes
-
-These routes should stay out of search indexes:
-
-- `/admin/`
-- `/orders/`
-- `/es/orders/`
-- `/order-success/`
-- `/es/order-success/`
-- token-scoped Worker fulfillment, lookup, reminder, and check-in routes
-
-`/orders/`, `/es/orders/`, `/order-success/`, and `/es/order-success/` must stay out of the sitemap and keep `noindex,nofollow` metadata, but they should not be `robots.txt`-blocked because crawlers need to access the HTML to observe `noindex`.
-
-## Required Product Fields
-
-Public product SEO depends on:
-
-- `title`
-- `description`
-- `image`
-- `image_alt`
-- `price`
-- `sku`
-- `status`
-
-Run:
-
-```bash
-bundle exec jekyll build --quiet
-npm run test:seo
-npm run test:crawl-endpoints -- --base=https://shop.dustwave.xyz
-npm run test:content-security
-```
-
-Run the live crawl command only against a deployment expected to contain the candidate. Before deployment, use `npm run test:seo` and `npx vitest run tests/unit/crawl-endpoints.test.ts` so the current production site is not mistaken for the candidate.
-
-For release evidence, run `npm run release:smoke -- --evidence-file <path>` and complete the SEO section in [MERGE_SMOKE_CHECKLIST.md](MERGE_SMOKE_CHECKLIST.md). Record sampled canonical, alternate, Open Graph, Twitter, Product JSON-LD, sitemap inclusion/exclusion, robots, and private-route `noindex` checks.
+For a missing return policy, check every language and variant against the organization’s policy ID. For shipping and review warnings, verify the underlying business data before adding markup. Confirm fixes after Google has recrawled the live URLs.

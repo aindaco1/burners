@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { JSDOM } from 'jsdom';
+import { checkPrivateRoutes } from './audit-crawl-endpoints.mjs';
 import { collectPoster, renderPosters } from './share-posters.mjs';
 import { parseWranglerConfig } from './lib/wrangler-config.mjs';
 
@@ -14,9 +15,9 @@ const base = new URL(home.querySelector('link[rel="canonical"]').href);
 const buildVersion = home.querySelector('[data-store-cart-runtime-loader]').dataset.assetVersion;
 assert.match(buildVersion, /^\d+$/);
 assert.equal(base.href, vars.SITE_BASE + '/');
-assert.doesNotMatch(readFileSync('robots.txt', 'utf8'), /^\s*Sitemap:/im);
 // Admin preview frame, lazy imports and styles loaded on demand.
 const files = new Set([
+  'robots.txt',
   'index.html', '404.html', 'admin/email-preview-frame/index.html', 'assets/admin-event-followup.css',
   'assets/js/admin-settings-review.js', 'assets/js/software-management.js', 'assets/i18n.json'
 ]);
@@ -125,6 +126,9 @@ for (const file of files) {
     copyFileSync(file, destination);
   }
 }
+const robots = readFileSync('pages/robots.txt', 'utf8');
+assert.doesNotMatch(robots, /^\s*Sitemap:/im);
+assert.deepEqual(checkPrivateRoutes(robots), []);
 assert.ok(files.has('es/index.html') && [...files].some(file => file.startsWith('products/')));
 for (const entry of adminEntries) assert.ok(files.has(entry), entry);
 console.log('Verified ' + files.size + ' public Pages files for ' + base.href);
