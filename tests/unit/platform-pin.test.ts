@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest';
 
 const repositoryRoot = process.cwd();
 const platformRoot = `${repositoryRoot}/shared/dust-wave-platform`;
-const expectedCommit = 'a48c757c280b636b30c14f90954aafc9996ded8d';
+const expectedCommit = 'c2fda166d0d4b9ba1fd8ee1ddf9442cb208539ec';
 const expectedVersions = {
-  "@dustwave/platform-workspace": "0.69.0",
+  "@dustwave/platform-workspace": "0.69.1",
   "@dustwave/admin-shell": "0.22.0",
   "@dustwave/document-core": "0.2.0",
-  "@dustwave/build-core": "0.2.0",
+  "@dustwave/build-core": "0.2.1",
   "@dustwave/design-core": "0.3.1",
   "@dustwave/inventory-core": "0.1.0",
   "@dustwave/media-core": "0.7.1",
