@@ -12,6 +12,13 @@ const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
   <url><loc>${BASE}/</loc><lastmod>2026-07-13T00:00:00Z</lastmod></url>
 </urlset>`;
 const TEXT_SITEMAP = `${BASE}/\n`;
+const ROBOTS = `User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /es/admin/
+Disallow: /api/
+Sitemap: ${BASE}/sitemap.xml
+`;
 
 function response(body: string, type: string, status = 200) {
   return new Response(body, { status, headers: { 'content-type': type } });
@@ -23,7 +30,7 @@ describe('deployed crawl endpoint audit', () => {
       const url = String(input);
       if (url.endsWith('/sitemap.xml')) return response(SITEMAP, 'application/xml');
       if (url.endsWith('/sitemap.txt')) return response(TEXT_SITEMAP, 'text/plain; charset=utf-8');
-      if (url.endsWith('/robots.txt')) return response(`User-agent: *\nAllow: /\nSitemap: ${BASE}/sitemap.xml\n`, 'text/plain; charset=utf-8');
+      if (url.endsWith('/robots.txt')) return response(ROBOTS, 'text/plain; charset=utf-8');
       return response(`<!doctype html><html><head><link rel="canonical" href="${BASE}/"></head><body><main>Public</main></body></html>`, 'text/html; charset=utf-8');
     });
 
@@ -59,7 +66,10 @@ describe('deployed crawl endpoint audit', () => {
     expect(validateRobotsResponse({ response: response(body, 'text/html'), body, baseUrl: BASE })).toEqual([
       'robots.txt content type is text/html',
       'robots.txt response looks like HTML or a bot challenge',
-      'robots.txt does not advertise the canonical sitemap URL'
+      'robots.txt does not advertise the canonical sitemap URL',
+      'robots.txt: missing Disallow: /admin/',
+      'robots.txt: missing Disallow: /es/admin/',
+      'robots.txt: missing Disallow: /api/'
     ]);
   });
 
@@ -85,7 +95,7 @@ describe('deployed crawl endpoint audit', () => {
       const url = String(input);
       if (url.endsWith('/sitemap.xml')) return response(SITEMAP, 'application/xml');
       if (url.endsWith('/sitemap.txt')) return response(`${BASE}/different/\n`, 'text/plain');
-      if (url.endsWith('/robots.txt')) return response(`Sitemap: ${BASE}/sitemap.xml\n`, 'text/plain');
+      if (url.endsWith('/robots.txt')) return response(ROBOTS, 'text/plain');
       return response(`<html><head><link rel="canonical" href="${BASE}/"></head><body><main>Public</main></body></html>`, 'text/html');
     });
 

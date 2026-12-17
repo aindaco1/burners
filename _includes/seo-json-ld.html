@@ -110,12 +110,15 @@
     {%- capture stock -%}{% include product-availability.html product=page %}{%- endcapture -%}
     {%- assign product_availability = 'https://schema.org/' | append: stock -%}
     {%- assign product_node = page_url | append: '#product' -%}
+    {%- assign image_node = page_url | append: '#image' -%}
+    {%- assign dimensions = product_image | local_image_dimensions -%}
     {%- assign breadcrumbs = page_url | append: '#breadcrumbs' -%}
     {
       "@type": "ItemPage",
       "@id": {{ page_id | jsonify }},
       "isPartOf": {"@id": {{ website_id | jsonify }}},
       "mainEntity": {"@id": {{ product_node | jsonify }}},
+      "primaryImageOfPage": {"@id": {{ image_node | jsonify }}},
       "breadcrumb": {"@id": {{ breadcrumbs | jsonify }}},
       "name": {{ product_name | jsonify }},
       "inLanguage": {{ current_lang | jsonify }},
@@ -138,7 +141,13 @@
       "description": {{ product_description | jsonify }},
       "image": {
         "@type": "ImageObject",
+        "@id": {{ image_node | jsonify }},
+        "url": {{ product_image_url | jsonify }},
         "contentUrl": {{ product_image_url | jsonify }},
+        {% if dimensions.width > 0 and dimensions.height > 0 %}
+        "width": {{ dimensions.width }},
+        "height": {{ dimensions.height }},
+        {% endif %}
         "caption": {{ page.image_alt | default: product_name | jsonify }}
       },
       "sku": {{ product_sku | jsonify }},

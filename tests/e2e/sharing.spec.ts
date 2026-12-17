@@ -10,6 +10,8 @@ test('sharing a filtered binder keeps multiple real selections and drops unrelat
   });
   await page.goto('/es/?tag=creatures&tag=flight&collection=in-flight&stock=sold&token=private#fragment');
   const button = page.getByRole('button', { name: 'Compartir', exact: true });
+  await expect(page.locator('#share a[download]').first()).toHaveAttribute('href', /\S/);
+  await expect(page.locator('#share img')).not.toHaveAttribute('src');
   await button.click();
   const dialog = page.getByRole('dialog', { name: 'Compartir' });
   await expect(dialog.locator('[data-native]')).toBeHidden();

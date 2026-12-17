@@ -1,8 +1,10 @@
 {%- assign current_lang = page.lang | default: site.i18n.default_lang | default: site.lang | default: "en" -%}
 {%- assign asset_version = site.time | date: "%s" -%}
 {%- assign page_indexable = page.indexable -%}
+{%- assign share_image = page.hero_image | default: page.image | default: site.platform.default_social_image_path -%}
 {%- if site.social_posters -%}
   {%- assign share_dir = '/assets/share' | append: page.url -%}
+  {%- assign share_image = share_dir | append: 'poster.jpg' -%}
 {%- endif -%}
 {%- assign is_store_product = false -%}
 {%- if page.collection == "products" or page.store_product == true -%}

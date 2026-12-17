@@ -149,7 +149,7 @@
       status.textContent = '';
       input.hidden = true;
       image.alt = meta('image:alt');
-      image.src = dialog.querySelector('a').href = meta('image');
+      image.src = meta('image');
       native.hidden = !navigator.share;
       dialog.showModal();
     });

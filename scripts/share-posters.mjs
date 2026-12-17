@@ -18,7 +18,8 @@ export function collectPoster(doc, file, base) {
   const directory = 'assets/share/' + file.replace(/index\.html$/, '');
   assert.equal(meta('og:url'), new URL(file.replace(/index\.html$/, ''), base).href);
   assert.equal(meta('og:image'), new URL(directory + 'poster.jpg', base).href);
-  assert.equal(doc.querySelector('#share a[href]').getAttribute('href'), '/' + directory + 'story.jpg');
+  assert.deepEqual([...doc.querySelectorAll('#share a[download]')].map(link => link.getAttribute('href')),
+    ['poster.jpg', 'story.jpg'].map(name => '/' + directory + name));
   assert.equal(meta('og:image:secure_url'), meta('og:image'));
   assert.equal(meta('twitter:card'), 'summary_large_image');
   for (const key of ['title', 'description', 'image', 'image:alt']) {

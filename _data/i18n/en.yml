@@ -877,6 +877,7 @@ burners:
   matching: "Matching cards"
   preview: "Studio preview · Sample prices & stock"
   category: "Sports card graffiti"
+  card_art: "%{category} card art"
   by: "by"
   view_store: "View shop"
   availability: "Filter by availability"

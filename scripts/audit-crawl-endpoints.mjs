@@ -4,7 +4,6 @@ import { hasCanonicalSitemap } from '../shared/dust-wave-platform/packages/test-
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
-const DEFAULT_BASE_URL = 'https://shop.dustwave.xyz';
 const INSPECTION_USER_AGENT = 'Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)';
 const PRIVATE_PATH_PATTERNS = [
   /^\/(?:es\/)?admin(?:\/|$)/,
@@ -14,7 +13,8 @@ const PRIVATE_PATH_PATTERNS = [
 ];
 
 function normalizeBaseUrl(value) {
-  const parsed = new URL(String(value || DEFAULT_BASE_URL));
+  if (!value) throw new Error('Set SITE_BASE or pass --base with the HTTPS origin of the indexable storefront.');
+  const parsed = new URL(value);
   if (parsed.protocol !== 'https:' || parsed.pathname !== '/' || parsed.search || parsed.hash) {
     throw new Error('Crawl audit base must be an HTTPS origin without a path, query, or fragment.');
   }
@@ -134,6 +134,13 @@ export function validateTextSitemapResponse({ response, body, baseUrl }) {
   return { errors, urls: validatedUrls.urls };
 }
 
+export function checkPrivateRoutes(robots) {
+  const lines = robots.split(/\r?\n/).map(line => line.trim());
+  return ['/admin/', '/es/admin/', '/api/']
+    .filter(route => !lines.includes('Disallow: ' + route))
+    .map(route => 'robots.txt: missing Disallow: ' + route);
+}
+
 export function validateRobotsResponse({ response, body, baseUrl }) {
   const errors = [];
   if (response.status !== 200) errors.push(`robots.txt returned HTTP ${response.status}`);
@@ -144,7 +151,7 @@ export function validateRobotsResponse({ response, body, baseUrl }) {
   if (!hasCanonicalSitemap(body, baseUrl)) {
     errors.push('robots.txt does not advertise the canonical sitemap URL');
   }
-  return errors;
+  return errors.concat(checkPrivateRoutes(body));
 }
 
 async function fetchText(fetchFn, url, userAgent) {
@@ -203,7 +210,7 @@ async function auditOnce({ baseUrl, fetchFn }) {
 }
 
 export async function auditCrawlEndpoints(options = {}) {
-  const baseUrl = normalizeBaseUrl(options.baseUrl || process.env.SITE_BASE || DEFAULT_BASE_URL);
+  const baseUrl = normalizeBaseUrl(options.baseUrl || process.env.SITE_BASE);
   const fetchFn = options.fetchFn || globalThis.fetch;
   const attempts = Math.max(1, Number(options.attempts || 1));
   const retryDelayMs = Math.max(0, Number(options.retryDelayMs || 5_000));
@@ -230,7 +237,7 @@ function argValue(name, fallback = '') {
 
 async function main() {
   const result = await auditCrawlEndpoints({
-    baseUrl: argValue('--base', process.env.SITE_BASE || DEFAULT_BASE_URL),
+    baseUrl: argValue('--base'),
     attempts: Number(argValue('--attempts', '1')),
     retryDelayMs: Number(argValue('--retry-delay-ms', '5000')),
     onRetry: ({ attempt, attempts, errors }) => {

@@ -15,7 +15,7 @@ const REQUIRED_FIELDS = ['identifier', 'sku', 'name', 'price', 'image', 'type', 
 const OPTIONAL_TOKEN_FIELDS = ['category', 'store_collection', 'storefront_category'];
 const SAFE_TOKEN_PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
 
-function splitFrontMatter(content) {
+export function splitFrontMatter(content) {
   const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
   if (!match) {
     return { frontMatter: '', body: content };
@@ -31,7 +31,7 @@ function normalizeScalar(value) {
     .trim();
 }
 
-function readTopLevelScalar(frontMatter, key) {
+export function readTopLevelScalar(frontMatter, key) {
   const pattern = new RegExp(`^${key}:\\s*(.*)$`, 'm');
   const match = frontMatter.match(pattern);
   return match ? normalizeScalar(match[1]) : '';
