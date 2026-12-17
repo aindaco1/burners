@@ -44,6 +44,8 @@ test('a card shares its canonical URL, handles a canceled share and supports man
   const dialog = page.locator('#share');
   await expect(dialog.locator('img')).not.toHaveAttribute('src');
   await page.locator('.share-open').click();
+  await expect(dialog.locator('[data-share-title]')).toHaveText('Buggin Out · Whole Card Burners');
+  await expect(dialog.locator('[data-share-description]')).toHaveText('Dusty Deen · Cleveland Browns · Football · 2022');
   await expect(dialog.locator('img')).toHaveAttribute('src', (await page.locator('meta[property="og:image"]').getAttribute('content'))!);
   await dialog.locator('[data-native]').click();
   await expect(dialog).toBeVisible();
@@ -82,6 +84,11 @@ test('preview markup describes the visible binder and artwork without offering s
       expect(card).not.toHaveProperty('offers');
       expect(card).not.toHaveProperty('dateCreated');
       await expect(page.locator('meta[property^="product:"]')).toHaveCount(0);
+      for (const key of ['title', 'description']) {
+        const content = await page.locator(`meta[property="og:${key}"]`).getAttribute('content');
+        await expect(page.locator(`meta[name="twitter:${key}"]`)).toHaveAttribute('content', content!);
+        expect(content).not.toMatch(/\$|\b(USD|Sold|Vendida|Agotada)\b/);
+      }
       await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
     }
   }

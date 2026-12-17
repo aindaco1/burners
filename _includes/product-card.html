@@ -248,7 +248,7 @@
     </div>
     {%- endif -%}
     <div class="store-product-card__purchase">
-      <p class="store-product-card__price" {% unless contribution %}data-store-price{% endunless %}>{% if contribution %}{% include t.html key="storefront.pay_what_you_want" lang=current_lang %}{% else %}{% if selected_is_free %}Free{% else %}{{ selected_product_price | money }}{% endif %}{% endif %}</p>
+      <p class="store-product-card__price" {% unless contribution %}data-store-price{% endunless %}>{% if contribution %}{% include t.html key="storefront.pay_what_you_want" lang=current_lang %}{% else %}{% if selected_is_free %}Free{% else %}{% include product-price.html amount=selected_product_price %}{% endif %}{% endif %}</p>
       <p
         class="store-product-card__availability"
         data-store-availability
@@ -305,7 +305,7 @@
                 data-status="{{ variant_status | escape }}"
                 {% if variant_id == selected_variant_id %}selected{% endif %}
                 {% if variant_unavailable %}disabled{% endif %}>
-                {{ variant.label | default: variant.name | escape }}{% unless variant_price == product_price %} - {{ variant_price | money }}{% endunless %}{% if variant_unavailable %} (Sold out){% endif %}
+                {{ variant.label | default: variant.name | escape }}{% unless variant_price == product_price %} - {% include product-price.html amount=variant_price %}{% endunless %}{% if variant_unavailable %} (Sold out){% endif %}
               </option>
             {%- endfor -%}
           </select>
@@ -328,7 +328,7 @@
         {% if contribution %}
         <div class="store-product-card__contribution">
           <div class="store-product-card__amounts" role="group" aria-label="{% include t.html key='storefront.suggested_amounts' lang=current_lang %}">
-            {% for amount in product.suggested_amounts %}<button type="button" class="store-product-card__amount" data-store-suggested-amount="{{ amount }}" aria-pressed="{% if amount == product_price %}true{% else %}false{% endif %}">{{ amount | money }}</button>{% endfor %}
+            {% for amount in product.suggested_amounts %}<button type="button" class="store-product-card__amount" data-store-suggested-amount="{{ amount }}" aria-pressed="{% if amount == product_price %}true{% else %}false{% endif %}">{% include product-price.html amount=amount %}</button>{% endfor %}
           </div>
           <label class="store-product-card__label" for="{{ product_id }}-amount">{% include t.html key="storefront.your_amount" lang=current_lang %}</label>
           <input class="store-product-card__amount-input" id="{{ product_id }}-amount" type="number" inputmode="decimal" min="0.50" max="1000000" step="0.01" required value="{{ product_price }}" data-store-contribution-amount aria-describedby="{{ product_id }}-amount-help {{ product_id }}-amount-error">
@@ -401,7 +401,7 @@
           data-item-custom6-type="hidden"
           data-item-custom6-value="{{ product_id | escape }}"
           data-store-button-label="{{ button_label | escape }}">
-          {%- if product_unavailable or selected_variant_unavailable -%}{{ sold_out_label }}{%- else -%}{{ button_label }}{% unless selected_is_free %} - {{ selected_product_price | money }}{% endunless %}{%- endif -%}
+          {%- if product_unavailable or selected_variant_unavailable -%}{{ sold_out_label }}{%- else -%}{{ button_label }}{% unless selected_is_free %} - {% include product-price.html amount=selected_product_price %}{% endunless %}{%- endif -%}
         </button>
       </div>
     </div>

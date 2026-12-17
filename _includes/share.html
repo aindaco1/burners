@@ -11,6 +11,7 @@
     <button type="button" data-close aria-label="{{ labels.close }}">✕</button>
   </div>
   <img alt="">
+  {% if is_store_product %}<p><b data-share-title></b><br><small data-share-description></small></p>{% endif %}
   <div>
     <button type="button" data-copy>{{ labels.copy }}</button>
     <button type="button" data-native hidden>{{ labels.share }} ↗</button>

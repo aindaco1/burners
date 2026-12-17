@@ -131,6 +131,12 @@
     const image = dialog.querySelector('img');
     const meta = name => document.querySelector('meta[property="og:' + name + '"]').content;
     const url = new URL(meta('url'));
+    const title = meta('title');
+    const heading = dialog.querySelector('[data-share-title]');
+    if (heading) {
+      heading.textContent = title;
+      dialog.querySelector('[data-share-description]').textContent = meta('description');
+    }
     open.hidden = false;
     open.addEventListener('click', () => {
       // Only share selections actually present in the binder. Never forward arbitrary query parameters.
@@ -166,7 +172,7 @@
     });
     native.addEventListener('click', async () => {
       try {
-        await navigator.share({ title: meta('title'), url: url.href });
+        await navigator.share({ title, url: url.href });
         dialog.close();
       } catch (error) {
         if (error.name !== 'AbortError') manualCopy();

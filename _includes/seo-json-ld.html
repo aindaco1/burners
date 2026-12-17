@@ -107,29 +107,8 @@
     {%- endunless -%}
     {%- assign product_description_source = page.description | default: page.excerpt | default: page.content | default: default_description -%}
     {%- assign product_description = product_description_source | strip_html | strip_newlines | replace: '  ', ' ' | strip -%}
-    {%- assign product_status = page.status | default: "active" -%}
-    {%- assign product_inventory = page.inventory | default: 0 | plus: 0 -%}
-    {%- assign tracks_inventory = false -%}
-    {%- if page.inventory_tracking == true -%}
-      {%- assign tracks_inventory = true -%}
-    {%- endif -%}
-    {%- assign product_availability = "https://schema.org/InStock" -%}
-    {%- if product_status != "active" -%}
-      {%- assign product_availability = "https://schema.org/OutOfStock" -%}
-    {%- elsif tracks_inventory and page.inventory != nil and product_inventory <= 0 -%}
-      {%- assign product_availability = "https://schema.org/OutOfStock" -%}
-    {%- endif -%}
-    {%- assign product_variants = page.variants -%}
-    {%- assign product_variant_count = 0 -%}
-    {%- if product_variants -%}
-      {%- for variant in product_variants -%}
-        {%- assign product_variant_count = product_variant_count | plus: 1 -%}
-      {%- endfor -%}
-    {%- endif -%}
-    {%- assign has_variants = false -%}
-    {%- if product_variant_count > 0 -%}
-      {%- assign has_variants = true -%}
-    {%- endif -%}
+    {%- capture stock -%}{% include product-availability.html product=page %}{%- endcapture -%}
+    {%- assign product_availability = 'https://schema.org/' | append: stock -%}
     {%- assign product_node = page_url | append: '#product' -%}
     {%- assign breadcrumbs = page_url | append: '#breadcrumbs' -%}
     {
@@ -166,17 +145,11 @@
       "productID": {{ product_id | jsonify }},
       "inLanguage": {{ current_lang | jsonify }},
       "brand": {"@type": "Brand", "name": {{ platform_title | jsonify }}}{% unless site.preview_only %},
-      "offers": {% if has_variants %}[
-        {%- for variant in product_variants -%}
+      "offers": {% if page.variants.size > 0 %}[
+        {%- for variant in page.variants -%}
           {%- assign variant_price = variant.price | default: product_price | plus: 0 -%}
-          {%- assign variant_status = variant.status | default: product_status -%}
-          {%- assign variant_inventory = variant.inventory | default: 0 | plus: 0 -%}
-          {%- assign variant_availability = "https://schema.org/InStock" -%}
-          {%- if variant_status != "active" -%}
-            {%- assign variant_availability = "https://schema.org/OutOfStock" -%}
-          {%- elsif tracks_inventory and variant.inventory != nil and variant_inventory <= 0 -%}
-            {%- assign variant_availability = "https://schema.org/OutOfStock" -%}
-          {%- endif -%}
+          {%- capture stock -%}{% include product-availability.html product=page variant=variant %}{%- endcapture -%}
+          {%- assign variant_availability = 'https://schema.org/' | append: stock -%}
           {
             "@type": "Offer",
             "url": {{ site_base | append: page.url | jsonify }},
