@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const repositoryRoot = process.cwd();
 const platformRoot = `${repositoryRoot}/shared/dust-wave-platform`;
-const expectedCommit = '186fde3d04959e8b11298fb2660f6c778a695209';
+const expectedCommit = '622b5e5d49ee8d7913455e343983411d9b93e2db';
 const expectedVersions = {
   "@dustwave/platform-workspace": "0.69.0",
   "@dustwave/admin-shell": "0.22.0",
