@@ -1,12 +1,18 @@
-# Static design review at the project URL. No live inventory or commerce API.
-url: https://aindaco1.github.io
-baseurl: /whole-card-burners
+# GitHub Pages serves both UIs. Only the admin can contact the staging API.
+url: &site https://burners.dustwave.xyz
+baseurl: ""
 pages_preview: true
 preview_only: true
 platform:
-  site_url: https://aindaco1.github.io/whole-card-burners
+  site_url: *site
   worker_url: ""
   support_email: ""
 performance:
   intent_prefetch_enabled: false
-staging_admin_origin: https://whole-card-burners-staging.jogo.workers.dev
+admin:
+  turnstile_site_key: "0x4AAAAAAGzfIzZs6U354vNW"
+  worker_url: &api https://burners-api.dustwave.xyz
+  production_site_url: *site
+  production_worker_url: *api
+admin_production_site_url: *site
+admin_production_worker_url: *api

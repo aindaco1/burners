@@ -6,15 +6,15 @@ Dusty Deen’s sports card graffiti shop. This studio preview starts from [Dust 
 
 ## Share the staging preview
 
-[Whole Card Burners on GitHub Pages](https://aindaco1.github.io/whole-card-burners/) is a public design review. Visitors can switch views, filter the six cards, inspect individual works and try the cart. It cannot take payments or collect orders. The source repository is public too, including draft files. Keep unpublished images, personal information and credentials out of Git.
+[Whole Card Burners on GitHub Pages](https://burners.dustwave.xyz/) is a public design review. Visitors can switch views, filter the six cards, inspect individual works and try the cart. It cannot take payments or collect orders. The source repository is public too, including draft files. Keep unpublished images, personal information and credentials out of Git.
 
 Use the [staging workflow](https://github.com/aindaco1/whole-card-burners/actions/workflows/preview.yml) on main to update Pages after reviewing changes. Pull requests run checks only. The workflow uses Store’s pinned deployment actions, Jekyll, media checks and minifier. Only the files in `dist/pages/` go to Pages. The storefront has no live API or Stripe connection.
 
 ## Publish from staging
 
-Open [Admin](https://aindaco1.github.io/whole-card-burners/admin/) or [Administración](https://aindaco1.github.io/whole-card-burners/es/admin/) and request a single-use email link. Store’s managed Turnstile check runs before the Worker requests email delivery. Use the link within 15 minutes.
+Open [Admin](https://burners.dustwave.xyz/admin/) or [Administración](https://burners.dustwave.xyz/es/admin/) and request a single-use email link. Store’s managed Turnstile check runs before the Worker requests email delivery. Use the link within 15 minutes.
 
-On GitHub Pages, `/admin/` and `/es/admin/` forward to the matching dashboard on `whole-card-burners-staging.jogo.workers.dev`. The dashboard, sign-in links and private API stay together there so the browser can use Store’s first-party session cookie. Locally, the same paths open the dashboard directly. Checkout, Stripe webhooks, customer email and adding administrators remain unavailable on staging.
+GitHub Pages serves the shop and both dashboard pages from the same build. Only the dashboard connects to the [staging API](./worker/wrangler.staging.toml) on `burners-api.dustwave.xyz`. The Worker checks the exact storefront origin, Turnstile, Store’s session cookie and CSRF token. Sign-in links open on the storefront. Checkout, Stripe webhooks, customer email and adding administrators remain disabled on staging.
 
 In **Products**, preview a change, then **Publish changes**. This writes to public GitHub immediately. The dashboard tracks the saved revision through Store’s media preparation, checks and Pages deployment. After a successful release the workflow refreshes the generated catalog in the staging Worker’s isolated KV. Allow time for caches to refresh. The public design preview still shows one sample copy of each active card, independent of the dashboard’s private inventory controls. Publish a sold-out status to show a sale.
 
@@ -31,9 +31,16 @@ Edit `storefront.categories` in [the site configuration](./_config.yml), then ru
 - Check current rosters against the [NBA](https://www.nba.com/teams), [NFL](https://www.nfl.com/teams/), [MLS](https://www.mlssoccer.com/clubs/), [NHL](https://www.nhl.com/info/teams) and [MLB](https://www.mlb.com/team) directories.
 - Historical references include the [original NBA teams](https://www.nba.com/news/what-were-the-original-nba-teams), [NBA franchise moves](https://hoopsjourney.com/history/nba/franchise-moves/), [Pro Football Hall of Fame](https://www.profootballhof.com/football-history/national-footbal-league-franchise-histories), [MLS rebrands](https://www.mlssoccer.com/news/mls-club-rebrands-recent-history-teams-changed-their-identities), [NHL relocations](https://en.wikipedia.org/wiki/List_of_defunct_and_relocated_National_Hockey_League_teams) and [MLB name changes](https://www.mlb.com/news/mlb-teams-that-have-changed-their-name). Baseball includes [MLB-recognized Negro Leagues](https://www.mlb.com/news/faq-negro-leagues-stats-major-league-record) during 1945–48.
 
-### Deploying the dashboard
+### Deploying the dashboard and API
 
-For changes to the dashboard code or Worker itself, run `npm run check:preview` then `(cd worker && ./node_modules/.bin/wrangler deploy --config wrangler.staging.toml)`. Only `dist/studio/` is bound to this Worker. Keep `ADMIN_BOOTSTRAP_EMAILS`, `ADMIN_SESSION_SECRET`, `ADMIN_TURNSTILE_SECRET_KEY`, `RESEND_API_KEY` and `GITHUB_TOKEN` in Worker secrets. Restrict the GitHub token to this repository with Contents and Actions read/write. Set a matching random `STAGING_CATALOG_SECRET` on the Worker and in Actions. Never copy local login flags, Store infrastructure credentials or Stripe keys into staging.
+Dashboard changes ship with the Pages workflow. For Worker changes, run `npm run check:preview` then `(cd worker && ./node_modules/.bin/wrangler deploy --config wrangler.staging.toml)`. Keep `ADMIN_BOOTSTRAP_EMAILS`, `ADMIN_SESSION_SECRET`, `ADMIN_TURNSTILE_SECRET_KEY`, `RESEND_API_KEY` and `GITHUB_TOKEN` in Worker secrets. Restrict the GitHub token to this repository with Contents and Actions read/write. Set a matching random `STAGING_CATALOG_SECRET` on the Worker and in Actions. Never copy local login flags, Store infrastructure credentials or Stripe keys into staging.
+
+### Moving to the permanent domain
+
+1. Prepare the new Pages host and a dedicated API host on the same domain. Allow the new Pages host in the Whole Card Burners Turnstile widget. Keep the current host available until cutover.
+2. Change the two URLs in [pages.yml](./scripts/pages.yml), the route, zone and origins in [wrangler.staging.toml](./worker/wrangler.staging.toml) and the catalog upload destination in [preview.yml](./.github/workflows/preview.yml). Tests check that these agree. Update these links and the GitHub Pages custom domain. Point its CNAME at `aindaco1.github.io` and set up the proxied API record and Worker route.
+3. Verify HTTPS, both languages, email sign-in, publication and removal of a temporary card, and disabled checkout on the new hosts.
+4. **Retire both temporary records.** Delete the Cloudflare `burners.dustwave.xyz` CNAME and `burners-api.dustwave.xyz` AAAA (`100::`). Remove the old Worker route and Turnstile hostname. Confirm neither old hostname still resolves or points to an unclaimed Pages site.
 
 ## Open the local preview
 

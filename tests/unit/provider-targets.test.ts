@@ -49,19 +49,19 @@ describe('release provider targets', () => {
     });
   });
 
-  it('keeps the Pages storefront static and the staging dashboard on its own Worker origin', () => {
+  it('connects only the Pages dashboard to the staging API', () => {
     const pages = readYaml('scripts/pages.yml');
-    const admin = readYaml('scripts/staging.yml');
     const { vars } = readWorkerConfig('wrangler.staging.toml');
     expect(pages.preview_only).toBe(true);
     expect(pages.pages_preview).toBe(true);
     expect(pages.platform.site_url).toBe(pages.url + pages.baseurl);
     expect(pages.platform.worker_url).toBe('');
-    expect(pages.staging_admin_origin).toBe(vars.WORKER_BASE);
-    expect(vars.STOREFRONT).toBe(pages.platform.site_url);
-    expect(admin.preview_only).toBe(true);
-    expect(admin.url).toBe(vars.WORKER_BASE);
-    expect(admin.platform).toMatchObject({ site_url: admin.url, worker_url: admin.url });
+    expect(pages.baseurl).toBe('');
+    expect(pages.url).toBe(vars.SITE_BASE);
+    expect(pages.admin.worker_url).toBe(vars.WORKER_BASE);
+    expect(pages.admin_production_site_url).toBe(vars.SITE_BASE);
+    expect(pages.admin_production_worker_url).toBe(vars.WORKER_BASE);
+    expect(pages.admin.turnstile_site_key).toMatch(/^0x/);
   });
 });
 

@@ -1,16 +1,24 @@
-// Only publish the storefront and the assets it uses. The full Store build
-// (including the local dashboard, order pages and APIs) stays outside Pages.
+// Only the storefront, admin UI and their static dependencies go to Pages.
 import assert from 'node:assert/strict';
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { JSDOM } from 'jsdom';
+import { parseWranglerConfig } from './lib/wrangler-config.mjs';
 
+const { vars } = parseWranglerConfig(readFileSync('worker/wrangler.staging.toml', 'utf8'));
 process.chdir('dist');
 const home = new JSDOM(readFileSync('index.html', 'utf8')).window.document;
 const base = new URL(home.querySelector('link[rel="canonical"]').href);
-assert.equal(base.href, 'https://aindaco1.github.io/whole-card-burners/');
+assert.equal(base.href, vars.SITE_BASE + '/');
 assert.doesNotMatch(readFileSync('robots.txt', 'utf8'), /^\s*Sitemap:/im);
-const files = new Set(['index.html', '404.html']);
+// Admin preview frame, lazy imports and styles loaded on demand.
+const files = new Set([
+  'index.html', '404.html', 'admin/email-preview-frame/index.html', 'assets/admin-event-followup.css',
+  'assets/js/admin-settings-review.js', 'assets/js/software-management.js', 'assets/i18n.json'
+]);
+for (const name of ['credentialed-download', 'marketing-assets', 'html-attribute']) {
+  files.add('shared/dust-wave-platform/packages/admin-shell/src/' + name + '.js');
+}
 const adminEntries = new Set(['admin/index.html', 'es/admin/index.html']);
 
 function add(link) {
@@ -37,36 +45,35 @@ for (const name of ['anton.woff2', 'inter-latin-variable.woff2', 'anton-OFL.txt'
 
 // Following generated links also exercises both languages and avoids copying draft products.
 for (const file of files) {
-  if (adminEntries.has(file)) {
-    // Only the two fixed, script-free handoffs may be served under /admin.
-    const doc = new JSDOM(readFileSync(file, 'utf8')).window.document;
-    const target = 'https://whole-card-burners-staging.jogo.workers.dev/' + dirname(file) + '/';
-    assert.equal(doc.querySelector('meta[http-equiv="refresh"]').content, '0;url=' + target);
-    assert.equal(doc.querySelector('meta[name=referrer]').content, 'no-referrer');
-    assert.match(doc.querySelector('meta[name=robots]').content, /noindex/);
-    assert.equal(doc.querySelector('a').href, target);
-    assert.equal(doc.querySelector('script, form, iframe, [src], [data-worker-base]'), null);
-  } else if (file.endsWith('.html')) {
+  if (file.endsWith('.html')) {
     const html = readFileSync(file, 'utf8');
     const doc = new JSDOM(html).window.document;
-    const adminPath = doc.documentElement.lang === 'es' ? 'es/admin/' : 'admin/';
-    assert.equal(doc.querySelector('.studio-note a').getAttribute('href'), base.pathname + adminPath, file);
-    if (file === 'index.html' || file === 'es/index.html') {
-      const terms = new URL('terms/', new URL(file, base));
-      for (const id of ['shipping-policy', 'returns-refunds']) {
-        const href = terms.pathname + '#' + id;
-        assert.ok(doc.querySelector('footer a[href="' + href + '"]'), 'Missing policy link: ' + href);
-      }
-    }
-    assert.ok(doc.body.hasAttribute('data-studio-preview'));
     assert.match(doc.querySelector('meta[name=robots]').content, /noindex/);
-    assert.match(doc.querySelector('meta[http-equiv="Content-Security-Policy"]').content, /connect-src 'none'/);
-    assert.doesNotMatch(html, /(?:studio@example\.com|127\.0\.0\.1|wholecardburners\.invalid|data-(?:worker-base|stripe-publishable-key)="[^"]+|stripe\.com)/);
-    const cart = JSON.parse(doc.querySelector('[data-add-ons]').dataset.addOns);
-    for (const product of cart.products) {
-      add(product.image_url);
-      add(product.source_url);
-      if (product.status === 'active' && product.shipping_preset === 'card') assert.equal(product.inventory, 1);
+    assert.doesNotMatch(html, /studio@example\.com|127\.0\.0\.1|wholecardburners\.invalid|data-stripe-publishable-key="[^"]+|stripe\.com/);
+    if (adminEntries.has(file)) {
+      assert.equal(doc.querySelector('meta[http-equiv="refresh"]'), null);
+      assert.equal(doc.querySelector('[data-worker-base]').dataset.workerBase, vars.WORKER_BASE);
+      assert.match(doc.querySelector('#admin-login-form').dataset.adminTurnstileSiteKey, /^0x[\w-]+$/);
+      assert.ok(doc.querySelector('meta[http-equiv="Content-Security-Policy"]').content.includes(vars.WORKER_BASE));
+    } else if (file !== 'admin/email-preview-frame/index.html') {
+      const adminPath = doc.documentElement.lang === 'es' ? 'es/admin/' : 'admin/';
+      assert.equal(doc.querySelector('.studio-note a').getAttribute('href'), base.pathname + adminPath, file);
+      if (file === 'index.html' || file === 'es/index.html') {
+        const terms = new URL('terms/', new URL(file, base));
+        for (const id of ['shipping-policy', 'returns-refunds']) {
+          const href = terms.pathname + '#' + id;
+          assert.ok(doc.querySelector('footer a[href="' + href + '"]'), 'Missing policy link: ' + href);
+        }
+      }
+      assert.ok(doc.body.hasAttribute('data-studio-preview'));
+      assert.match(doc.querySelector('meta[http-equiv="Content-Security-Policy"]').content, /connect-src 'none'/);
+      assert.doesNotMatch(html, /data-worker-base="[^"]+/);
+      const cart = JSON.parse(doc.querySelector('[data-add-ons]').dataset.addOns);
+      for (const product of cart.products) {
+        add(product.image_url);
+        add(product.source_url);
+        if (product.status === 'active' && product.shipping_preset === 'card') assert.equal(product.inventory, 1);
+      }
     }
     for (const element of doc.querySelectorAll('[href],[src],[data-item-image],[data-item-url]')) {
       for (const key of ['href', 'src', 'data-item-image', 'data-item-url']) add(element.getAttribute(key));
@@ -80,4 +87,5 @@ for (const file of files) {
   copyFileSync(file, 'pages/' + file);
 }
 assert.ok(files.has('es/index.html') && [...files].some(file => file.startsWith('products/')));
+for (const entry of adminEntries) assert.ok(files.has(entry), entry);
 console.log('Verified ' + files.size + ' public Pages files for ' + base.href);
