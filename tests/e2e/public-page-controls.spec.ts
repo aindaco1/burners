@@ -122,6 +122,17 @@ test.describe('Store Public Page Controls', () => {
   });
 
   for (const home of ['/', '/es/']) {
+    test('the admin link opens the localized dashboard and returns to ' + home, async ({ page }) => {
+      await gotoDomReady(page, home);
+      const link = page.locator('.studio-note a');
+      await expect(link).toHaveAttribute('href', home + 'admin/');
+      await link.click();
+      await expect(page).toHaveURL(new URL(home + 'admin/', SITE_BASE).href);
+      await expect(page.locator('#admin-login-form')).toBeVisible();
+      await page.locator('.studio-note a').click();
+      await expect(page).toHaveURL(new URL(home, SITE_BASE).href);
+    });
+
     test('teams follow the chosen sport and browser history at ' + home, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await gotoDomReady(page, home);

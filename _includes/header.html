@@ -10,7 +10,8 @@
     {% if include.hide_cart %}
       <a href="{{ home_url | strip | relative_url }}">{% include t.html key='nav.home' lang=current_lang %} ↗</a>
     {% else %}
-      <a href="{{ site.staging_admin_origin }}{% include localized-url.html lang=current_lang translation_key='admin' %}">Admin ↗</a>
+      {%- capture admin_url -%}{% include localized-url.html lang=current_lang translation_key='admin' %}{%- endcapture -%}
+      <a href="{{ admin_url | strip | relative_url }}">Admin ↗</a>
     {% endif %}
   </div>
 </div>
