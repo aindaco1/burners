@@ -1,6 +1,6 @@
 {%- assign labels = site.data.i18n[current_lang].burners -%}
 {%- capture filename -%}whole-card-burners{% if is_store_product %}-{{ page.identifier | slugify }}{% endif %}{%- endcapture -%}
-{%- assign icons = '/assets/icons/share.svg' | relative_url -%}
+{%- assign icons = '/shared/dust-wave-platform/packages/site-shell/src/share-icons.svg' | relative_url -%}
 {%- capture share_icon -%}<svg aria-hidden="true"><use href="{{ icons }}#share"/></svg>{%- endcapture -%}
 <button type="button" class="share-open" aria-label="{{ labels.share }}" title="{{ labels.share }}" aria-haspopup="dialog" aria-controls="share" hidden>
   {{ share_icon }}
@@ -13,34 +13,11 @@
   <img alt="">
   {% if is_store_product %}<p><b data-share-title></b><br><small data-share-description></small></p>{% endif %}
   <div class="share-actions">
-    <div class="share-bar">
-      <button type="button" data-native hidden aria-label="{{ labels.share }}" title="{{ labels.share }}">{{ share_icon }}<span>{{ labels.share }}</span></button>
-      <template>
-        {%- assign mastodon = labels.share_on | replace: '%{platform}', 'Mastodon' -%}
-        <button type="button" data-mastodon aria-controls="share-server" aria-expanded="false" aria-label="{{ mastodon }}" title="{{ mastodon }}">
-          <svg aria-hidden="true"><use href="{{ icons }}#mastodon"/></svg>
-        </button>
-        {%- assign networks = 'Bluesky,X,Threads,LinkedIn,Facebook,Reddit,email' | split: ',' -%}
-        {% for network in networks %}
-          {%- assign destination = network | downcase -%}
-          {%- assign label = labels.share_on | replace: '%{platform}', network -%}
-          {%- if destination == 'email' -%}{%- assign label = labels.share_email -%}{%- endif -%}
-          <a data-destination="{{ destination }}" aria-label="{{ label }}" title="{{ label }}"{% unless destination == 'email' %} target="_blank" rel="noopener noreferrer"{% endunless %}>
-            <svg aria-hidden="true"><use href="{{ icons }}#{{ destination }}"/></svg>
-          </a>
-        {% endfor %}
-      </template>
-      <button type="button" data-copy aria-label="{{ labels.copy }}" title="{{ labels.copy }}">
-        <svg aria-hidden="true"><use href="{{ icons }}#link"/></svg>
-      </button>
-    </div>
-    <form id="share-server" hidden>
-      <label for="share-host">{{ labels.mastodon_server }}</label>
-      <input type="text" id="share-host" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="mastodon.social" data-invalid="{{ labels.mastodon_invalid }}">
-      <button type="submit">{{ labels.share }} ↗</button>
-    </form>
-    <span role="status" data-copied="{{ labels.copied }}" data-manual="{{ labels.manual_copy }}"></span>
-    <input type="text" readonly hidden aria-label="{{ labels.manual_copy }}">
+    <div data-share-bar data-icons="{{ icons }}"
+      data-share="{{ labels.share | escape }}" data-share-on="{{ labels.share_on | escape }}"
+      data-share-by-email="{{ labels.share_email | escape }}" data-copy-link="{{ labels.copy | escape }}"
+      data-copied="{{ labels.copied | escape }}" data-manual="{{ labels.manual_copy | escape }}"
+      data-instance-label="{{ labels.mastodon_server | escape }}" data-invalid-instance="{{ labels.mastodon_invalid | escape }}"></div>
     <div class="share-downloads">
       {% if share_dir %}
         <a href="{{ share_image | relative_url | escape }}" download="{{ filename }}-poster.jpg">
@@ -58,3 +35,4 @@
   </div>
 </dialog>
 <script data-cfasync="false" src="{{ site.baseurl }}/shared/dust-wave-platform/packages/site-shell/src/share-links-browser.js?v={{ asset_version }}" defer></script>
+<script data-cfasync="false" src="{{ site.baseurl }}/shared/dust-wave-platform/packages/site-shell/src/share-bar-browser.js?v={{ asset_version }}" defer></script>

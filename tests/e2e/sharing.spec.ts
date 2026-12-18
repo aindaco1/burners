@@ -74,7 +74,7 @@ test('the Spanish share bar keeps its icons together at the phone breakpoint', a
   await page.addInitScript(installShareProbe, {});
   await page.goto('/es/');
   await page.locator('.share-open').click();
-  const icons = page.locator('.share-bar svg');
+  const icons = page.locator('.dw-share-bar svg');
   await expect(icons).toHaveCount(10);
   await expect.poll(() => icons.evaluateAll(items => items.every(svg => (svg as SVGSVGElement).getBBox().width > 0))).toBe(true);
   for (const width of [320, 544, 1280]) {
@@ -119,7 +119,7 @@ test('copy and the original photo remain usable without the share link script', 
   await page.goto('/products/godzirra/');
   await page.locator('.share-open').click();
   const dialog = page.locator('#share');
-  await expect(dialog.locator('[data-destination], [data-mastodon]')).toHaveCount(0);
+  await expect(dialog.locator('[data-network], [data-mastodon]')).toHaveCount(0);
   await expect(dialog.getByRole('link', { name: 'Save image' })).toHaveAttribute('download', /godzirra\.jpg$/);
   await dialog.getByRole('button', { name: 'Copy link' }).click();
   await expect(dialog.getByRole('status')).toHaveText('Link copied');

@@ -866,7 +866,7 @@ software:
 
 burners:
   share: "Compartir"
-  share_on: "Compartir en %{platform}"
+  share_on: "Compartir en %{network}"
   share_email: "Compartir por correo"
   mastodon_server: "Servidor de Mastodon"
   mastodon_invalid: "Escribe el nombre del servidor, por ejemplo mastodon.social."

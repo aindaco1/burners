@@ -27,6 +27,9 @@
   {%- if page.translation_key == "home" -%}
     {% include storefront-lcp-preload.html %}
   {%- endif -%}
+  {% if page_indexable != false and is_store_product or page.translation_key == "home" %}
+    <link rel="stylesheet" href="{{ site.baseurl }}/shared/dust-wave-platform/packages/site-shell/src/share-bar.css?v={{ asset_version }}">
+  {% endif %}
   {% include cart-head.html %}
   {% include seo-meta.html lang=current_lang indexable=page_indexable translation_key=page.translation_key localized_paths=page.localized_paths %}
   {% include seo-json-ld.html lang=current_lang indexable=page_indexable %}
