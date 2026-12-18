@@ -10,7 +10,9 @@ Dusty Deen’s sports card graffiti shop. This studio preview starts from [Dust 
 
 Use the [staging workflow](https://github.com/aindaco1/burners/actions/workflows/preview.yml) on main to update Pages after reviewing changes. Pull requests run checks only. The workflow uses Store’s pinned deployment actions, Jekyll, media checks and minifier. Only the files in `dist/pages/` go to Pages. The storefront has no live API or Stripe connection.
 
-The share button works on the binder and each public card. Copy link and the device share sheet keep the language and selected filters. Filtered links use the binder artwork because Pages serves the same HTML for every query. The two image downloads are a wide poster and a vertical Story.
+The binder and each public card have a share panel. Its compact bar offers device sharing when available, Mastodon, Bluesky, X, Threads, LinkedIn, Facebook, Reddit, email and copy link. Burners passes the localized public URL and selected binder filters to Dust Wave Platform’s Site Shell. Unrelated query parameters and fragments stay out of the link. The Mastodon button asks for your server. The icons are local and opening the panel does not contact social networks.
+
+Filtered links use the binder artwork because Pages serves the same HTML for every query. **Save poster** downloads the wide preview (1200 × 630). **Save story** downloads a vertical composition (1080 × 1920) of the same artwork. The Pages build checks the labels, filenames and JPEG dimensions.
 
 The card share panel uses the same title and description as Open Graph and X. Staging keeps sample prices and availability out of these fields and JSON-LD. In a sales build, in-stock cards with a fixed price show the USD amount. Cards marked `sold_out` show “Sold” or “Vendida”. An active card with zero tracked stock shows “Out of stock” or “Agotada”. Republish after changing prices or stock. Social apps may cache older previews. The artwork stays price-free.
 

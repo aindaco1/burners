@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const repositoryRoot = process.cwd();
 const platformRoot = `${repositoryRoot}/shared/dust-wave-platform`;
-const expectedCommit = '1052735303650a97137dfba6f9d95376f1a56f27';
+const expectedCommit = '047a248c33930320eb6a5902d9d5d12f32b4c528';
 const packages = {
   "admin-shell": "0.24.0",
   "build-core": "0.3.0",
@@ -17,7 +17,7 @@ const packages = {
   "product-video-core": "0.1.0",
   "release-core": "0.7.2",
   "shipping-core": "0.2.1",
-  "site-shell": "0.6.1",
+  "site-shell": "0.7.0",
   "tax-core": "0.4.1",
   "test-core": "0.9.0",
   "timed-text": "0.11.2",
@@ -31,7 +31,7 @@ function readJson(relativePath: string) {
 describe('shared platform pin', () => {
   it('uses the reviewed immutable checkout, gitlink, remote and package versions', () => {
     assertConsumerPin({ root: repositoryRoot, expectedCommit, packages });
-    expect(readJson('shared/dust-wave-platform/package.json').version).toBe('0.72.0');
+    expect(readJson('shared/dust-wave-platform/package.json').version).toBe('0.73.0');
     expect(readFileSync('.gitmodules', 'utf8')).not.toMatch(/^\s*branch\s*=/m);
   });
 
@@ -73,6 +73,7 @@ describe('shared platform pin', () => {
       'packages/site-shell/src/deferred-stylesheets-browser.js',
       'packages/site-shell/src/form-control-identity-browser.js',
       'packages/site-shell/src/header-nav-browser.js',
+      'packages/site-shell/src/share-links-browser.js',
       'packages/site-shell/src/shipping-option-utils-browser.js',
       'packages/site-shell/src/script-loader-browser.js',
       'packages/node-core/bin/node-runtime.sh',

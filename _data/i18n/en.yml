@@ -866,11 +866,16 @@ software:
 
 burners:
   share: "Share"
+  share_on: "Share on %{platform}"
+  share_email: "Share by email"
+  mastodon_server: "Mastodon server"
+  mastodon_invalid: "Enter a server name such as mastodon.social."
   copy: "Copy link"
   copied: "Link copied"
   manual_copy: "Select and copy this link"
   save: "Save image"
-  story: "Save Story"
+  poster: "Save poster"
+  story: "Save story"
   close: "Close"
   filters: "Filters"
   collection: "Collections"
