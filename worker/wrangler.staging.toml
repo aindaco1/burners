@@ -25,7 +25,7 @@ UPDATES_EMAIL_FROM = "Whole Card Burners <orders@shop.dustwave.xyz>"
 EMAIL_OUTBOX_ENABLED = "false"
 PAYMENT_RECONCILIATION_ENABLED = "false"
 GITHUB_OWNER = "aindaco1"
-GITHUB_REPO = "whole-card-burners"
+GITHUB_REPO = "burners"
 GITHUB_REF = "main"
 GITHUB_WORKFLOW = "preview.yml"
 
