@@ -1,5 +1,6 @@
 import { installShareProbe } from '../../shared/dust-wave-platform/packages/test-core/src/rendering.js';
 import { expect, test } from '@playwright/test';
+import { expectNoAxeViolations } from './helpers/accessibility';
 
 test('sharing a filtered binder keeps multiple real selections and drops unrelated data', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 });
@@ -19,10 +20,27 @@ test('sharing a filtered binder keeps multiple real selections and drops unrelat
   expect([...link.searchParams.entries()].sort()).toEqual([
     ['collection','in-flight'], ['stock','sold'], ['tag','creatures'], ['tag','flight']
   ]);
+  const title = await page.locator('meta[property="og:title"]').getAttribute('content');
+  const destinations = dialog.getByRole('link', { name: /^Compartir / });
+  await expect(destinations).toHaveCount(7);
+  for (const anchor of await destinations.all()) {
+    const target = new URL((await anchor.getAttribute('href'))!);
+    expect([...target.searchParams.values()]).toContainEqual(expect.stringContaining(link.href));
+    expect(decodeURIComponent(target.href)).not.toMatch(/token|private|#fragment/);
+    if (target.protocol === 'mailto:') {
+      expect(target.searchParams.get('subject')).toBe(title);
+    } else {
+      await expect(anchor).toHaveAttribute('rel', 'noopener noreferrer');
+    }
+  }
+  const bluesky = dialog.getByRole('link', { name: 'Compartir en Bluesky' });
+  const postText = async () => new URL((await bluesky.getAttribute('href'))!).searchParams.get('text');
+  expect(await postText()).toBe(title + ' ' + link.href);
   await page.keyboard.press('Escape');
   await expect(button).toBeFocused();
   await page.locator('[data-store-filter-clear]').click();
   await button.click();
+  expect(await postText()).toBe(title + ' ' + new URL('/es/', page.url()).href);
   await dialog.locator('[data-copy]').click();
   expect(await page.evaluate(() => (window as any).shareProbe.calls.at(-1))).toBe(new URL('/es/', page.url()).href);
 });
@@ -39,15 +57,72 @@ test('a card shares its canonical URL, handles a canceled share and supports man
   await expect(dialog.locator('img')).toHaveAttribute('src', (await page.locator('meta[property="og:image"]').getAttribute('content'))!);
   await dialog.locator('[data-native]').click();
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('input')).toBeHidden();
+  await expect(dialog.locator('input[readonly]')).toBeHidden();
+  const reddit = new URL((await dialog.getByRole('link', { name: 'Share on Reddit' }).getAttribute('href'))!);
+  expect(reddit.searchParams.get('url')).toBe(canonical);
   expect(await page.evaluate(() => (window as any).shareProbe.calls[0])).toEqual({
     title: 'Buggin Out · Whole Card Burners', url: canonical
   });
   await dialog.locator('[data-copy]').click();
-  await expect(dialog.locator('input')).toBeFocused();
-  await expect(dialog.locator('input')).toHaveValue(canonical);
+  await expect(dialog.locator('input[readonly]')).toBeFocused();
+  await expect(dialog.locator('input[readonly]')).toHaveValue(canonical);
   await dialog.locator('[data-native]').click();
   await expect(dialog).toBeHidden();
+});
+
+test('the Spanish share bar keeps its icons together at the phone breakpoint', async ({ page }) => {
+  await page.addInitScript(installShareProbe, {});
+  await page.goto('/es/');
+  await page.locator('.share-open').click();
+  const icons = page.locator('.share-bar svg');
+  await expect(icons).toHaveCount(10);
+  await expect.poll(() => icons.evaluateAll(items => items.every(svg => (svg as SVGSVGElement).getBBox().width > 0))).toBe(true);
+  for (const width of [320, 544, 1280]) {
+    await page.setViewportSize({ width, height: 760 });
+    const rows = await icons.evaluateAll(items => items.map(svg => svg.getBoundingClientRect().top));
+    expect([...new Set(rows)].map(top => rows.filter(row => row === top).length)).toEqual(width === 320 ? [5, 5] : [10]);
+  }
+});
+
+test('the Mastodon picker validates the server and shares only the public URL', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(() => {
+    window.open = (...args) => { (window as any).opened = args; return null; };
+  });
+  await page.goto('/products/godzirra/?token=private');
+  await page.locator('.share-open').press('Enter');
+  const dialog = page.locator('#share');
+  const toggle = dialog.getByRole('button', { name: 'Share on Mastodon' });
+  await toggle.press('Enter');
+  const host = dialog.getByRole('textbox', { name: 'Mastodon server' });
+  await expect(host).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await expectNoAxeViolations(page, '#share');
+  await host.fill('social.example/@artist');
+  await host.press('Enter');
+  await expect(host).toHaveJSProperty('validationMessage', 'Enter a server name such as mastodon.social.');
+  expect(await page.evaluate(() => (window as any).opened)).toBeUndefined();
+  await host.fill('social.example');
+  await host.press('Enter');
+  const [url, target, features] = await page.evaluate(() => (window as any).opened);
+  expect([target, features]).toEqual(['_blank', 'noopener,noreferrer']);
+  expect(new URL(url).origin).toBe('https://social.example');
+  expect(new URL(url).searchParams.get('text')).toBe('Godzirra · Whole Card Burners ' + new URL('/products/godzirra/', page.url()).href);
+  await expect(toggle).toBeFocused();
+  await expect(host).toBeHidden();
+});
+
+test('copy and the original photo remain usable without the share link script', async ({ page }) => {
+  await page.route('**/share-links-browser.js*', route => route.abort());
+  await page.addInitScript(installShareProbe, { native: false });
+  await page.goto('/products/godzirra/');
+  await page.locator('.share-open').click();
+  const dialog = page.locator('#share');
+  await expect(dialog.locator('[data-destination], [data-mastodon]')).toHaveCount(0);
+  await expect(dialog.getByRole('link', { name: 'Save image' })).toHaveAttribute('download', /godzirra\.jpg$/);
+  await dialog.getByRole('button', { name: 'Copy link' }).click();
+  await expect(dialog.getByRole('status')).toHaveText('Link copied');
 });
 
 test('preview markup describes the visible binder and artwork without offering sample stock', async ({ page }) => {

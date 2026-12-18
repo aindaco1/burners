@@ -7,6 +7,11 @@ import { chromium } from '@playwright/test';
 import { auditPageMetadata } from '../shared/dust-wave-platform/packages/test-core/src/page-metadata.js';
 import { detectImageType, imageDimensions } from '../shared/dust-wave-platform/packages/media-core/src/image-dimensions.js';
 
+const formats = [
+  { key: 'landscape', filename: 'poster.jpg', width: 1200, height: 630 },
+  { key: 'story', filename: 'story.jpg', width: 1080, height: 1920 }
+];
+
 // Read only the public binder and card pages reached by the Pages packager.
 export function collectPoster(doc, file, base) {
   const shop = !!doc.querySelector('.binder');
@@ -15,19 +20,26 @@ export function collectPoster(doc, file, base) {
     assert.ok(!meta('og:image') && !meta('twitter:card') && !doc.querySelector('script[type="application/ld+json"]'), file);
     return;
   }
-  assert.deepEqual(auditPageMetadata(doc, file, { omitOffers: true, image: {type:'image/jpeg', width:1200, height:630} }), []);
+  const [poster] = formats;
+  assert.deepEqual(auditPageMetadata(doc, file, { omitOffers: true, image: {type:'image/jpeg', ...poster} }), []);
   const directory = 'assets/share/' + file.replace(/index\.html$/, '');
   assert.equal(meta('og:url'), new URL(file.replace(/index\.html$/, ''), base).href);
-  assert.equal(meta('og:image'), new URL(directory + 'poster.jpg', base).href);
-  assert.deepEqual([...doc.querySelectorAll('#share a[download]')].map(link => link.getAttribute('href')),
-    ['poster.jpg', 'story.jpg'].map(name => '/' + directory + name));
+  assert.equal(meta('og:image'), new URL(directory + poster.filename, base).href);
+  const downloads = doc.querySelectorAll('#share a[download]');
+  assert.equal(downloads.length, formats.length, file);
+  formats.forEach(({ filename, width, height }, index) => {
+    const link = downloads[index];
+    assert.equal(link.getAttribute('href'), '/' + directory + filename, file);
+    assert.ok(link.download.endsWith('-' + filename), file);
+    assert.equal(link.querySelector('small')?.textContent, width + ' × ' + height, file);
+  });
   assert.equal(meta('og:image:secure_url'), meta('og:image'));
   const artist = doc.querySelector('.album-artist span');
   const images = [...doc.querySelectorAll('.store-product-card__image')].slice(0, 3);
   if (!shop) assert.ok(images.length, file + ': missing poster artwork');
   return {
     directory, lang: doc.documentElement.lang,
-    type: meta('og:image:type'), width: Number(meta('og:image:width')), height: Number(meta('og:image:height')),
+    type: meta('og:image:type'),
     title: shop ? '' : doc.querySelector('h1').textContent.trim(),
     category: artist.firstChild.textContent.trim(),
     by: artist.querySelector('br').nextSibling.textContent.trim(),
@@ -40,10 +52,7 @@ export async function renderPosters(posters, files) {
   const html = readFileSync(new URL('./share-poster.html', import.meta.url), 'utf8')
     .replace('<!-- wordmark -->', readFileSync('../_includes/burners-mark.html', 'utf8'));
   const assets = new Map([...files].filter(file => file.startsWith('assets/')).map(file => [file, file]));
-  const jobs = [...posters].flatMap(data => [
-    {data, key:'landscape', filename:'poster.jpg', width:data.width, height:data.height},
-    {data, key:'story', filename:'story.jpg', width:1080, height:1920}
-  ]);
+  const jobs = [...posters].flatMap(data => formats.map(format => ({data, ...format})));
   await render({
     launch: () => chromium.launch(), html, assets, jobs, quality: 91,
     compose({ title, images, lang, artist, by, category }) {

@@ -121,13 +121,52 @@
     });
   }
 
+  function initShareLinks(dialog) {
+    if (!window.DustWaveShareLinks) return;
+    const template = dialog.querySelector('template');
+    template.replaceWith(template.content);
+    const toggle = dialog.querySelector('[data-mastodon]');
+    const server = dialog.querySelector('#share-server');
+    const host = server.querySelector('input');
+    let links;
+
+    function showServer(show) {
+      server.hidden = !show;
+      toggle.setAttribute('aria-expanded', String(show));
+      if (show) host.focus();
+    }
+    toggle.addEventListener('click', () => showServer(server.hidden));
+    host.addEventListener('input', () => host.setCustomValidity(''));
+    server.addEventListener('submit', event => {
+      event.preventDefault();
+      const destination = links.mastodon(host.value);
+      if (!destination) {
+        host.setCustomValidity(host.dataset.invalid);
+        host.reportValidity();
+        return;
+      }
+      window.open(destination, '_blank', 'noopener,noreferrer');
+      showServer(false);
+      toggle.focus();
+    });
+
+    return (title, url) => {
+      showServer(false);
+      links = window.DustWaveShareLinks.createShareLinks({ title, url });
+      for (const anchor of dialog.querySelectorAll('[data-destination]')) {
+        anchor.href = links[anchor.dataset.destination];
+      }
+    };
+  }
+
   function initShare() {
     const dialog = document.querySelector('#share');
     if (!dialog?.showModal) return;
     const open = document.querySelector('.share-open');
     const native = dialog.querySelector('[data-native]');
     const status = dialog.querySelector('[role=status]');
-    const input = dialog.querySelector('input');
+    const input = dialog.querySelector('input[readonly]');
+    const updateLinks = initShareLinks(dialog);
     const image = dialog.querySelector('img');
     const meta = name => document.querySelector('meta[property="og:' + name + '"]').content;
     const url = new URL(meta('url'));
@@ -146,6 +185,7 @@
         if (dataset.stock && dataset.stock !== 'all') url.searchParams.set('stock', dataset.stock);
         if (dataset.storeFilterGroup) url.searchParams.append(dataset.storeFilterGroup, value);
       }
+      updateLinks?.(title, url.href);
       status.textContent = '';
       input.hidden = true;
       image.alt = meta('image:alt');
