@@ -53,7 +53,7 @@ describe('Whole Card Burners staging Worker', () => {
   it('publishes through the card shop preview workflow, with local writes off', () => {
     expect(staging.vars).toMatchObject({
       GITHUB_OWNER: 'aindaco1',
-      GITHUB_REPO: 'whole-card-burners',
+      GITHUB_REPO: 'burners',
       GITHUB_REF: 'main',
       GITHUB_WORKFLOW: 'preview.yml'
     });

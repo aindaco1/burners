@@ -130,7 +130,7 @@ describe('Staging admin', () => {
     let source = readFileSync('_products/' + product.id + '.md', 'utf8');
     const sha = 'a'.repeat(40);
     const github = vi.fn(async (url, init) => {
-      const path = String(url).split('/repos/aindaco1/whole-card-burners/')[1];
+      const path = String(url).split('/repos/aindaco1/burners/')[1];
       if (path?.startsWith('contents/_products/')) {
         if (init.method === 'PUT') return Response.json({commit:{sha},content:{sha:'c'.repeat(40)}});
         return Response.json({type:'file', encoding:'base64', content:Buffer.from(source).toString('base64'), sha:'b'.repeat(40)});

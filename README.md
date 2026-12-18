@@ -8,7 +8,7 @@ Dusty Deen’s sports card graffiti shop. This studio preview starts from [Dust 
 
 [Whole Card Burners on GitHub Pages](https://burners.dustwave.xyz/) is a public design review. Visitors can switch views, filter the six cards, inspect individual works and try the cart. It cannot take payments or collect orders. The source repository is public too, including draft files. Keep unpublished images, personal information and credentials out of Git.
 
-Use the [staging workflow](https://github.com/aindaco1/whole-card-burners/actions/workflows/preview.yml) on main to update Pages after reviewing changes. Pull requests run checks only. The workflow uses Store’s pinned deployment actions, Jekyll, media checks and minifier. Only the files in `dist/pages/` go to Pages. The storefront has no live API or Stripe connection.
+Use the [staging workflow](https://github.com/aindaco1/burners/actions/workflows/preview.yml) on main to update Pages after reviewing changes. Pull requests run checks only. The workflow uses Store’s pinned deployment actions, Jekyll, media checks and minifier. Only the files in `dist/pages/` go to Pages. The storefront has no live API or Stripe connection.
 
 The share button works on the binder and each public card. Copy link and the device share sheet keep the language and selected filters. Filtered links use the binder artwork because Pages serves the same HTML for every query. The two image downloads are a wide poster and a vertical Story.
 
