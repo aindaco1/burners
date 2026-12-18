@@ -12,7 +12,7 @@ for package in site-shell admin-shell; do
   mkdir -p "dist/$directory"
   cp -R "$directory/." "dist/$directory/"
 done
-find dist/shared -type f ! -name '*.js' -delete
+find dist/shared -type f ! -name '*.js' ! -name share-bar.css ! -name share-icons.svg -delete
 find dist/assets -name '*.map' -delete
 npm run assets:minify -- --site-dir dist
 node scripts/package-pages.mjs
