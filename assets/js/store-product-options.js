@@ -145,7 +145,7 @@
         if (dataset.storeFilterGroup) url.searchParams.append(dataset.storeFilterGroup, value);
       }
       window.DustWaveShareBar?.mount(bar, { title, url: url.href }, {
-        icons: bar.dataset.icons, labels: bar.dataset, inline: true,
+        image: { brand: 'Whole Card Burners', background: '#171511', ink: '#ffedbe' }, icons: bar.dataset.icons, labels: bar.dataset, inline: true,
         onShared: () => dialog.close()
       });
       image.alt = meta('image:alt');
