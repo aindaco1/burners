@@ -119,7 +119,7 @@
     }
     [data-native] span { transform:rotate(-2deg); }
   }
-  [data-native], .share-downloads a {
+  [data-native], .share-downloads :is(a,button) {
     font:400 16px/1.1 var(--display); letter-spacing:.02em; text-transform:uppercase;
   }
   [role=status]:not(:empty) { display:block; margin:6px 0; font-size:14px; text-align:center; }
@@ -133,14 +133,17 @@
     }
   }
   .share-downloads {
-    display:flex; margin-top:8px;
-    a { flex:1; padding:4px; gap:10px; overflow-wrap:anywhere; }
+    display:flex; gap:14px; margin-top:18px;
+    [hidden] { display:none; }
+    :is(a,button) { flex:1; padding:6px; gap:10px; overflow-wrap:anywhere; }
+    [data-instagram] { border:2px solid; box-shadow:3px 3px var(--marker); }
+    [data-instagram] svg { width:24px; height:24px; stroke:none; }
     a + a { border-left:1px dashed #928c7f; }
     svg { flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; transform:rotate(-5deg); }
     a + a svg { transform:rotate(5deg); }
     small { display:block; margin-top:2px; font:var(--ledger); letter-spacing:0; }
     @container (max-width: 320px) {
-      a { font-size:15px; gap:4px; flex-direction:column; text-align:center; }
+      :is(a,button) { font-size:15px; gap:6px; flex-direction:column; text-align:center; }
       svg { height:28px; }
     }
   }
@@ -438,18 +441,30 @@ select.store-first-party-cart__input--select {
   .site-footer__meta { grid-column:2; margin:0; }
 }
 
-// Keep all touch targets level, including the final copy control.
+// Keep five targets on each row, even when the native action is present.
 #share .share-actions .dw-share-bar {
-  @container (max-width: 487px) {
-    display: flex;
-    max-width: 264px;
-    > :is(a,button) { flex: 0 0 44px; padding: 0; }
-    [data-native] span { display: none; }
-  }
+  display:flex;
+  max-width:266px;
+  margin-inline:auto;
+  padding-block:6px;
+  > :is(a,button) { flex:0 0 44px; padding:0; }
+  [data-native] span { display:none; }
 }
 #share .dw-share-art {
-  --share-surface: var(--stock);
-  --share-ink: var(--ink);
-  button { border: 1px solid; }
-  [aria-pressed=true] { color: var(--stock); background: var(--ink); }
+  --share-surface:var(--stock);
+  --share-ink:var(--ink);
+  --share-display:var(--display);
+  --share-weight:400;
+  --share-case:uppercase;
+  --share-radius:0;
+  --share-corner:0;
+  --share-action:var(--marker);
+  --share-on-action:var(--ink);
+  box-shadow:5px 5px var(--marker);
+  button { font-size:16px; }
+  .dw-share-heading button { font-size:26px; }
+  .dw-share-formats button, [data-send] { border:2px solid; }
+  [aria-pressed=true] { color:var(--stock); background:var(--ink); }
+  [data-save] { background:var(--marker); color:var(--ink); }
+  [data-link] { text-decoration:underline; }
 }
