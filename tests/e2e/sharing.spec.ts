@@ -75,12 +75,12 @@ test('the Spanish share bar keeps its icons together at the phone breakpoint', a
   await page.goto('/es/');
   await page.locator('.share-open').click();
   const icons = page.locator('.dw-share-bar svg');
-  await expect(icons).toHaveCount(11);
+  await expect(icons).toHaveCount(10);
   await expect.poll(() => icons.evaluateAll(items => items.every(svg => (svg as SVGSVGElement).getBBox().width > 0))).toBe(true);
   for (const width of [320, 544, 1280]) {
     await page.setViewportSize({ width, height: 760 });
     const rows = await icons.evaluateAll(items => items.map(svg => svg.getBoundingClientRect().top));
-    expect([...new Set(rows)].map(top => rows.filter(row => row === top).length)).toEqual(width === 320 ? [6, 5] : [11]);
+    expect([...new Set(rows)].map(top => rows.filter(row => row === top).length)).toEqual([5, 5]);
   }
 });
 
@@ -160,5 +160,35 @@ test('preview markup describes the visible binder and artwork without offering s
   for (const url of ['/admin/', '/es/admin/', '/orders/', '/order-success/', '/404.html']) {
     await page.goto(url);
     await expect(page.locator('meta[property^="og:"], meta[name^="twitter:"], script[type="application/ld+json"], #share')).toHaveCount(0);
+  }
+});
+
+test('one Instagram control uses the prepared Story and leaves Save poster intact', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto('/');
+  for (let n = 0; n < 2; n++) {
+    await page.locator('.share-open').click();
+    await expect(page.locator('#share [data-instagram]')).toHaveCount(1);
+    const prepared = await page.locator('#share [data-story]').count();
+    await expect(page.locator('#share [data-story]')).toBeHidden();
+    await expect(page.getByRole('link', { name: prepared ? /Save poster/ : /Save image/ })).toBeVisible();
+    await page.locator('.share-downloads [data-instagram]').click();
+    await expect(page.locator('[data-save]')).toBeEnabled();
+    if (prepared) {
+      const match = await page.locator('.dw-share-art canvas').evaluate(async (canvas: HTMLCanvasElement) => {
+        const img = new Image();
+        img.src = document.querySelector<HTMLAnchorElement>('[data-story]')!.href;
+        await img.decode();
+        const original = document.createElement('canvas');
+        original.width = 1080;
+        original.height = 1920;
+        original.getContext('2d')!.drawImage(img, 0, 0);
+        return canvas.toDataURL() === original.toDataURL();
+      });
+      expect(match).toBe(true);
+    }
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#share [data-instagram]')).toBeFocused();
+    await page.keyboard.press('Escape');
   }
 });

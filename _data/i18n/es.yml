@@ -875,6 +875,7 @@ burners:
   manual_copy: "Selecciona y copia este enlace"
   save: "Guardar imagen"
   poster: "Guardar póster"
+  image_formats: "Historia o publicación"
   story: "Guardar historia"
   close: "Cerrar"
   filters: "Filtros"

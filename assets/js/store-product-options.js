@@ -127,6 +127,8 @@
     const open = document.querySelector('.share-open');
     const bar = dialog.querySelector('[data-share-bar]');
     const image = dialog.querySelector('img');
+    const downloads = dialog.querySelector('.share-downloads');
+    const story = downloads.querySelector('[data-story]');
     const meta = name => document.querySelector('meta[property="og:' + name + '"]').content;
     const url = new URL(meta('url'));
     const title = meta('title');
@@ -145,10 +147,29 @@
         if (dataset.storeFilterGroup) url.searchParams.append(dataset.storeFilterGroup, value);
       }
       window.DustWaveShareBar?.mount(bar, { title, url: url.href }, {
-        image: { brand: 'Whole Card Burners', background: '#171511', ink: '#ffedbe' }, icons: bar.dataset.icons, labels: bar.dataset, inline: true,
+        image: {
+          brand: 'Whole Card Burners', background: '#f7f4e9', ink: '#191917', accent: '#ff78a8',
+          storySrc: story?.href,
+          src: heading ? document.querySelector('.store-product-card__image')?.src : undefined
+        },
+        icons: bar.dataset.icons, labels: bar.dataset, inline: true,
         onShared: () => dialog.close()
       });
       image.alt = meta('image:alt');
+      // One artwork control beside Save poster or the original photo. Keep
+      // the direct Story download when enhanced sharing isn't available.
+      const instagram = bar.querySelector('[data-instagram]');
+      downloads.querySelector('[data-instagram]')?.remove();
+      if (story) story.hidden = !!instagram;
+      if (instagram) {
+        const label = document.createElement('span');
+        const detail = document.createElement('small');
+        detail.textContent = downloads.dataset.formats;
+        label.append('Instagram', detail);
+        instagram.removeAttribute('aria-label');
+        instagram.append(label);
+        downloads.append(instagram);
+      }
       image.src = meta('image');
       dialog.showModal();
     });
