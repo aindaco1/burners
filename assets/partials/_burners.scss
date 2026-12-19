@@ -88,7 +88,7 @@
 }
 .share-open svg, .dw-share-bar svg { width:19px; height:19px; fill:currentColor; }
 #share {
-  margin:auto; width:min(92vw,510px); padding:12px; background:var(--stock); color:var(--ink);
+  margin:auto; width:min(96vw,532px); max-width:96vw; padding:10px; background:var(--stock); color:var(--ink);
   &::backdrop { background:#000a; }
   .share-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
   strong { font:24px var(--display); text-transform:uppercase; }
@@ -436,4 +436,20 @@ select.store-first-party-cart__input--select {
   .site-footer__content { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start; }
   .site-footer__brand { display:contents; }
   .site-footer__meta { grid-column:2; margin:0; }
+}
+
+// Keep all touch targets level, including the final copy control.
+#share .share-actions .dw-share-bar {
+  @container (max-width: 487px) {
+    display: flex;
+    max-width: 264px;
+    > :is(a,button) { flex: 0 0 44px; padding: 0; }
+    [data-native] span { display: none; }
+  }
+}
+#share .dw-share-art {
+  --share-surface: var(--stock);
+  --share-ink: var(--ink);
+  button { border: 1px solid; }
+  [aria-pressed=true] { color: var(--stock); background: var(--ink); }
 }

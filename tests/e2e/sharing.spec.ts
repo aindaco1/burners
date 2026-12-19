@@ -75,12 +75,12 @@ test('the Spanish share bar keeps its icons together at the phone breakpoint', a
   await page.goto('/es/');
   await page.locator('.share-open').click();
   const icons = page.locator('.dw-share-bar svg');
-  await expect(icons).toHaveCount(10);
+  await expect(icons).toHaveCount(11);
   await expect.poll(() => icons.evaluateAll(items => items.every(svg => (svg as SVGSVGElement).getBBox().width > 0))).toBe(true);
   for (const width of [320, 544, 1280]) {
     await page.setViewportSize({ width, height: 760 });
     const rows = await icons.evaluateAll(items => items.map(svg => svg.getBoundingClientRect().top));
-    expect([...new Set(rows)].map(top => rows.filter(row => row === top).length)).toEqual(width === 320 ? [5, 5] : [10]);
+    expect([...new Set(rows)].map(top => rows.filter(row => row === top).length)).toEqual(width === 320 ? [6, 5] : [11]);
   }
 });
 
