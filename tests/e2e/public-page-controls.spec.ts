@@ -611,6 +611,9 @@ test.describe('Store Public Page Controls', () => {
       await expect(cart).toBeVisible();
       await expect(cart).toContainText('Buggin Out');
       await expect(cart.locator('[data-cart-continue]')).toBeDisabled();
+      await expect(cart.locator('#store-first-party-cart-title')).toHaveCSS('font-family', /Anton/);
+      await expect(cart.locator('.store-first-party-cart__item-image')).toHaveCSS('clip-path', /polygon/);
+      await expect(cart.locator('.store-first-party-cart__summary-row--total strong')).toHaveCSS('background-color', 'rgb(255, 120, 168)');
       await expect(cart.locator('input[type="email"]')).toHaveCount(0);
       await expect(cart.getByRole('group', { name: /Buggin Out/ }).getByRole('spinbutton')).toHaveValue('1');
       await expect(cart.locator('[data-remove-item]')).toHaveAccessibleName(/Buggin Out/);

@@ -694,16 +694,15 @@ email:
     footer: You are receiving this because this email address is attached to an event or RSVP order from %{platform}.
   store_event_followup:
     fallback_title: your event
-    preheader: Thanks for showing up for independent film and helping Dust Wave keep going.
     heading: You showed up -- and that matters.
     thanks: Thanks for coming to %{event}. Seriously.
     gathering: A roomful of people choosing to experience weird, handmade, independent work together -- that’s the whole point.
     mission_link_intro: Every ticket and RSVP helps
     mission_link_tail: keep going.
-    mission_fallback: We make films, put on screenings, and try to clear a little more room for ambitious work outside the usual industry machinery. We’re proud practitioners of DIY -- but even **DIY ain't cheap.** Just by showing up, you helped.
+    mission_fallback: Thanks for supporting independent art and the people who make it.
     project_fallback_name: the project page
     support_heading: Want to help keep this thing going?
-    support_body: Movies cost money. So do rooms, equipment, insurance, crew meals, and the thousand unglamorous things between “what if?” and “we made it.”
+    support_body: Your support helps cover materials, space and the time it takes to make new work.
     support_ways_intro: "There’s not one right way to help (but here are some suggestions):"
     shop_link: Pick up something from the %{company} Shop
     project_link: Back an active project on %{platform}
@@ -717,8 +716,8 @@ email:
     monthly_cta: Support monthly
     support_disclosure: Support payments are processed by Stripe and are not tax-deductible charitable contributions.
     newsletter_heading: Money not in the cards right now? No sweat.
-    newsletter_body: The newsletter is where we share new films, screenings, behind-the-scenes experiments, and assorted Dust Wave shenanigans.
-    newsletter_cta: Keep up with the shenanigans
+    newsletter_body: Get updates from %{company} about new work and upcoming events.
+    newsletter_cta: Subscribe to the newsletter
     single_message: This is the only post-event email we will send you about %{event}.
     commercial_disclosure: This message includes optional ways to financially support %{company}.
     unsubscribe: Opt out of optional Store emails

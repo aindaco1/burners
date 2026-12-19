@@ -4392,7 +4392,7 @@
                 ? `<p id="store-first-party-cart-title" class="store-first-party-cart__section-label store-first-party-cart__section-label--header">${escapeHtml(getRuntimeMessage('cart.checkout', 'Checkout'))}</p>`
                 : `<p id="store-first-party-cart-title" class="store-first-party-cart__section-label store-first-party-cart__section-label--header">${escapeHtml(getRuntimeMessage('cart.yourCart', 'Your cart'))}</p>`}
             </div>
-            <button type="button" class="store-first-party-cart__close" data-cart-close aria-label="${escapeAttribute(getRuntimeMessage('cart.closeCart', 'Close cart'))}" data-cart-dialog-initial-focus>X</button>
+            <button type="button" class="store-first-party-cart__close" data-cart-close aria-label="${escapeAttribute(getRuntimeMessage('cart.closeCart', 'Close cart'))}" data-cart-dialog-initial-focus>×</button>
           </header>
           <div class="store-first-party-cart__body">
             ${bodyMarkup}

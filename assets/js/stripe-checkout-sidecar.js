@@ -22,6 +22,7 @@
     const radiusMd = readThemeVar('--store-radius-md', '10px');
     const colorPrimary = readThemeVar('--store-color-primary', '#101215');
     const colorPrimaryHover = readThemeVar('--store-color-primary-hover', colorPrimary);
+    const marker = readThemeVar('--store-color-primary-soft', colorPrimary);
     const colorText = readThemeVar('--store-ink-default', '#252930');
     const colorTextStrong = readThemeVar('--store-ink-strong', '#101215');
     const colorTextMuted = readThemeVar('--store-ink-muted', '#5d6573');
@@ -70,7 +71,7 @@
         },
         '.Input:focus': {
           borderColor: colorPrimary,
-          boxShadow: '0 0 0 1px ' + colorPrimary
+          boxShadow: '0 0 0 1px ' + colorPrimary + ', 3px 3px 0 ' + marker
         },
         '.Label': {
           fontWeight: '700',
@@ -90,7 +91,7 @@
         '.Tab--selected': {
           backgroundColor: colorSurfacePage,
           border: '2px solid ' + colorPrimary,
-          boxShadow: 'none'
+          boxShadow: '3px 3px 0 ' + marker
         },
         '.TabLabel': {
           color: colorTextSoft,

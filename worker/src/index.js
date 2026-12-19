@@ -24,6 +24,7 @@ import { PAY_WHAT_YOU_WANT, normalizeProductPricing } from './product-pricing.js
  *   POST /shipping/quote         - Quote Store shipping
  *   POST /tax/quote              - Quote Store tax
  *   GET  /abandoned-cart/unsubscribe - Suppress Store checkout reminder emails
+ *   POST /abandoned-cart/unsubscribe - One-click suppress Store checkout reminder emails
  *   GET  /event-followup/unsubscribe - Suppress optional Store promotional emails
  *   POST /event-followup/unsubscribe - One-click suppress optional Store promotional emails
  *   GET  /abandoned-cart/resume  - Restore a signed Store checkout reminder snapshot
@@ -101,6 +102,8 @@ import {
   getCheckoutProvider,
   getCheckoutUiMode,
   getSiteBase,
+  getStorePalette,
+  getPlatformName,
   getWorkerBase,
 } from './provider-config.js';
 import { normalizeShippingDestination, quoteStoreShipment } from './shipping.js';
@@ -3581,7 +3584,7 @@ export const storeWorker = {
         return withObservedOperation(env, ctx, 'store_checkout_intent', () => handleStoreCheckoutIntent(request, env, ctx));
       }
 
-      if (path === '/abandoned-cart/unsubscribe' && method === 'GET') {
+      if (path === '/abandoned-cart/unsubscribe' && (method === 'GET' || method === 'POST')) {
         return handleAbandonedCartUnsubscribe(request, env);
       }
 
@@ -5105,29 +5108,9 @@ function getAbandonedCartResumeUrl(env, token) {
   return url.toString();
 }
 
-function abandonedCartHtmlResponse(title, body, status = 200) {
-  return new Response(`<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
-  <title>${escapeXml(title)}</title>
-</head>
-	<body class="admin-store-product-preview-body">
-  <main>
-    <h1>${escapeXml(title)}</h1>
-    <p>${escapeXml(body)}</p>
-  </main>
-</body>
-</html>`, {
-    status,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': PRIVATE_NO_STORE_CACHE_CONTROL,
-      ...SECURITY_HEADERS
-    }
-  });
+function emailPreferenceResponse(env, title, notice, status = 200) {
+  const html = buildPrivateStoreDocument({ env, pageTitle: title, heading: title, notice });
+  return privateStoreHtmlResponse(html, status, env, 'en');
 }
 
 function buildAbandonedCartResumeItem(item = {}) {
@@ -5606,13 +5589,13 @@ async function processAbandonedCartFollowups(env, now = new Date()) {
 
 async function handleAbandonedCartUnsubscribe(request, env) {
   if (!env?.STORE_STATE) {
-    return abandonedCartHtmlResponse('Reminder unavailable', 'Reminder unsubscribe storage is not configured.', 503);
+    return emailPreferenceResponse(env, 'Reminder unavailable', 'Reminder unsubscribe storage is not configured.', 503);
   }
   const url = new URL(request.url);
   const token = String(url.searchParams.get('t') || '').trim();
   const verified = token ? await verifyAbandonedCartToken(env, token) : null;
   if (!verified?.ok || verified.payload?.scope !== ABANDONED_CART_TOKEN_SCOPE_UNSUBSCRIBE || !verified.payload?.emailHash) {
-    return abandonedCartHtmlResponse('Reminder link expired', verified?.error || 'This reminder link is invalid or expired.', verified?.status || 400);
+    return emailPreferenceResponse(env, 'Reminder link expired', verified?.error || 'This reminder link is invalid or expired.', verified?.status || 400);
   }
 
   const emailHash = String(verified.payload.emailHash || '').trim().toLowerCase();
@@ -5627,12 +5610,12 @@ async function handleAbandonedCartUnsubscribe(request, env) {
     await deleteAbandonedCheckoutFollowup(env, verified.payload.orderToken, { reason: 'unsubscribed' });
   }
 
-  return abandonedCartHtmlResponse('Reminder unsubscribed', 'You will not receive this checkout reminder.');
+  return emailPreferenceResponse(env, 'Reminder unsubscribed', 'You will not receive this checkout reminder.');
 }
 
 async function handleStoreEventFollowupUnsubscribe(request, env) {
   if (!env?.STORE_STATE) {
-    return abandonedCartHtmlResponse('Preference unavailable', 'Email preference storage is not configured.', 503);
+    return emailPreferenceResponse(env, 'Preference unavailable', 'Email preference storage is not configured.', 503);
   }
   const url = new URL(request.url);
   const token = String(url.searchParams.get('t') || '').trim();
@@ -5643,16 +5626,17 @@ async function handleStoreEventFollowupUnsubscribe(request, env) {
     !verified.payload?.emailHash ||
     !normalizeAbandonedCartEmail(verified.payload?.email)
   ) {
-    return abandonedCartHtmlResponse('Preference link expired', verified?.error || 'This preference link is invalid or expired.', verified?.status || 400);
+    return emailPreferenceResponse(env, 'Preference link expired', verified?.error || 'This preference link is invalid or expired.', verified?.status || 400);
   }
   const result = await suppressPromotionalEmail(env, verified.payload.email, {
     source: 'event_followup_unsubscribe',
     reason: 'recipient_opt_out'
   });
   if (!result.suppressed) {
-    return abandonedCartHtmlResponse('Preference unavailable', 'We could not save this email preference.', 503);
+    return emailPreferenceResponse(env, 'Preference unavailable', 'We could not save this email preference.', 503);
   }
-  return abandonedCartHtmlResponse(
+  return emailPreferenceResponse(
+    env,
     'You are opted out',
     'You will not receive optional or promotional Store emails. Receipts, tickets, security messages, and essential order updates are unaffected.'
   );
@@ -8092,39 +8076,41 @@ function formatStoreCheckInTimestamp(value, env = {}, preferredLang = DEFAULT_I1
   }
 }
 
-function storeCheckInPageStyles() {
+function privateStorePageStyles(env) {
+  const { textColor, surfaceColor, mutedTextColor, markerColor } = getStorePalette(env);
   return `
-    :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    :root { color-scheme: light; font-family: Inter, Arial, sans-serif; --ink: ${textColor}; --stock: ${surfaceColor}; --marker: ${markerColor}; --muted: ${mutedTextColor}; }
     * { box-sizing: border-box; }
-    html { background: #f0f1ed; color: #252930; }
+    html { background: var(--stock); color: var(--ink); }
     body { margin: 0; min-width: 0; min-height: 100svh; padding: clamp(1rem, 5vw, 3rem); display: grid; place-items: center; }
     main { width: min(100%, 44rem); min-width: 0; }
-    .card { min-width: 0; overflow: hidden; padding: clamp(1.25rem, 5vw, 3rem); background: #fff; border: 3px solid #101215; border-radius: 1rem; box-shadow: 0 1rem 3rem rgba(16, 18, 21, .12); }
-    .eyebrow { margin: 0 0 .75rem; color: #5d6573; font-size: .78rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
-    .status { display: inline-flex; max-width: 100%; align-items: center; gap: .45rem; margin: 0 0 1rem; padding: .45rem .7rem; border: 2px solid currentColor; border-radius: 999px; font-size: .9rem; font-weight: 800; overflow-wrap: anywhere; }
+    .card { min-width: 0; overflow: hidden; padding: clamp(1.25rem, 5vw, 3rem); background: #fff; border: 3px solid var(--ink); box-shadow: 6px 6px var(--marker); }
+    .eyebrow { margin: 0 0 .75rem; color: var(--muted); font: bold .8rem/1.4 "Courier New", monospace; letter-spacing: .14em; text-transform: uppercase; }
+    .status { display: inline-flex; max-width: 100%; align-items: center; gap: .45rem; margin: 0 0 1rem; padding: .45rem .7rem; border: 2px solid currentColor; transform: rotate(-2deg); font-size: .9rem; font-weight: 800; overflow-wrap: anywhere; }
     .status--valid { color: #17683a; background: #eef9f2; }
     .status--used { color: #7b4b00; background: #fff7e8; }
     .status--error { color: #9b1c1c; background: #fff0f0; }
-    h1 { max-width: 100%; margin: 0; color: #101215; font-size: clamp(2rem, 8vw, 4.5rem); line-height: .98; letter-spacing: -.035em; overflow-wrap: anywhere; }
+    h1 { max-width: 100%; margin: 0; color: var(--ink); font: bold clamp(1.75rem, 6vw, 3rem)/1.1 Impact, "Arial Narrow", sans-serif; overflow-wrap: anywhere; }
     .event { max-width: 100%; margin: 1.25rem 0 0; font-size: clamp(1.2rem, 4vw, 1.65rem); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
-    .variant { margin: .4rem 0 0; color: #5d6573; font-size: 1rem; overflow-wrap: anywhere; }
-    dl { min-width: 0; margin: 2rem 0 0; display: grid; gap: 0; border-top: 1px solid #d2d7df; }
-    .detail { min-width: 0; padding: .9rem 0; display: grid; gap: .25rem; border-bottom: 1px solid #d2d7df; }
-    dt { color: #5d6573; font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .variant { margin: .4rem 0 0; color: var(--muted); font-size: 1rem; overflow-wrap: anywhere; }
+    dl { min-width: 0; margin: 2rem 0 0; display: grid; gap: 0; border-top: 1px dashed var(--muted); }
+    .detail { min-width: 0; padding: .9rem 0; display: grid; gap: .25rem; border-bottom: 1px dashed var(--muted); }
+    dt { color: var(--muted); font: bold .8rem/1.4 "Courier New", monospace; letter-spacing: .08em; text-transform: uppercase; }
     dd { min-width: 0; margin: 0; font-size: 1rem; line-height: 1.45; overflow-wrap: anywhere; word-break: break-word; }
     .reference { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; font-size: .92rem; }
-    .notice { max-width: 100%; margin: 1.5rem 0 0; padding: 1rem; background: #f0f1ed; border-radius: .6rem; color: #4d5562; line-height: 1.5; overflow-wrap: anywhere; }
+    .notice { max-width: 100%; margin: 1.5rem 0 0; padding: 1rem; background: var(--stock); border-left: 4px solid var(--marker); color: var(--ink); line-height: 1.5; overflow-wrap: anywhere; }
     .actions { margin: 1.5rem 0 0; }
-    .actions a { display: inline-flex; max-width: 100%; min-height: 2.75rem; align-items: center; justify-content: center; padding: .7rem 1rem; color: #fff; background: #101215; border: 2px solid #101215; border-radius: .4rem; font-weight: 800; text-align: center; text-decoration: none; overflow-wrap: anywhere; }
-    .actions a:hover { color: #101215; background: #fff; }
-    .actions a:focus-visible { outline: 3px solid #101215; outline-offset: 3px; }
+    .actions a { display: inline-flex; max-width: 100%; min-height: 2.75rem; align-items: center; justify-content: center; padding: .7rem 1rem; color: #fff; background: var(--ink); border: 2px solid var(--ink); box-shadow: 3px 3px var(--marker); font-weight: 800; text-align: center; text-decoration: none; overflow-wrap: anywhere; }
+    .actions a:hover { color: var(--ink); background: var(--marker); }
+    .actions a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
     @media (min-width: 40rem) {
       .detail { grid-template-columns: minmax(7rem, 9rem) minmax(0, 1fr); align-items: baseline; gap: 1rem; }
     }
   `;
 }
 
-function buildStoreCheckInDocument({
+function buildPrivateStoreDocument({
+  env = {},
   lang = DEFAULT_I18N_LANG,
   pageTitle = '',
   statusLabel = '',
@@ -8153,14 +8139,14 @@ function buildStoreCheckInDocument({
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow, noarchive">
   <title>${escapeXml(pageTitle)}</title>
-  <style>${storeCheckInPageStyles()}</style>
+  <style>${privateStorePageStyles(env)}</style>
 </head>
 <body>
   <main>
-    <section class="card" aria-labelledby="check-in-heading">
-      <p class="eyebrow">${escapeXml(pageTitle)}</p>
-      <p class="status status--${normalizedTone}">${escapeXml(statusLabel)}</p>
-      <h1 id="check-in-heading">${escapeXml(heading)}</h1>
+    <section class="card" aria-labelledby="page-heading">
+      <p class="eyebrow">${escapeXml(getPlatformName(env))}${pageTitle !== heading ? ` · ${escapeXml(pageTitle)}` : ''}</p>
+      ${statusLabel ? `<p class="status status--${normalizedTone}">${escapeXml(statusLabel)}</p>` : ''}
+      <h1 id="page-heading">${escapeXml(heading)}</h1>
       ${eventName ? `<p class="event">${escapeXml(eventName)}</p>` : ''}
       ${variantLabel ? `<p class="variant">${escapeXml(variantLabel)}</p>` : ''}
       ${detailMarkup ? `<dl>${detailMarkup}</dl>` : ''}
@@ -8214,7 +8200,8 @@ async function storeFulfillmentErrorResponse(request, env, route, error, status 
         ? t('check_in.pending_error', 'This order is not ready for ticket verification yet.')
         : t('check_in.invalid_error', 'This ticket link is invalid. Open the latest ticket from the order page.');
   const pageTitle = t('check_in.error_title', 'Unable to verify ticket');
-  const html = buildStoreCheckInDocument({
+  const html = buildPrivateStoreDocument({
+    env,
     lang,
     pageTitle,
     statusLabel: pageTitle,
@@ -8278,7 +8265,8 @@ async function handleStoreCheckIn(request, env, storedOrder = {}, item = {}, ite
   const eventLocation = [event?.venue, event?.address].filter(Boolean).join(' · ');
   const holder = String(storedOrder.orderDraft?.customer?.name || '').trim();
   const checkedInAt = formatStoreCheckInTimestamp(checkIn.checkedInAt, env, lang);
-  const html = buildStoreCheckInDocument({
+  const html = buildPrivateStoreDocument({
+    env,
     lang,
     pageTitle,
     statusLabel: checkIn.checkedIn
@@ -19911,7 +19899,7 @@ export {
   buildAdminStoreOrdersWorkersCachePurgeRequest,
   buildAdminStoreOrdersWorkersCacheProps,
   buildAdminStoreProductPreviewHtml,
-  buildStoreCheckInDocument,
+  buildPrivateStoreDocument as buildStoreCheckInDocument,
   buildStoreTicketEmailArtifacts,
   buildStoreTicketSvg,
   buildStoreOrderAdminNotificationPayloads,
@@ -19928,6 +19916,7 @@ export {
   storeAttendeeRowsCsv,
   workersCacheEnabledForAdminStoreOrders,
   storeOrderReconciliationRowsCsv,
+  processAbandonedCartFollowups,
   processStoreEventReminders,
   processStoreEventFollowups,
   reconcileStoreEventFollowupAudiences,

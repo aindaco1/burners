@@ -40,6 +40,7 @@ describe('stripe checkout sidecar helper', () => {
 
   it('mounts a payment element and optional shipping address element from Stripe custom checkout using theme vars', async () => {
     document.documentElement.style.setProperty('--store-color-primary', '#654321');
+    document.documentElement.style.setProperty('--store-color-primary-soft', '#ff78a8');
     document.documentElement.style.setProperty('--store-color-primary-hover', '#102f52');
     document.documentElement.style.setProperty('--store-ink-default', '#223344');
     document.documentElement.style.setProperty('--store-ink-strong', '#101820');
@@ -156,7 +157,7 @@ describe('stripe checkout sidecar helper', () => {
             },
             '.Input:focus': {
               borderColor: '#654321',
-              boxShadow: '0 0 0 1px #654321'
+              boxShadow: '0 0 0 1px #654321, 3px 3px 0 #ff78a8'
             },
             '.Label': {
               fontWeight: '700',
@@ -176,7 +177,7 @@ describe('stripe checkout sidecar helper', () => {
             '.Tab--selected': {
               backgroundColor: '#ece6dc',
               border: '2px solid #654321',
-              boxShadow: 'none'
+              boxShadow: '3px 3px 0 #ff78a8'
             },
             '.TabLabel': {
               color: '#7a8696',

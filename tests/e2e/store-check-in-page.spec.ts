@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { readWorkerConfig } from '../unit/helpers/config';
 import { buildStoreCheckInDocument } from '../../worker/src/index.js';
 import { expectNoHorizontalOverflow } from './helpers/mobile';
 
@@ -10,6 +11,7 @@ const longReference = [
 const orderEmail = `${'buyer'.repeat(12)}@${'example'.repeat(8)}.com`;
 
 const checkInHtml = buildStoreCheckInDocument({
+  env: readWorkerConfig().vars,
   lang: 'es',
   pageTitle: 'Verificación de boleto',
   statusLabel: 'Boleto válido',
@@ -47,6 +49,7 @@ test.describe('Store ticket check-in page', () => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await page.setContent(checkInHtml);
 
+      await expect(page.locator('.eyebrow')).toContainText('Whole Card Burners');
       await expect(page.getByRole('heading', { name: 'Este boleto es válido.' }), viewport.name).toBeVisible();
       await expect(page.getByText(longReference), viewport.name).toBeVisible();
       await expect(page.getByText(orderEmail, { exact: true }), viewport.name).toBeVisible();

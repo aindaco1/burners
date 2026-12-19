@@ -1,3 +1,4 @@
+import { prepareResendEmail } from '../../shared/dust-wave-platform/packages/worker-core/src/email.js';
 import { firstReadableTextColor } from '../../shared/dust-wave-platform/packages/worker-core/src/color-contrast.js';
 import { callSoftwareBilling } from './software-billing.js';
 /**
@@ -6,19 +7,16 @@ import { callSoftwareBilling } from './software-billing.js';
 
 import {
   DEFAULT_SITE_BASE,
-  getEmailBorderColor,
+  getEmailPrimaryColor,
   getEmailButtonRadius,
   getEmailFontFamily,
   getEmailHeadingFontFamily,
   getEmailLogoPath,
-  getEmailMutedTextColor,
-  getEmailPrimaryColor,
-  getEmailSurfaceColor,
-  getEmailTextColor,
   getOrdersEmailFrom,
   getPlatformCompanyName,
   getPlatformName,
   getSiteBase,
+  getStorePalette,
   getSupportEmail,
   getUpdatesEmailFrom
 } from './provider-config.js';
@@ -102,6 +100,7 @@ function decodeHtmlEntities(value) {
 function buildPlainTextFromHtml(html) {
   return decodeHtmlEntities(
     String(html ?? '')
+      .replace(/<head>[\s\S]*?<\/head>/gi, '')
       .replace(/<style[\s\S]*?<\/style>/gi, '')
       .replace(/<script[\s\S]*?<\/script>/gi, '')
       .replace(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_match, href, text) => {
@@ -123,8 +122,9 @@ function normalizeLang(value, fallback = DEFAULT_I18N_LANG) {
   return normalizeStoreLang(value, fallback);
 }
 
-async function getEmailTranslator(env, preferredLang) {
-  return getStoreTranslator(env, preferredLang, 'email');
+async function getEmailContext(env, preferredLang) {
+  const { lang, t } = await getStoreTranslator(env, preferredLang, 'email');
+  return { t, theme: getEmailTheme(env, lang) };
 }
 
 function getLocalizedPath(path, preferredLang = DEFAULT_I18N_LANG) {
@@ -226,7 +226,8 @@ function emailListUnsubscribeHeaders(unsubscribeUrl, siteBaseOrEnv) {
   };
 }
 
-function getEmailTheme(env = {}) {
+function getEmailTheme(env, lang) {
+  const palette = getStorePalette(env);
   const primaryColor = getEmailPrimaryColor(env);
   const siteBase = getResolvedSiteBase(env);
   const logoPath = getEmailLogoPath(env);
@@ -237,55 +238,56 @@ function getEmailTheme(env = {}) {
     platformName: safeEmailHeaderText(getEmailPlatformDisplayName(env)),
     siteHomeUrl: safeSiteUrl('/', siteBase),
     logoUrl,
-    supportEmail: safeEmailHeaderText(getSupportEmail(env)),
     fontFamily: escapeHtml(getEmailFontFamily(env)),
     headingFontFamily: escapeHtml(getEmailHeadingFontFamily(env)),
-    textColor: escapeHtml(getEmailTextColor(env)),
-    mutedTextColor: escapeHtml(getEmailMutedTextColor(env)),
-    surfaceColor: escapeHtml(getEmailSurfaceColor(env)),
-    borderColor: escapeHtml(getEmailBorderColor(env)),
+    lang,
+    ...palette,
     primaryColor: escapeHtml(primaryColor),
+    markerTextColor: firstReadableTextColor(palette.markerColor, [palette.textColor, '#000000', '#ffffff']),
     buttonRadius: escapeHtml(getEmailButtonRadius(env)),
     primaryTextColor: firstReadableTextColor(primaryColor, ['#ffffff', '#111111', '#000000']) ?? '#ffffff'
   };
 }
 
-function getEmailBodyStyle(theme) {
-  return `font-family: ${theme.fontFamily}; line-height: 1.6; color: ${theme.textColor}; max-width: 600px; margin: 0 auto; padding: 20px;`;
-}
-
 function getEmailCardStyle(theme, extras = '') {
-  return `background: ${theme.surfaceColor}; border-radius: 8px; padding: 20px; margin-bottom: 24px;${extras ? ` ${extras}` : ''}`;
+  return `background: ${theme.surfaceColor}; border-top: 2px solid ${theme.textColor}; padding: 16px; margin-bottom: 20px;${extras ? ` ${extras}` : ''}`;
 }
 
 function getEmailPrimaryButtonStyle(theme, extras = '') {
-  return `display: inline-block; background: ${theme.primaryColor}; color: ${theme.primaryTextColor}; padding: 12px 24px; text-decoration: none; border-radius: ${theme.buttonRadius}; font-weight: 600;${extras ? ` ${extras}` : ''}`;
+  return `display: inline-block; background: ${theme.primaryColor}; color: ${theme.primaryTextColor}; box-sizing: border-box; max-width: 100%; padding: 12px 24px; text-decoration: none; border-radius: ${theme.buttonRadius}; font-weight: 700; border-bottom: 4px solid ${theme.markerColor};${extras ? ` ${extras}` : ''}`;
 }
 
 function getEmailFooterStyle(theme) {
-  return `border-top: 1px solid ${theme.borderColor}; padding-top: 20px; font-size: 12px; color: ${theme.mutedTextColor};`;
+  return `border-top: 1px dashed ${theme.borderColor}; padding-top: 16px; font-size: 13px; color: ${theme.mutedTextColor};`;
 }
 
-function renderEmailHeader(theme, heading, {
-  emoji = '',
-  headingColor = '',
-  logoHref = '',
-  logoAlt = '',
-  logoMaxSize = 88
-} = {}) {
-  const safeLogoHref = safeExternalUrl(logoHref, theme.siteBase) || theme.siteHomeUrl;
-  const safeLogoSize = Math.max(48, Math.min(180, Number(logoMaxSize) || 88));
-  const logo = theme.logoUrl
-    ? `<p style="margin: 0 0 16px 0;"><a href="${escapeHtml(safeLogoHref)}" style="text-decoration: none;"><img src="${escapeHtml(theme.logoUrl)}" alt="${escapeHtml(logoAlt || theme.platformName)}" style="display: inline-block; max-width: ${safeLogoSize}px; max-height: ${safeLogoSize}px; width: auto; height: auto;"></a></p>`
-    : '';
-  const emojiBlock = emoji ? `<div style="font-size: 48px; margin-bottom: 16px;">${emoji}</div>` : '';
-  const resolvedHeadingColor = headingColor ? ` color: ${headingColor};` : '';
-  return `
-  <div style="text-align: center; margin-bottom: 32px;">
-    ${logo}
-    ${emojiBlock}
-    <h1 style="margin: 0; font-size: 24px; font-family: ${theme.headingFontFamily};${resolvedHeadingColor}">${heading}</h1>
-  </div>`;
+// Keep identity and actions readable even when a client blocks images and web fonts.
+function renderEmail(theme, heading, content, { logoHref, logoAlt, styles = '' } = {}) {
+  const name = escapeHtml(logoAlt || theme.platformName);
+  const href = safeExternalUrl(logoHref, theme.siteBase) || theme.siteHomeUrl;
+  const brand = theme.logoUrl
+    ? `<a href="${escapeHtml(href)}"><img src="${escapeHtml(theme.logoUrl)}" alt="${name}" style="max-width: 128px; max-height: 88px; height: auto;"></a>`
+    : `<span style="display: inline-block; padding: 4px 9px; background: ${theme.markerColor}; color: ${theme.markerTextColor}; font-family: 'Courier New', monospace; font-size: 15px; font-weight: 700; text-transform: uppercase;">${name}</span>`;
+  const title = escapeHtml(heading);
+  const locale = `lang="${theme.lang}" dir="ltr"`;
+  return `<!DOCTYPE html>
+<html ${locale}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${title}</title>
+  ${styles}
+</head>
+<body style="margin: 0;">
+<div ${locale} style="max-width: 600px; margin: 0 auto; padding: 20px; background: #ffffff; color: ${theme.textColor}; font-family: ${theme.fontFamily}; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; word-wrap: break-word;">
+  <div style="margin-bottom: 16px;">
+    ${brand}
+    <h1 style="margin: 16px 0 0; font-family: ${theme.headingFontFamily}; font-size: 28px; line-height: 1.15; color: ${theme.textColor};">${title}</h1>
+  </div>
+  ${content}
+</div>
+</body>
+</html>`;
 }
 
 function formatCurrency(cents) {
@@ -344,7 +346,7 @@ function renderEmailTextWithLink(value, linkText, href, theme) {
   return escaped.split(escapedPhrase).join(linkedPhrase);
 }
 
-function renderStoreOrderItems(items = [], t = (_key, fallback) => fallback, theme = getEmailTheme(), options = {}) {
+function renderStoreOrderItems(items = [], t = (_key, fallback) => fallback, theme, options = {}) {
   const orderUrl = String(options.orderUrl || '').trim();
   const orderPageLabel = String(options.orderPageLabel || '').trim();
   const rows = (Array.isArray(items) ? items : []).map((item) => {
@@ -370,7 +372,7 @@ function renderStoreOrderItems(items = [], t = (_key, fallback) => fallback, the
       : '';
 
     return `
-    <div style="padding: 12px 0; border-top: 1px solid ${theme.borderColor};">
+    <div style="padding: 12px 0; border-top: 1px dashed ${theme.borderColor};">
       <p style="margin: 0; color: ${theme.textColor};">
         <strong>${title}${variant}</strong>
         <span style="float: right;">${formatCurrency(subtotalCents)}</span>
@@ -416,12 +418,10 @@ function emailDryRunEnabled(env = {}) {
 }
 
 function buildResendPayload(env, payload) {
-  const replyTo = String(getSupportEmail(env) || '').trim();
-  return {
+  return prepareResendEmail({
     ...payload,
-    text: payload.text || buildPlainTextFromHtml(payload.html || ''),
-    ...(payload.reply_to || replyTo ? { reply_to: payload.reply_to || replyTo } : {})
-  };
+    text: payload.text || buildPlainTextFromHtml(payload.html || '')
+  }, { replyTo: getSupportEmail(env) });
 }
 
 export { ResendApiError };
@@ -489,9 +489,9 @@ async function sendResendEmail(env, payload, { errorLabel = 'Resend error', fail
   });
 }
 
-function softwareManagementLink(theme, t, orderToken, lang) {
+function softwareManagementLink(theme, t, orderToken) {
   if (!orderToken) return '';
-  const url = safeSiteUrl(`${getLocalizedPath('/order-success/', normalizeLang(lang))}?orderToken=${encodeURIComponent(orderToken)}`, theme.siteBase);
+  const url = safeSiteUrl(`${getLocalizedPath('/order-success/', theme.lang)}?orderToken=${encodeURIComponent(orderToken)}`, theme.siteBase);
   return `<p><a href="${escapeHtml(url)}" style="${getEmailPrimaryButtonStyle(theme)}">${escapeHtml(t('software_license.manage'))}</a></p>`;
 }
 
@@ -499,17 +499,15 @@ export async function sendSoftwareLicenseEmail(env, { email, grantId, orderToken
   configureEmailLogging(env);
   const grant = orderToken ? await callSoftwareBilling(env, orderToken, 'recover', { lineId }) : await callComplimentaryLicenses(env, 'recover', { id: grantId });
   if (!grant.key || grant.email !== email) throw new Error('Issued license unavailable');
-  const { t } = await getEmailTranslator(env, preferredLang);
-  const theme = getEmailTheme(env);
+  const { t, theme } = await getEmailContext(env, preferredLang);
   const heading = t('software_license.heading', 'Your ASCII VJ Remix license');
-  const html = `<body style="${getEmailBodyStyle(theme)}">
-    ${renderEmailHeader(theme, escapeHtml(heading))}
+  const html = renderEmail(theme, heading, `
     <div style="${getEmailCardStyle(theme)}">
       <p>${escapeHtml(t('software_license.body', 'Open Software license in ASCII VJ Remix and enter this key to access covered updates.'))}</p>
       <p><code>${escapeHtml(grant.key)}</code></p>
       <p>${escapeHtml(t('software_license.offline', 'Your installed app keeps working when update coverage ends. Keep this email for recovery.'))}</p>
-      ${softwareManagementLink(theme, t, orderToken, preferredLang)}
-    </div></body>`;
+      ${softwareManagementLink(theme, t, orderToken)}
+    </div>`);
   await sendResendEmail(env, { from: safeEmailHeaderText(getOrdersEmailFrom(env)), to: email,
     subject: safeEmailHeaderText(buildEmailSubject(heading, theme.platformName)), html }, { errorLabel: 'Resend error (software license)' });
   return { sent: true };
@@ -517,11 +515,15 @@ export async function sendSoftwareLicenseEmail(env, { email, grantId, orderToken
 
 export async function sendSoftwareBillingEmail(env, { email, orderToken, event, preferredLang } = {}) {
   if (!['renewed', 'payment_failed', 'refunded', 'cancelled'].includes(event)) throw new Error('Invalid software notice');
-  const { t } = await getEmailTranslator(env, preferredLang);
-  const theme = getEmailTheme(env);
+  const { t, theme } = await getEmailContext(env, preferredLang);
   const heading = t('software_billing.heading', 'Your software subscription');
   const copy = t(`software_billing.${event}`);
-  const html = `<body style="${getEmailBodyStyle(theme)}">${renderEmailHeader(theme, escapeHtml(heading))}<div style="${getEmailCardStyle(theme)}"><p>${escapeHtml(copy)}</p><p>${escapeHtml(t('software_license.offline'))}</p>${softwareManagementLink(theme, t, orderToken, preferredLang)}</div></body>`;
+  const html = renderEmail(theme, heading, `
+    <div style="${getEmailCardStyle(theme)}">
+      <p>${escapeHtml(copy)}</p>
+      <p>${escapeHtml(t('software_license.offline'))}</p>
+      ${softwareManagementLink(theme, t, orderToken)}
+    </div>`);
   await sendResendEmail(env, { from: safeEmailHeaderText(getOrdersEmailFrom(env)), to: email, subject: safeEmailHeaderText(buildEmailSubject(heading, theme.platformName)), html }, { errorLabel: 'Resend error (software billing)' });
   return { sent: true };
 }
@@ -530,9 +532,7 @@ export async function sendAdminLoginEmail(env, { email, loginUrl, lang } = {}) {
   configureEmailLogging(env);
   if (!env?.RESEND_API_KEY) return { sent: false, reason: 'RESEND_API_KEY not configured' };
 
-  const normalizedLang = normalizeLang(lang);
-  const { t } = await getEmailTranslator(env, normalizedLang);
-  const theme = getEmailTheme(env);
+  const { t, theme } = await getEmailContext(env, lang);
   const platformName = safeEmailHeaderText(theme.platformName) || 'Store';
   const from = safeEmailHeaderText(getUpdatesEmailFrom(env) || getOrdersEmailFrom(env));
   const subject = safeEmailHeaderText(buildEmailSubject(t('subjects.admin_login', 'Admin sign-in link'), platformName));
@@ -541,17 +541,14 @@ export async function sendAdminLoginEmail(env, { email, loginUrl, lang } = {}) {
   const cta = t('admin_login.cta', 'Open admin');
   const footer = t('admin_login.footer', 'Someone requested access to the admin dashboard with this email address.');
 
-  const html = `
-  <body style="${getEmailBodyStyle(theme)}">
-  ${renderEmailHeader(theme, escapeHtml(heading))}
+  const html = renderEmail(theme, heading, `
   <div style="${getEmailCardStyle(theme)}">
     <p style="margin: 0 0 16px 0; font-size: 15px; color: ${theme.textColor};">${escapeHtml(body)}</p>
     <p style="margin: 0;"><a href="${escapeHtml(safeExternalUrl(loginUrl, theme.siteBase))}" style="${getEmailPrimaryButtonStyle(theme)}">${escapeHtml(cta)}</a></p>
   </div>
   <div style="${getEmailFooterStyle(theme)}">
     <p style="margin: 0;">${escapeHtml(footer)}</p>
-  </div>
-</body>`;
+  </div>`);
 
   try {
     await sendResendEmail(env, { from, to: email, subject, html }, {
@@ -569,8 +566,7 @@ export async function sendAdminUserCreatedEmail(env, { email, loginUrl = '', nam
   if (!env?.RESEND_API_KEY) return { sent: false, reason: 'RESEND_API_KEY not configured' };
   if (!String(loginUrl || '').trim()) return { sent: false, reason: 'Admin login link not provided' };
 
-  const { t } = await getEmailTranslator(env, lang);
-  const theme = getEmailTheme(env);
+  const { t, theme } = await getEmailContext(env, lang);
   const platformName = safeEmailHeaderText(theme.platformName) || 'Store';
   const from = safeEmailHeaderText(getUpdatesEmailFrom(env) || getOrdersEmailFrom(env));
   const roleLabel = role === 'super_admin'
@@ -591,9 +587,7 @@ export async function sendAdminUserCreatedEmail(env, { email, loginUrl = '', nam
   const heading = t('admin_user_created.heading', 'Admin access added');
   const footer = t('admin_user_created.footer', 'Not expecting this access? Ignore this email or contact the site owner.');
 
-  const html = `
-<body style="${getEmailBodyStyle(theme)}">
-  ${renderEmailHeader(theme, escapeHtml(heading))}
+  const html = renderEmail(theme, heading, `
   <div style="${getEmailCardStyle(theme)}">
     <p style="margin: 0 0 8px 0; font-size: 15px; color: ${theme.textColor};">${escapeHtml(t('admin_user_created.greeting', 'Hi %{name},', { name: displayName }))}</p>
     <p style="margin: 0 0 16px 0; font-size: 15px; color: ${theme.textColor};">${escapeHtml(t('admin_user_created.intro', 'You now have %{role} access to %{platform}.', { role: roleLabel, platform: platformName }))}</p>
@@ -604,8 +598,7 @@ export async function sendAdminUserCreatedEmail(env, { email, loginUrl = '', nam
   </div>
   <div style="${getEmailFooterStyle(theme)}">
     <p style="margin: 0;">${escapeHtml(footer)}</p>
-  </div>
-</body>`;
+  </div>`);
 
   try {
     await sendResendEmail(env, { from, to: email, subject, html }, {
@@ -630,7 +623,6 @@ function normalizeEmailAttachments(attachments = []) {
 
 function buildStoreOrderEmailHtml({
   t,
-  lang,
   theme,
   orderToken,
   orderDraft = {},
@@ -641,8 +633,8 @@ function buildStoreOrderEmailHtml({
 } = {}) {
   const isAdminNotification = recipientType === 'admin';
   const orderId = safeEmailHeaderText(orderToken || orderDraft.orderToken || '');
-  const orderUrl = safeSiteUrl(`${getLocalizedPath('/order-success/', lang)}?orderToken=${encodeURIComponent(orderId)}`, theme.siteBase);
-  const defaultAdminUrl = safeSiteUrl(`${getLocalizedPath('/admin/', lang)}?tab=store-orders`, theme.siteBase);
+  const orderUrl = safeSiteUrl(`${getLocalizedPath('/order-success/', theme.lang)}?orderToken=${encodeURIComponent(orderId)}`, theme.siteBase);
+  const defaultAdminUrl = safeSiteUrl(`${getLocalizedPath('/admin/', theme.lang)}?tab=store-orders`, theme.siteBase);
   const providedAdminUrl = adminUrl ? safeSiteUrl(adminUrl, theme.siteBase) : '';
   const adminCtaUrl = providedAdminUrl && providedAdminUrl !== theme.siteBase ? providedAdminUrl : defaultAdminUrl;
   const totals = orderDraft.totals || {};
@@ -700,16 +692,7 @@ function buildStoreOrderEmailHtml({
     : renderEmailTextWithLink(body, orderPageLabel, orderUrl, theme);
 
   return {
-    html: `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-</head>
-<body style="${getEmailBodyStyle(theme)}">
-  ${renderEmailHeader(theme, escapeHtml(heading))}
-
+    html: renderEmail(theme, heading, `
   <div style="${getEmailCardStyle(theme)}">
     <p style="margin: 0 0 12px 0; color: ${theme.mutedTextColor};">${escapeHtml(t('store_order.order_label', 'Order'))}: ${escapeHtml(orderId)}</p>
     ${renderAmountBreakdown({
@@ -735,20 +718,16 @@ function buildStoreOrderEmailHtml({
 
   <div style="${getEmailFooterStyle(theme)}">
     <p style="margin: 0;">${isAdminNotification ? escapeHtml(footer) : footer}</p>
-  </div>
-</body>
-</html>`.trim(),
+  </div>`),
     attachments: safeAttachments
   };
 }
 
 async function buildStoreOrderEmailMessage(env, { orderToken, orderDraft = {}, payment = {}, preferredLang, attachments = [], recipientType = 'customer', adminUrl = '' } = {}) {
-  const { t, lang } = await getEmailTranslator(env, preferredLang || orderDraft.preferredLang);
-  const theme = getEmailTheme(env);
+  const { t, theme } = await getEmailContext(env, preferredLang || orderDraft.preferredLang);
   const platformName = safeEmailHeaderText(theme.platformName) || 'Store';
   const message = buildStoreOrderEmailHtml({
     t,
-    lang,
     theme,
     orderToken,
     orderDraft,
@@ -823,8 +802,7 @@ export async function sendStoreOrderAdminNotificationEmail(env, { email, orderTo
 
 export async function sendStoreProductReportEmail(env, { email, productId, productName, date, timeZone, rows = [], historyRows, summary, preferredLang } = {}) {
   configureEmailLogging(env);
-  const { t } = await getEmailTranslator(env, preferredLang);
-  const theme = getEmailTheme(env);
+  const { t, theme } = await getEmailContext(env, preferredLang);
   const title = t('store_product_report.heading', 'Daily orders: %{product}', { product: safeEmailHeaderText(productName) });
   const money = (row) => new Intl.NumberFormat('en-US', { style: 'currency', currency: row.currency || 'USD' }).format(row.amountCents / 100);
   const columns = [
@@ -855,9 +833,7 @@ export async function sendStoreProductReportEmail(env, { email, productId, produ
   const attachmentNote = hasHistory ? t('store_product_report.attachment', 'Full sales history attached: %{filename}', { filename }) : '';
   const overflowNote = rows.length > displayRows.length ? t('store_product_report.more_rows', 'Showing the first %{count} rows. The attached CSV includes every purchase through the report date.', { count: displayRows.length }) : '';
   const cellStyle = `padding: 10px 6px; vertical-align: top; overflow-wrap: anywhere; word-break: break-word; border-bottom: 1px solid ${theme.borderColor};`;
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
-<body style="${getEmailBodyStyle(theme)}">
-${renderEmailHeader(theme, escapeHtml(title))}
+  const html = renderEmail(theme, title, `
 ${summaryLines.length ? `<div style="${getEmailCardStyle(theme)}"><h2 style="font-size: 18px;">${escapeHtml(summaryTitle)}</h2><p>${escapeHtml(period)}</p><ul>${summaryLines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul><p>${escapeHtml(historyNote)}</p></div>` : ''}
 <div style="${getEmailCardStyle(theme)}">
 <h2 style="font-size: 18px;">${escapeHtml(dailyTitle)}</h2><p>${escapeHtml(period)}</p><p>${escapeHtml(note)}</p>
@@ -866,7 +842,7 @@ ${summaryLines.length ? `<div style="${getEmailCardStyle(theme)}"><h2 style="fon
 <tbody>${displayRows.map((row) => `<tr>${columns.map((column) => `<td style="${cellStyle}">${escapeHtml(row[column.key] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody>
 </table>${overflowNote ? `<p>${escapeHtml(overflowNote)}</p>` : ''}</div>
 ${attachmentNote ? `<div style="${getEmailCardStyle(theme)}"><p style="overflow-wrap: anywhere;">${escapeHtml(attachmentNote)}</p></div>` : ''}
-<div style="${getEmailFooterStyle(theme)}"><p>${escapeHtml(footer)}</p></div></body></html>`;
+<div style="${getEmailFooterStyle(theme)}"><p>${escapeHtml(footer)}</p></div>`);
   await sendResendEmail(env, {
     from: getUpdatesEmailFrom(env) || getOrdersEmailFrom(env),
     to: safeEmailHeaderText(email),
@@ -894,8 +870,7 @@ export async function sendStoreEventReminderEmail(env, {
   configureEmailLogging(env);
   if (!env?.RESEND_API_KEY) return { sent: false, reason: 'RESEND_API_KEY not configured' };
 
-  const { t } = await getEmailTranslator(env, preferredLang);
-  const theme = getEmailTheme(env);
+  const { t, theme } = await getEmailContext(env, preferredLang);
   const platformName = safeEmailHeaderText(theme.platformName) || 'Store';
   const safeEmail = safeEmailHeaderText(email);
   const safeOrderUrl = safeExternalUrl(orderUrl, theme.siteBase);
@@ -927,16 +902,8 @@ export async function sendStoreEventReminderEmail(env, {
     ? `<p style="margin: 16px 0 0 0; color: ${theme.mutedTextColor};">${renderEmailTextWithLink(t('store_event_reminder.attachments', 'The calendar invite is attached when available. Open your order page for tickets and check-in QR codes.'), orderPageLabel, safeOrderUrl, theme)}</p>`
     : '';
 
-  const html = `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-</head>
-<body style="${getEmailBodyStyle(theme)}">
-  ${renderEmailHeader(theme, escapeHtml(t('store_event_reminder.heading', '%{event} is coming up', { event: title })))}
-
+  const heading = t('store_event_reminder.heading', '%{event} is coming up', { event: title });
+  const html = renderEmail(theme, heading, `
   <div style="${getEmailCardStyle(theme)}">
     <p style="margin: 0; font-size: 15px; color: ${theme.textColor};">${escapeHtml(reminderLine)}</p>
     ${detailsTable}
@@ -946,9 +913,7 @@ export async function sendStoreEventReminderEmail(env, {
 
   <div style="${getEmailFooterStyle(theme)}">
     <p style="margin: 0;">${escapeHtml(t('store_event_reminder.footer', 'You are receiving this because this email address is attached to an event or RSVP order from %{platform}.', { platform: platformName }))}</p>
-  </div>
-</body>
-</html>`.trim();
+  </div>`);
 
   try {
     await sendResendEmail(env, {
@@ -983,9 +948,7 @@ export async function buildStoreEventFollowupEmailMessage(env, {
   postalAddress = '',
   preferredLang
 } = {}) {
-  const { t } = await getEmailTranslator(env, preferredLang);
-  const normalizedLang = normalizeStoreLang(preferredLang);
-  const theme = getEmailTheme(env);
+  const { t, theme } = await getEmailContext(env, preferredLang);
   const platformName = safeEmailHeaderText(theme.platformName) || 'Store';
   const companyName = safeEmailHeaderText(theme.companyName) || platformName;
   const recipient = safeEmailHeaderText(email);
@@ -999,10 +962,10 @@ export async function buildStoreEventFollowupEmailMessage(env, {
   const safeNewsletterUrl = safeExternalUrl(newsletterUrl, theme.siteBase);
   const safeUnsubscribeUrl = safeExternalUrl(unsubscribeUrl, theme.siteBase);
   const unsubscribeHeaders = emailListUnsubscribeHeaders(safeUnsubscribeUrl, theme.siteBase);
-  const localizedMission = normalizedLang === 'es' ? missionEs : mission;
+  const localizedMission = theme.lang === 'es' ? missionEs : mission;
   const safeMission = String(localizedMission || '').trim() || t(
     'store_event_followup.mission_fallback',
-    'We make films, put on screenings, and try to clear a little more room for ambitious work outside the usual industry machinery. We’re proud practitioners of DIY -- but even **DIY ain\'t cheap.** Just by showing up, you helped.',
+    'Thanks for supporting independent art and the people who make it.',
     { company: companyName }
   );
   const addressLines = String(postalAddress || '')
@@ -1035,7 +998,7 @@ export async function buildStoreEventFollowupEmailMessage(env, {
   const supportHtml = supportOptions.length ? `
   <div style="${getEmailCardStyle(theme)}">
     <p style="margin: 0 0 14px 0; font-size: 18px; font-weight: 700; color: ${theme.textColor};">${escapeHtml(t('store_event_followup.support_heading', 'Want to help keep this thing going?'))}</p>
-    <p style="margin: 0 0 14px 0; color: ${theme.textColor};">${escapeHtml(t('store_event_followup.support_body', 'Movies cost money. So do rooms, equipment, insurance, crew meals, and the thousand unglamorous things between “what if?” and “we made it.”'))}</p>
+    <p style="margin: 0 0 14px 0; color: ${theme.textColor};">${escapeHtml(t('store_event_followup.support_body', 'Your support helps cover materials, space and the time it takes to make new work.'))}</p>
     <p style="margin: 0 0 8px 0; color: ${theme.textColor};">${escapeHtml(t('store_event_followup.support_ways_intro', 'There’s not one right way to help (but here are some suggestions):'))}</p>
     <ul style="margin: 0 0 14px 0; padding-left: 22px; color: ${theme.textColor};">
       <li style="margin-bottom: 7px;"><a href="${escapeHtml(safeShopUrl)}" style="color: ${theme.primaryColor}; text-decoration: underline;">${escapeHtml(t('store_event_followup.shop_link', 'Pick up something from the %{company} Shop', { company: companyName }))}</a></li>
@@ -1060,8 +1023,8 @@ export async function buildStoreEventFollowupEmailMessage(env, {
   const newsletterHtml = safeNewsletterUrl ? `
   <div style="${getEmailCardStyle(theme)}">
     <p style="margin: 0 0 10px 0; font-size: 17px; font-weight: 700; color: ${theme.textColor};">${escapeHtml(t('store_event_followup.newsletter_heading', 'Money not in the cards right now? No sweat.'))}</p>
-    <p style="margin: 0 0 16px 0; color: ${theme.textColor};">${escapeHtml(t('store_event_followup.newsletter_body', 'The newsletter is where we share new films, screenings, behind-the-scenes experiments, and assorted Dust Wave shenanigans.'))}</p>
-    <p style="margin: 0;"><a href="${escapeHtml(safeNewsletterUrl)}" style="${getEmailPrimaryButtonStyle(theme)}">${escapeHtml(t('store_event_followup.newsletter_cta', 'Keep up with the shenanigans'))}</a></p>
+    <p style="margin: 0 0 16px 0; color: ${theme.textColor};">${escapeHtml(t('store_event_followup.newsletter_body', 'Get updates from %{company} about new work and upcoming events.', { company: companyName }))}</p>
+    <p style="margin: 0;"><a href="${escapeHtml(safeNewsletterUrl)}" style="${getEmailPrimaryButtonStyle(theme)}">${escapeHtml(t('store_event_followup.newsletter_cta', 'Subscribe to the newsletter'))}</a></p>
   </div>` : '';
   const unsubscribeHtml = safeUnsubscribeUrl
     ? `<p style="margin: 10px 0 0 0;"><a href="${escapeHtml(safeUnsubscribeUrl)}" style="color: ${theme.primaryColor}; text-decoration: underline;">${escapeHtml(t('store_event_followup.unsubscribe', 'Opt out of optional Store emails'))}</a></p>`
@@ -1069,26 +1032,8 @@ export async function buildStoreEventFollowupEmailMessage(env, {
   const addressHtml = addressLines.length
     ? `<p style="margin: 10px 0 0 0;">${addressLines.map(escapeHtml).join('<br>')}</p>`
     : '';
-  const html = `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <style>
-    @media only screen and (max-width: 620px) {
-      .store-event-followup-support-column { display: block !important; padding: 0 0 12px 0 !important; width: 100% !important; }
-    }
-  </style>
-</head>
-<body style="${getEmailBodyStyle(theme)}">
-  <span style="display: none !important; font-size: 1px; line-height: 1px; max-height: 0; max-width: 0; opacity: 0; overflow: hidden;">${escapeHtml(t('store_event_followup.preheader', 'Thanks for showing up for independent film and helping Dust Wave keep going.'))}</span>
-  ${renderEmailHeader(
-    theme,
-    escapeHtml(t('store_event_followup.heading', 'You showed up -- and that matters.')),
-    { logoHref: safeOrganizationUrl, logoAlt: companyName, logoMaxSize: 128 }
-  )}
-
+  const heading = t('store_event_followup.heading', 'You showed up -- and that matters.');
+  const html = renderEmail(theme, heading, `
   <div style="${getEmailCardStyle(theme)}">
     <p style="margin: 0 0 12px 0; font-size: 15px; color: ${theme.textColor};">${escapeHtml(t('store_event_followup.thanks', 'Thanks for coming to %{event}. Seriously.', { event: title }))}</p>
     <p style="margin: 0 0 16px 0; font-size: 15px; color: ${theme.textColor};">${escapeHtml(t('store_event_followup.gathering', 'A roomful of people choosing to experience weird, handmade, independent work together -- that’s the whole point.'))}</p>
@@ -1104,9 +1049,15 @@ export async function buildStoreEventFollowupEmailMessage(env, {
     <p style="margin: 10px 0 0 0;">${escapeHtml(t('store_event_followup.commercial_disclosure', 'This message includes optional ways to financially support %{company}.', { company: companyName }))}</p>
     ${addressHtml}
     ${unsubscribeHtml}
-  </div>
-</body>
-</html>`.trim();
+  </div>`, {
+    logoHref: safeOrganizationUrl,
+    logoAlt: companyName,
+    styles: `<style>
+    @media only screen and (max-width: 620px) {
+      .store-event-followup-support-column { display: block !important; padding: 0 0 12px 0 !important; width: 100% !important; }
+    }
+  </style>`
+  });
 
   return {
     valid: Boolean(recipient && supportOptions.length > 0 && addressLines.length > 0 && safeUnsubscribeUrl),
@@ -1148,8 +1099,7 @@ export async function sendStoreOrderLookupEmail(env, { email, lookupUrl, orderCo
   configureEmailLogging(env);
   if (!env?.RESEND_API_KEY) return { sent: false, reason: 'RESEND_API_KEY not configured' };
 
-  const { t } = await getEmailTranslator(env, preferredLang);
-  const theme = getEmailTheme(env);
+  const { t, theme } = await getEmailContext(env, preferredLang);
   const platformName = safeEmailHeaderText(theme.platformName) || 'Store';
   const safeLookupUrl = safeExternalUrl(lookupUrl, theme.siteBase);
   if (!safeLookupUrl) return { sent: false, reason: 'Invalid lookup URL' };
@@ -1159,16 +1109,8 @@ export async function sendStoreOrderLookupEmail(env, { email, lookupUrl, orderCo
     ? t('store_order_lookup.body_one', 'Here is your secure link to view your %{platform} order. It works for 15 minutes.', { platform: platformName })
     : t('store_order_lookup.body_other', 'Here is your secure link to view your %{platform} orders. It works for 15 minutes.', { platform: platformName });
 
-  const html = `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-</head>
-<body style="${getEmailBodyStyle(theme)}">
-  ${renderEmailHeader(theme, escapeHtml(t('store_order_lookup.heading', 'Find your order')))}
-
+  const heading = t('store_order_lookup.heading', 'Find your order');
+  const html = renderEmail(theme, heading, `
   <div style="${getEmailCardStyle(theme)}">
     <p style="margin: 0 0 16px 0; font-size: 15px; color: ${theme.textColor};">${escapeHtml(body)}</p>
     <p style="margin: 0;"><a href="${escapeHtml(safeLookupUrl)}" style="${getEmailPrimaryButtonStyle(theme)}">${escapeHtml(t('store_order_lookup.cta', 'View orders'))}</a></p>
@@ -1177,9 +1119,7 @@ export async function sendStoreOrderLookupEmail(env, { email, lookupUrl, orderCo
   <div style="${getEmailFooterStyle(theme)}">
     <p style="margin: 0 0 8px 0;">${escapeHtml(t('store_order_lookup.expiry', 'This link works once.'))}</p>
     <p style="margin: 0;">${escapeHtml(t('store_order_lookup.ignore', 'If you did not ask for this, you can ignore it.'))}</p>
-  </div>
-</body>
-</html>`.trim();
+  </div>`);
 
   await sendResendEmail(env, {
     from: getOrdersEmailFrom(env),
@@ -1197,8 +1137,7 @@ export async function sendStoreAbandonedCartEmail(env, { email, resumeUrl = '', 
   configureEmailLogging(env);
   if (!env?.RESEND_API_KEY) return { sent: false, reason: 'RESEND_API_KEY not configured' };
 
-  const { t } = await getEmailTranslator(env, preferredLang);
-  const theme = getEmailTheme(env);
+  const { t, theme } = await getEmailContext(env, preferredLang);
   const platformName = safeEmailHeaderText(theme.platformName) || 'Store';
   const safeResumeUrl = safeExternalUrl(resumeUrl, theme.siteBase) || theme.siteHomeUrl;
   const safeUnsubscribeUrl = safeExternalUrl(unsubscribeUrl, theme.siteBase);
@@ -1226,16 +1165,8 @@ export async function sendStoreAbandonedCartEmail(env, { email, resumeUrl = '', 
     </p>
   ` : '';
 
-  const html = `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-</head>
-<body style="${getEmailBodyStyle(theme)}">
-  ${renderEmailHeader(theme, escapeHtml(t('store_abandoned_cart.heading', 'Finish your checkout')))}
-
+  const heading = t('store_abandoned_cart.heading', 'Finish your checkout');
+  const html = renderEmail(theme, heading, `
   <div style="${getEmailCardStyle(theme)}">
     <p style="margin: 0 0 16px 0; font-size: 15px; color: ${theme.textColor};">${escapeHtml(t('store_abandoned_cart.body', 'You asked for one reminder before leaving checkout. Your cart is still here when you are ready.'))}</p>
     ${summaryBlock}
@@ -1245,9 +1176,7 @@ export async function sendStoreAbandonedCartEmail(env, { email, resumeUrl = '', 
   <div style="${getEmailFooterStyle(theme)}">
     <p style="margin: 0;">${escapeHtml(t('store_abandoned_cart.footer', 'You are receiving this because you asked for one checkout reminder before leaving %{platform}.', { platform: platformName }))}</p>
     ${unsubscribeBlock}
-  </div>
-</body>
-</html>`.trim();
+  </div>`);
 
   try {
     await sendResendEmail(env, {
