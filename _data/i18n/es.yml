@@ -694,16 +694,15 @@ email:
     footer: Recibes esto porque este correo esta asociado a un pedido de evento o RSVP de %{platform}.
   store_event_followup:
     fallback_title: tu evento
-    preheader: Gracias por apoyar el cine independiente y ayudar a que Dust Wave siga adelante.
     heading: Viniste -- y eso importa.
     thanks: Gracias por acompañarnos en %{event}. En serio.
     gathering: Una sala llena de personas que eligen vivir juntas una obra extraña, hecha a mano e independiente -- esa es la razón de todo esto.
     mission_link_intro: Cada boleto y RSVP ayuda a
     mission_link_tail: a seguir adelante.
-    mission_fallback: Hacemos películas, organizamos proyecciones e intentamos abrir un poco más de espacio para obras ambiciosas fuera de la maquinaria habitual de la industria. Nos enorgullece practicar el DIY -- pero hasta el **DIY cuesta.** Con solo venir, ayudaste.
+    mission_fallback: Gracias por apoyar el arte independiente y a quienes lo crean.
     project_fallback_name: la página de proyectos
     support_heading: ¿Quieres ayudar a que esto siga adelante?
-    support_body: Hacer películas cuesta dinero. También las salas, el equipo, los seguros, las comidas del equipo y las mil cosas poco glamorosas que existen entre “¿y si...?” y “lo hicimos”.
+    support_body: Tu apoyo ayuda a cubrir los materiales, el espacio y el tiempo que lleva crear nuevas obras.
     support_ways_intro: "No hay una sola manera de ayudar (pero aquí van algunas sugerencias):"
     shop_link: Elige algo de la tienda de %{company}
     project_link: Apoya un proyecto activo en %{platform}
@@ -717,8 +716,8 @@ email:
     monthly_cta: Apoyar mensualmente
     support_disclosure: Los pagos de apoyo se procesan con Stripe y no son contribuciones caritativas deducibles de impuestos.
     newsletter_heading: ¿El dinero no está en los planes ahora? No pasa nada.
-    newsletter_body: En el boletín compartimos nuevas películas, proyecciones, experimentos detrás de cámaras y otras travesuras de Dust Wave.
-    newsletter_cta: Seguir las travesuras
+    newsletter_body: Recibe noticias de %{company} sobre nuevas obras y próximos eventos.
+    newsletter_cta: Suscribirme al boletín
     single_message: Este es el único correo posterior que te enviaremos sobre %{event}.
     commercial_disclosure: Este mensaje incluye formas opcionales de apoyar económicamente a %{company}.
     unsubscribe: No recibir correos opcionales de la Tienda

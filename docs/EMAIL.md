@@ -4,6 +4,14 @@ Store sends transactional email through Resend from the Worker. Templates live i
 
 Since `v1.0.4`, Store order receipts live fully in this path: Stripe PaymentIntents do not request Stripe receipt emails, customers receive Store-owned order confirmations, and super admins receive lightweight order notifications.
 
+## Whole Card Burners
+
+All templates use `renderEmail` in [the Worker](../worker/src/email.js). Keep shared styling there and translated copy in `_data/i18n/`. The header uses the configured shop name when the site logo is an SVG. This keeps the Burners name, message and action readable without images or downloaded fonts. The layout uses inline styles, the message language, direct links and a plain-text alternative. Keep promotional requests out of receipts and sign-in messages.
+
+Run `npm run sync:worker-config` to mirror the [site theme](../_config.yml) into the Worker configurations. Staging keeps its own sender and only permits sign-in mail. Use the local capture tests in [email-store.test.ts](../tests/unit/email-store.test.ts) to check rendering without contacting Resend. Use synthetic links and addresses. Captures can contain private tokens.
+
+Before enabling customer mail, verify the actual sender, reply address and linked hosts, then inspect authentication and rendering in an authorized test inbox. See [Platform’s deliverability checklist](../shared/dust-wave-platform/docs/email-deliverability.md), [Gmail’s sender guidelines](https://support.google.com/mail/answer/81126?hl=en) and [Resend’s deliverability checks](https://resend.com/docs/dashboard/emails/deliverability-insights).
+
 ## Senders
 
 - Order and lookup emails use `ORDERS_EMAIL_FROM`.
@@ -126,8 +134,9 @@ Order lookup signs tokens with `STORE_ORDER_LOOKUP_SECRET` when configured, then
 Sent only when the customer asked for a checkout reminder. The default send delay is 6 hours after checkout starts. The email contains:
 
 - A resume checkout link.
-- A one-click unsubscribe link.
-- List-Unsubscribe headers.
+- A visible unsubscribe link and matching `List-Unsubscribe` and `List-Unsubscribe-Post` headers.
+
+The signed `/abandoned-cart/unsubscribe` URL accepts browser GET and [one-click POST](https://www.rfc-editor.org/rfc/rfc8058.html) requests. Both suppress checkout reminders only. The confirmation uses the same private page layout as event opt-out and ticket check-in.
 
 Queue, sent, suppression, and health records live in `STORE_STATE` KV with `abandoned-cart:*` keys.
 
@@ -182,7 +191,7 @@ The audience contract is:
 
 The message thanks the purchaser for showing up, explains how attendance supports the configured organization and mission, and offers several non-exclusive ways to help: shop for merchandise, back an active project, use the one-time or monthly direct-support links, or separately opt into the newsletter. The logo and organization name use `organization_url`; merchandise uses `shop_url`; and the reusable project destination uses `project_support_url` plus `project_support_name`. Direct-support cards use a two-column presentation-table layout on desktop and stack through a small email-safe media query on narrow screens. Because the message asks for financial support, it also includes the configured physical postal address, support-payment disclosure, a visible opt-out, and one-click `List-Unsubscribe` headers.
 
-Configuration lives under `email.event_followup` in `_config.yml` and is mirrored to Worker variables by `scripts/sync-worker-config.rb`. Forks should replace the English and Spanish missions, postal address, organization/shop/project destinations, support URLs/amounts, and newsletter URL with their own settings. The dashboard presents both mission values as compact rich-text fields with visual bold, italic, underline, and link controls; Markdown remains only the backward-compatible repository representation. Store never translates configured mission copy automatically. Store's current sender is configured as `Dust Wave Shop` through `platform.updates_email_from`.
+Configuration lives under `email.event_followup` in `_config.yml` and is mirrored to Worker variables by `scripts/sync-worker-config.rb`. Forks should replace the English and Spanish missions, postal address, organization/shop/project destinations, support URLs/amounts, and newsletter URL with their own settings. The dashboard presents both mission values as compact rich-text fields with visual bold, italic, underline, and link controls; Markdown remains only the backward-compatible repository representation. Store never translates configured mission copy automatically. Whole Card Burners uses placeholder `.invalid` senders in the site configuration. Replace them with verified addresses before enabling delivery.
 
 At the scheduled send time, the cron performs one automatic, bounded reconciliation of confirmed orders for each enabled event. This picks up purchasers who checked out before the feature was enabled, provided activation happened before the scheduled send time. Disabling before the cutoff prevents the send; re-enabling before the cutoff remains deduplicated. Enabling after the cutoff is blocked and never creates a historical send.
 

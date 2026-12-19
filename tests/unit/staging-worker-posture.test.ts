@@ -60,6 +60,15 @@ describe('Whole Card Burners staging Worker', () => {
     expect(staging.vars.ADMIN_LOCAL_REPO_WRITES_ENABLED ?? 'false').toBe('false');
   });
 
+  it('shares only the email design with the sales configuration', () => {
+    for (const [key, value] of Object.entries(production.vars)) {
+      if (/^EMAIL_(COLOR_|FONT_|HEADING_|BUTTON_|LOGO_)/.test(key)) {
+        expect(staging.vars[key], key).toBe(value);
+      }
+    }
+    expect(staging.vars.UPDATES_EMAIL_FROM).not.toBe(production.vars.UPDATES_EMAIL_FROM);
+  });
+
   it('keeps payments and background deliveries off without disabling admin sign-in', () => {
     expect(staging.vars).toMatchObject({
       APP_MODE: 'test',

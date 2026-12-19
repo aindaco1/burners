@@ -47,6 +47,7 @@ $admin-section-gap: clamp(16px, 2vw, 24px);
 }
 
 .admin-dashboard {
+  --store-font-display: var(--store-font-body);
   background: $surface--page;
   min-height: 70vh;
   padding: 40px 0 56px;

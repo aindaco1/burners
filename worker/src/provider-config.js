@@ -257,6 +257,18 @@ export function getEmailPrimaryColor(env = {}) {
   return normalizeString(env.EMAIL_COLOR_PRIMARY, DEFAULT_EMAIL_PRIMARY_COLOR);
 }
 
+// The standalone check-in page and mail cannot load the storefront stylesheet.
+export function getStorePalette(env = {}) {
+  const hex = (value, fallback) => /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? value : fallback;
+  return {
+    textColor: hex(getEmailTextColor(env), DEFAULT_EMAIL_TEXT_COLOR),
+    mutedTextColor: hex(getEmailMutedTextColor(env), DEFAULT_EMAIL_MUTED_TEXT_COLOR),
+    surfaceColor: hex(getEmailSurfaceColor(env), DEFAULT_EMAIL_SURFACE_COLOR),
+    borderColor: hex(getEmailBorderColor(env), DEFAULT_EMAIL_BORDER_COLOR),
+    markerColor: hex(env.EMAIL_COLOR_MARKER, '#ff78a8')
+  };
+}
+
 export function getEmailButtonRadius(env = {}) {
   return normalizeString(env.EMAIL_BUTTON_RADIUS, DEFAULT_EMAIL_BUTTON_RADIUS);
 }

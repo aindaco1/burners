@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import {
+import worker, {
   buildStoreOrderEmailPayload,
+  processAbandonedCartFollowups,
   buildStoreOrderEventEmailAttachments,
   processStoreEventFollowups,
   processStoreEventReminders,
@@ -135,6 +136,33 @@ describe('Store event email attachments and reminders', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it.each(['GET', 'POST'])('honors the signed checkout opt-out via %s and keeps the response private', async (method) => {
+    const env = { ...buildEnv(), PLATFORM_NAME: 'Whole Card Burners', EMAIL_OUTBOX_ENABLED: 'false', RATELIMIT: new MockKVNamespace() };
+    const orderToken = 'store-order-reminder123';
+    await env.STORE_STATE.put(`abandoned-cart:${orderToken}`, JSON.stringify({
+      orderToken, email: 'buyer@example.test', emailHash: 'buyer-hash', cartHash: 'cart-hash', itemCount: 1
+    }));
+    const fetchMock = mockResend();
+    await expect(processAbandonedCartFollowups(env)).resolves.toMatchObject({ sent: 1 });
+    const { headers } = getEmailPayload(fetchMock);
+    const url = headers['List-Unsubscribe'].slice(1, -1);
+    const request = (url: string) => worker.fetch(new Request(url, {
+      method, body: method === 'POST' ? new URLSearchParams(headers['List-Unsubscribe-Post']) : undefined
+    }), env, {} as any);
+
+    const invalid = await request(url.split('?')[0]);
+    expect(invalid.status).toBe(400);
+    expect(await env.STORE_STATE.get('abandoned-cart-suppressed:buyer-hash')).toBeNull();
+    const response = await request(url);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toContain('no-store');
+    expect(response.headers.get('X-Robots-Tag')).toContain('noindex');
+    const page = await response.text();
+    expect(page).toContain('Whole Card Burners');
+    expect(page).toContain('You will not receive this checkout reminder.');
+    expect(await env.STORE_STATE.get('abandoned-cart-suppressed:buyer-hash', { type: 'json' })).toMatchObject({ source: 'unsubscribe' });
   });
 
   it('adds calendar attachments to event order emails without attaching SVG tickets or QR codes', async () => {

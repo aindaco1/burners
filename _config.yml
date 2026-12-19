@@ -567,27 +567,27 @@ i18n:
       es: "/es/admin/"
 design:
   font_body: '"Inter", sans-serif'
-  font_display: '"Inter", sans-serif'
+  font_display: 'Anton, Impact, "Arial Narrow", sans-serif'
   layout_max_width: 1280px
   radius_sm: 3px
   radius_chip: 4px
-  radius_lg: 6px
-  radius_md: 8px
+  radius_lg: 3px
+  radius_md: 3px
   radius_xl: 10px
   color_text: "#191917"
   color_text_strong: "#191917"
-  color_text_muted: "#5d6573"
-  color_text_soft: "#7b8494"
+  color_text_muted: "#565246"
+  color_text_soft: "#625d57"
   color_page_background: "#f7f4e9"
   color_surface_base: "#ffffff"
   color_surface_subtle: "#f7f4e9"
-  color_surface_soft: "#e8ebe5"
+  color_surface_soft: "#e9e5d9"
   color_surface_strong: "#d9ddd5"
-  color_border: "#d2d7df"
-  color_border_strong: "#9ea7b5"
-  color_border_soft: "#e3e6eb"
+  color_border: "#87847a"
+  color_border_strong: "#191917"
+  color_border_soft: "#bcb9ad"
   color_primary: "#191917"
-  color_primary_soft: "#858e99"
+  color_primary_soft: "#ff78a8"
   color_primary_border: "#07080a"
   color_primary_hover: "#9c1549"
   color_primary_focus_ring: rgba(16, 18, 21, 0.08)

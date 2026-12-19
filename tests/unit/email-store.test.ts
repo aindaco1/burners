@@ -1,3 +1,4 @@
+import { readWorkerConfig, readYaml } from './helpers/config';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -58,6 +59,30 @@ describe('Store email integration', () => {
       email: 'admin@example.com', loginUrl: env.SITE_BASE + '/admin/', lang: 'en'
     });
     expect(getEmailPayload(fetchMock).html).toContain('background: ' + background + '; color: ' + ink + ';');
+  });
+
+  it('keeps the staging sign-in branded and readable without images or tracking', async () => {
+    const { vars } = readWorkerConfig('wrangler.staging.toml');
+    const { design, platform } = readYaml('_config.yml');
+    const loginUrl = vars.SITE_BASE + '/es/admin/?admin_login=test';
+    const fetchMock = mockResend();
+    await sendAdminLoginEmail({ ...env, ...vars, I18N_CATALOG: { es: readYaml('_data/i18n/es.yml') } }, {
+      email: 'admin@example.com', loginUrl, lang: 'es'
+    });
+    const { html, text, headers, reply_to } = getEmailPayload(fetchMock);
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    expect(doc.documentElement.lang).toBe('es');
+    expect(doc.body.firstElementChild?.getAttribute('lang')).toBe('es');
+    expect(doc.title).toBe(doc.querySelector('h1')?.textContent);
+    expect(doc.body.textContent).toContain(platform.name);
+    expect(html).toContain(design.color_primary_soft);
+    expect(html).toContain(design.color_page_background);
+    expect(html).not.toMatch(/<img|<script|@font-face|display:\s*none|opacity:\s*0/i);
+    expect(Array.from(doc.links, link => link.href)).toEqual([loginUrl]);
+    expect(text).toContain(loginUrl);
+    expect(text.split(doc.title)).toHaveLength(2);
+    expect(reply_to).toBe(vars.SUPPORT_EMAIL);
+    expect(headers).toEqual({ 'Auto-Submitted': 'auto-generated' });
   });
 
   it('links software recovery to the localized private order without provider capabilities', async () => {
@@ -401,7 +426,7 @@ describe('Store email integration', () => {
 
     const payload = getEmailPayload(fetchMock);
     expect(payload.html).toContain('max-width: 600px; margin: 0 auto; padding: 20px;');
-    expect(payload.html).toContain('text-align: center; margin-bottom: 32px;');
+    expect(payload.html).toContain('alt="Simply Store"');
     expect(payload.html).toContain('src="https://shop.test/assets/images/defaults/dust-wave-square.png"');
     expect(payload.html).toContain('href="https://shop.test/admin/?admin_login=magic-token"');
     expect(payload.html).toContain('This link works for 15 minutes.');
@@ -532,6 +557,8 @@ describe('Store email integration', () => {
     });
 
     expect(message.valid).toBe(true);
+    expect(message.html).not.toMatch(/display:\s*none|opacity:\s*0/i);
+    expect(message.text).toContain('https://shop.test/email/preferences?token=test');
     expect(message.html).toContain('<strong style="font-weight: 700;">Bold</strong>');
     expect(message.html).toContain('<em style="font-style: italic;">italic</em>');
     expect(message.html).toContain('<u style="text-decoration: underline;">underlined</u>');

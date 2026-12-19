@@ -150,6 +150,7 @@ test.describe('Public Page Accessibility', () => {
     await expect(cart.getByLabel('Email address')).toBeVisible();
     await expect(cart.getByText('Payment method', { exact: true })).toBeHidden();
     await expect(cart.locator('#store-first-party-cart-title')).toHaveText('Checkout');
+    await expect(cart.locator('#store-first-party-cart-title')).toHaveCSS('font-family', /Anton/);
     await expect(cart.getByRole('button', { name: 'Payment', exact: true })).toBeDisabled();
     await expect(cart).toContainText('Order summary');
     await expect(cart).toContainText('All sales are final, subject to our fulfillment policy and your statutory rights.');
@@ -190,6 +191,7 @@ test.describe('Public Page Accessibility', () => {
     await gotoDomReady(page, '/orders/');
     await expect(page.locator('main')).toBeVisible();
     await expect(page.locator('h1')).toContainText('Find your order');
+    await expect(page.locator('h1')).toHaveCSS('font-family', /Anton/);
     await page.getByLabel('Email address').fill('customer@example.com');
     await page.getByRole('button', { name: 'Email lookup link' }).click();
     await expect(page.locator('[data-store-order-lookup-status]')).toContainText('If that email has Shop orders');
@@ -229,6 +231,7 @@ test.describe('Public Page Accessibility', () => {
     await gotoDomReady(page, '/order-success/?orderToken=store-order-demo123');
     await expect(page.locator('main')).toBeVisible();
     await expect(page.locator('h1')).toContainText('Order received');
+    await expect(page.locator('h1')).toHaveCSS('font-family', /Anton/);
     await expect(page.locator('[data-store-order-status]')).toContainText('Ready for fulfillment.');
     await expectNoAxeViolations(page);
     await expectAriaSnapshotToContain(page.locator('main'), [

@@ -92,6 +92,12 @@ The preview creates ignored files `_config.local.yml` and `worker/.dev.vars` on 
 3. Run `node scripts/optimize-media.mjs --write --publish` to prepare local WebP variants and the manifest. This command only writes repository files. The binder shows new images in full. Optional crop outlines for the original six are in [the framing stylesheet](assets/partials/_card-edges.scss).
 4. If editing source directly, run `npm run sync:worker-config`. Product markdown and repository media are canonical. Store generates the Worker catalog, bilingual pages, social metadata and structured data from those inputs.
 
+## Storefront and email styling
+
+Edit `design` in [the site configuration](_config.yml). The binder, cart, checkout, order pages and policies use the same ink, paper, display type and pink marker (`color_primary_soft`). The checkout passes those settings to Stripe Elements. The card photos in the cart reuse the binder’s [cut lines](assets/partials/_card-edges.scss).
+
+Run `npm run sync:worker-config` after theme changes. It also updates the marked email design block in the staging Worker configuration. The [email layout](docs/EMAIL.md#whole-card-burners) uses live text for the shop name. A Pages update alone does not update the Worker that renders sign-in emails.
+
 ## Verify
 
 Run `npx playwright install chromium --only-shell` once, then `npm run test:e2e`. Pull requests run this full browser suite. Playwright builds the card shop locally at port 4002 with checkout disabled. Inherited Store scenarios use temporary local fixtures and mock external services. Dashboard publications run the preview checks below without depending on specific sample cards.
