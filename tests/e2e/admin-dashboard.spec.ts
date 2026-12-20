@@ -2406,6 +2406,9 @@ test.describe('Admin Dashboard', () => {
     await field('name').locator('label').click();
     await expect(editor.getByRole('textbox', { name: 'Name', exact: true })).toBeFocused();
     await expect(team).toHaveAccessibleDescription(/historical team/);
+    const teamHelpId = await field('teams').getByRole('button', { name: 'About Teams' }).getAttribute('aria-describedby');
+    await expect(team).toHaveAttribute('aria-describedby', teamHelpId!);
+    await expect(field('teams').locator('input')).toHaveAttribute('aria-describedby', teamHelpId!);
     await expect(field('teams').locator('input')).toHaveAccessibleDescription(/historical team/);
     await field('collections').getByRole('button', { name: 'About Collections' }).hover();
     await expect(field('collections').getByRole('tooltip')).toContainText('first is primary');
