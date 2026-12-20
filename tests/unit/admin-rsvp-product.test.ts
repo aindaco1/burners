@@ -1,12 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { storeCatalogEnv as eventEnv } from './helpers/store-products';
 
 import {
   applyAdminStoreProductPatchToMarkdown,
   normalizeAdminStoreProductPublishBody
 } from '../../worker/src/index.js';
-
-const beforeEvent = { nowMs: Date.parse('2026-08-10T12:00:00Z') };
 
 function registrationFields() {
   return {
@@ -47,12 +45,17 @@ function registrationFields() {
 }
 
 describe('admin RSVP product publishing', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-08-10T12:00:00Z') });
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
   it('serializes versioned registration settings into the existing event_details block', () => {
     const normalized = normalizeAdminStoreProductPublishBody({
       intent: 'publish',
       productId: 'rsvp-1',
       fields: registrationFields()
-    }, eventEnv, beforeEvent);
+    }, eventEnv);
 
     expect(normalized.ok, normalized.errors?.join(', ')).toBe(true);
     const source = `---
@@ -70,7 +73,7 @@ Existing body.
     expect(applied.ok).toBe(true);
     expect(applied.content).toContain('  registration:');
     expect(applied.content).toContain('  followup:\n    enabled: true');
-    expect(applied.content).toMatch(/    enabled_at: "[^"]+"/);
+    expect(applied.content).toContain('    enabled_at: "2026-08-10T12:00:00.000Z"');
     expect(applied.content).toContain('    max_party_size: 4');
     expect(applied.content).toContain('      - id: "accessibility_needs"');
     expect(applied.content).toContain('        scope: "attendee"');
@@ -87,7 +90,7 @@ Existing body.
       intent: 'publish',
       productId: 'rsvp-1',
       fields
-    }, eventEnv, beforeEvent);
+    }, eventEnv);
 
     expect(normalized.ok).toBe(false);
     expect(normalized.errors).toContain('RSVP question IDs must use lowercase letters, numbers, dashes, or underscores.');
@@ -102,7 +105,7 @@ Existing body.
         eventStartsAt: '2026-12-19T02:00:00.000Z',
         eventIcs: true
       }
-    }, eventEnv, beforeEvent);
+    }, eventEnv);
 
     expect(normalized.ok, normalized.errors?.join(', ')).toBe(true);
     const eventPatch = normalized.patch.frontMatter.find((entry) => entry.key === 'event_details');
@@ -117,7 +120,7 @@ Existing body.
         fulfillmentType: 'ticket',
         eventEndsAt: '2026-12-19T04:00:00.000Z'
       }
-    }, eventEnv, beforeEvent);
+    }, eventEnv);
 
     expect(normalized.ok, normalized.errors?.join(', ')).toBe(true);
     const eventPatch = normalized.patch.frontMatter.find((entry) => entry.key === 'event_details');

@@ -597,20 +597,13 @@
         tags: 'Tags',
         newCollection: 'Type a new collection',
         newTag: 'Type a new tag',
-        pickCollection: 'Add an existing collection…',
-        pickTag: 'Add an existing tag…',
         createCategory: 'Create new sport…',
-        collectionNote: 'Group cards by theme. The first collection is primary.',
         categoryName: 'New sport name',
-        tagsNote: 'Add subjects or content labels, e.g. 18+.',
         teams: 'Teams',
         newTeam: 'Type a new team',
-        pickTeam: 'Add an existing team…',
         formerTeams: 'Historical teams',
         season: 'Season',
-        teamsNote: 'Choose a sport first. Changing sports clears the selected teams.',
         wrongTeam: 'Choose a team that plays the selected sport.',
-        seasonNote: 'Enter a year or a range, like 1974 or 1986-87.',
         noSport: 'No sport selected',
         removeItem: 'Remove %{item}',
         adminSection: 'Admin section',
@@ -694,20 +687,13 @@
         tags: 'Etiquetas',
         newCollection: 'Escribe una nueva colección',
         newTag: 'Escribe una nueva etiqueta',
-        pickCollection: 'Añadir una colección existente…',
-        pickTag: 'Añadir una etiqueta existente…',
         createCategory: 'Crear deporte…',
-        collectionNote: 'Agrupa las tarjetas por tema. La primera colección es la principal.',
         categoryName: 'Nombre del nuevo deporte',
-        tagsNote: 'Añade temas o avisos de contenido, como 18+.',
         teams: 'Equipos',
         newTeam: 'Escribe un equipo',
-        pickTeam: 'Añadir un equipo existente…',
         formerTeams: 'Equipos históricos',
         season: 'Temporada',
-        teamsNote: 'Elige primero un deporte. Cambiarlo borra los equipos seleccionados.',
         wrongTeam: 'Elige un equipo del deporte seleccionado.',
-        seasonNote: 'Escribe un año o un intervalo, como 1974 o 1986-87.',
         noSport: 'Sin deporte',
         removeItem: 'Quitar %{item}',
         adminSection: 'Seccion de administracion',
@@ -5077,26 +5063,19 @@
     });
   }
 
+  var productText = config.i18n?.messages?.admin?.productEditor || {};
+  var productStatusOptions = Object.entries(productText.status || {});
+  var productToggleOptions = [['true', productText.yesLabel], ['false', productText.noLabel]];
   var storeProductFieldHelpText = {
-    name: 'Public product name shown on product cards, checkout, receipts, and admin lists.',
-    sku: 'Legacy product SKU used for historical orders and grandfathered product IDs. Read-only.',
+    ...productText.help,
     pricingMode: localizedAdminText('pricingModeHelp'),
     suggestedAmounts: localizedAdminText('suggestedAmountsHelp'),
-    price: 'Base product price in US dollars. Variants can override this when Variant Based is Yes.',
-    status: 'Controls whether the product is public, draft-only, archived, or sold out.',
-    fulfillmentType: 'Determines whether this product ships, unlocks a download, creates a ticket, records an RSVP, or represents a service with no automatic fulfillment artifact.',
-    shippingPreset: 'Package type used for shipping estimates. Hidden when the product does not ship.',
-    taxCategory: 'Standard is taxable merchandise. Digital is downloads/files. Ticket / admission is event access or RSVPs. Tax exempt skips sales tax.',
-    variantBased: 'Turns variant rows on or off for sizes, formats, ticket tiers, or other product options.',
-    inventoryTracking: 'Turns live inventory counts on or off for this product and its variants.',
-    inventory: 'Available quantity for non-variant products. Variant quantities are managed in the Variants section.',
-    downloadFileKey: 'Existing download file delivered after checkout for digital products.',
+    dailyReportEmails: localizedAdminText('dailyReportEmailsHelp'),
     eventStartsAt: 'Event start date and time used for tickets, product pages, and calendar files.',
     eventEndsAt: 'Optional event end date and time used by calendar files when present.',
     eventFollowupEnabled: 'Sends one deduplicated thank-you and support email after the configured delay. Confirmed purchasers from before activation are included automatically when the scheduled time arrives.',
     eventVenue: 'Public venue name shown on event products, confirmations, and tickets.',
     eventAddress: 'Optional event address shown on the product page and embedded in calendar files.',
-    eventIcs: 'Adds an iCalendar file link to event order confirmations when a start time is set.',
     rsvpRegistrationEnabled: 'Collects canonical contact, attendee, and question responses for this RSVP. Other fulfillment types are unaffected.',
     rsvpRegistrationOpensAt: 'Optional date and time when RSVP submissions begin.',
     rsvpRegistrationClosesAt: 'Optional RSVP deadline. The Worker rejects late submissions even if a stale page is open.',
@@ -5110,10 +5089,6 @@
     bodyDescription: 'Visible product page copy. Use the block editor for text, media, embeds, and galleries.',
     description: 'Visible product page copy. Use the block editor for text, media, embeds, and galleries.'
   };
-
-  function storeProductFieldHelp(field, fallback) {
-    return storeProductFieldHelpText[field] || fallback || '';
-  }
 
   function storeProductReservedSkus() {
     var values = new Set();
@@ -5711,12 +5686,16 @@
 
   function createStoreProductFieldLabel(labelText, field, describedElement, helpText) {
     var labelRow = createElement('span', 'admin-store-products__field-label');
-    labelRow.appendChild(createElement('span', 'admin-store-products__field-label-text', labelText));
-    if (helpText === false) return labelRow;
+    var isControl = describedElement?.matches('input:not([type="hidden"], [readonly]), select, textarea:not([hidden]), output');
+    var label = createElement(isControl ? 'label' : 'span', 'admin-store-products__field-label-text', labelText);
+    if (isControl) label.htmlFor = ensureElementId(describedElement, 'store-product-' + field);
+    // Store's read-only wrapper is itself a label that also contains the help button.
+    if (describedElement?.readOnly) describedElement.setAttribute('aria-label', labelText);
+    labelRow.appendChild(label);
     var help = createHelp({
       label: labelText,
       path: 'store-product-field-' + String(field || labelText).replace(/[^a-z0-9_-]+/gi, '-'),
-      help: helpText || storeProductFieldHelp(field)
+      help: helpText || storeProductFieldHelpText[field]
     }, describedElement || null, {
       className: storeProductFieldHelpClass(field)
     });
@@ -5763,6 +5742,7 @@
     var key = String(value || '').trim();
     if (!key) return 'None';
     var special = {
+      card: productText.card,
       tshirt: 'T-shirt',
       sticker: 'Sticker',
       poster: 'Poster',
@@ -5878,26 +5858,10 @@
     return offset ? secondsValue + offset : secondsValue;
   }
 
-  function taxCategoryLabel(value) {
-    var labels = {
-      standard: 'Standard',
-      digital: 'Digital download',
-      admission: 'Ticket / admission',
-      exempt: 'Tax exempt'
-    };
-    return labels[value] || value;
-  }
-
   function normalizeStoreProductTaxCategory(value, fulfillmentType) {
     var current = String(value || '').trim().toLowerCase();
     var allowed = ['standard', 'digital', 'admission', 'exempt'];
     return allowed.indexOf(current) >= 0 ? current : defaultTaxCategoryForFulfillment(fulfillmentType);
-  }
-
-  function taxCategoryOptions() {
-    return ['standard', 'digital', 'admission', 'exempt'].map(function(value) {
-      return [value, taxCategoryLabel(value)];
-    });
   }
 
   function storeInventoryValueLabel(value) {
@@ -8011,18 +7975,14 @@
   function productItemField(product, key, options) {
     var field = createElement('div', 'admin-store-products__field');
     field.dataset.storeProductFieldWrapper = key;
-    var label = createElement('label');
-    label.htmlFor = 'store-product-' + key + '-' + String(++adminFieldIdCounter);
     var title = localizedAdminText(key);
     var input = multiItem.create(document, {
-      id: label.htmlFor, label: title, values: product[key] || [],
+      id: 'store-product-' + key + '-' + String(++adminFieldIdCounter), label: title, values: product[key] || [],
       removeLabel: item => localizedAdminText('removeItem', { item: item }),
       ...options
     });
     input.dataset.storeProductField = key;
-    label.appendChild(createStoreProductFieldLabel(title, key, $('input', input), options.help));
-    field.append(label, input);
-    if (options.note) field.appendChild(createElement('small', 'admin-app__muted', options.note));
+    field.append(createStoreProductFieldLabel(title, key, $('input', input)), input);
     return field;
   }
 
@@ -8061,36 +8021,39 @@
     var commerce = createElement('div', 'admin-store-products__editor-section admin-store-products__editor-section--commerce');
     var eventDetails = createElement('div', 'admin-store-products__editor-section admin-store-products__editor-section--event');
     var mediaDescription = createElement('div', 'admin-store-products__editor-section admin-store-products__editor-section--media-description');
-    basics.appendChild(productField('Name', 'name', product.name || '', 'text', { noHelp: true, required: true }));
-    basics.appendChild(productField('Price (USD)', 'price', productPrice(product), 'number', { step: '0.01', min: '0' }));
-    basics.appendChild(productField('Status', 'status', product.status || 'active', 'select', {
-      options: [['active', 'Active'], ['draft', 'Draft'], ['archived', 'Archived'], ['sold_out', 'Sold out']]
+    basics.appendChild(productField(localizedAdminText('mediaSortName'), 'name', product.name || '', 'text', { required: true }));
+    var sku = createStoreProductReadonlyField('SKU', 'sku', product.sku || product.productId || '');
+    sku.htmlFor = ensureElementId($('input', sku), 'store-product-sku');
+    basics.appendChild(sku);
+    basics.appendChild(productField(localizedAdminText('storeOrderStatus'), 'status', product.status || 'active', 'select', {
+      options: productStatusOptions
     }));
-    basics.appendChild(productField('Fulfillment', 'fulfillmentType', fulfillmentValue, 'select', {
-      options: [['physical', 'Physical'], ['digital', 'Digital'], ['ticket', 'Ticket'], ['rsvp', 'RSVP'], ['service', 'Service']]
-    }));
-    commerce.appendChild(createStoreProductReadonlyField('SKU', 'sku', product.sku || product.productId || ''));
-    commerce.appendChild(productField('File', 'downloadFileKey', product.downloadFileKey || '', 'select', {
-      options: downloadFileOptions(product.downloadFileKey, product.downloadFilename)
-    }));
-    commerce.appendChild(productField('Shipping preset', 'shippingPreset', product.shippingPreset || '', 'select', {
-      options: shippingPresetOptions(product.shippingPreset || '')
-    }));
-    commerce.appendChild(productField('Tax category', 'taxCategory', normalizeStoreProductTaxCategory(product.taxCategory, fulfillmentValue), 'select', {
-      options: taxCategoryOptions()
-    }));
-    commerce.appendChild(createStoreProductVariantModeField(product));
-    commerce.appendChild(productField('Inventory Tracker', 'inventoryTracking', product.inventoryTracking ? 'true' : 'false', 'select', {
-      options: [['true', 'Yes'], ['false', 'No']]
-    }));
-    commerce.appendChild(productField('Inventory', 'inventory', product.inventory ?? '', 'number', { step: '1', min: '0' }));
-    commerce.appendChild(productField('Calendar', 'eventIcs', product.eventIcs === false ? 'false' : 'true', 'select', {
-      options: [['true', 'Yes'], ['false', 'No']]
-    }));
-    commerce.appendChild(productField(localizedAdminText('pricingMode'), 'pricingMode', product.pricingMode || 'fixed', 'select', {
+    basics.appendChild(productField(localizedAdminText('pricingMode'), 'pricingMode', product.pricingMode || 'fixed', 'select', {
       options: [['fixed', localizedAdminText('fixedPrice')], ['pay_what_you_want', localizedAdminText('payWhatYouWant')]]
     }));
-    commerce.appendChild(productItemField(product, 'suggestedAmounts', { inputMode: 'decimal' }));
+    basics.appendChild(productField(localizedAdminText('price') + ' (USD)', 'price', productPrice(product), 'number', { step: '0.01', min: '0' }));
+    commerce.appendChild(productField(localizedAdminText('storeOrderFulfillment'), 'fulfillmentType', fulfillmentValue, 'select', {
+      options: Object.entries(productText.fulfillment)
+    }));
+    commerce.appendChild(productField(productText.calendar, 'eventIcs', product.eventIcs === false ? 'false' : 'true', 'select', {
+      options: productToggleOptions
+    }));
+    commerce.appendChild(productField(productText.file, 'downloadFileKey', product.downloadFileKey || '', 'select', {
+      options: downloadFileOptions(product.downloadFileKey, product.downloadFilename)
+    }));
+    commerce.appendChild(productField(productText.shippingPreset, 'shippingPreset', product.shippingPreset || '', 'select', {
+      options: shippingPresetOptions(product.shippingPreset || '')
+    }));
+    commerce.appendChild(productField(productText.taxCategory, 'taxCategory', normalizeStoreProductTaxCategory(product.taxCategory, fulfillmentValue), 'select', {
+      options: Object.entries(productText.tax)
+    }));
+    commerce.appendChild(productField(productText.variantBased, 'variantBased', product.variants?.length ? 'true' : 'false', 'select', {
+      options: productToggleOptions.slice().reverse()
+    }));
+    commerce.appendChild(productField(productText.inventoryTracking, 'inventoryTracking', product.inventoryTracking ? 'true' : 'false', 'select', {
+      options: productToggleOptions
+    }));
+    commerce.appendChild(productField(localizedAdminText('inventory'), 'inventory', product.inventory ?? '', 'number', { step: '1', min: '0' }));
     eventDetails.appendChild(productField('Starts at', 'eventStartsAt', product.eventStartsAt || product.eventDetails?.startsAt || '', 'datetime-local'));
     eventDetails.appendChild(productField('Ends at', 'eventEndsAt', product.eventEndsAt || product.eventDetails?.endsAt || '', 'datetime-local'));
     var eventFollowupLocked = product.eventFollowupLocked === true;
@@ -8121,11 +8084,12 @@
     mediaDescription.appendChild(createStoreProductSeoDescriptionField(product));
     mediaDescription.appendChild(createStoreProductDescriptionEditor(product));
     fields.appendChild(basics);
-    appendProductFilters(fields, product);
+    fields.appendChild(productItemField(product, 'suggestedAmounts', { inputMode: 'decimal' }));
     fields.appendChild(commerce);
+    appendProductFilters(fields, product);
     fields.appendChild(eventDetails);
     fields.appendChild(productItemField(product, 'dailyReportEmails', {
-      type: 'email', help: localizedAdminText('dailyReportEmailsHelp'),
+      type: 'email',
       removeLabel: email => localizedAdminText('removeReportEmail', { email: email })
     }));
     fields.appendChild(mediaDescription);
@@ -8296,14 +8260,14 @@
   function filterItems(product, key, values, choices) {
     var kind = { collections: 'Collection', teams: 'Team', tags: 'Tag' }[key];
     var field = productItemField(product, key, {
-      values: values, key: value => value.toLowerCase(), help: false,
-      placeholder: localizedAdminText('new' + kind),
-      note: localizedAdminText(key === 'collections' ? 'collectionNote' : key + 'Note')
+      values: values, key: value => value.toLowerCase(),
+      placeholder: localizedAdminText('new' + kind)
     });
     var input = $('[data-store-product-field]', field);
     var picker = createElement('select', 'admin-settings__input');
-    var title = localizedAdminText('pick' + kind);
+    var title = productText['pick' + kind];
     picker.setAttribute('aria-label', title);
+    picker.setAttribute('aria-describedby', $('input', input).getAttribute('aria-describedby'));
     picker.appendChild(new Option(title, ''));
     function setChoices(items, former = []) {
       var names = new Map(items.map(name => [name.toLowerCase(), name]));
@@ -8329,7 +8293,7 @@
       if (picker.value) input.toggle(picker.value);
     });
     input.addEventListener('input', syncChoices);
-    input.after(picker);
+    input.before(picker);
     setChoices(choices);
     field.setChoices = setChoices;
     return field;
@@ -8366,6 +8330,7 @@
       if (selected !== undefined && teams.values().length) teams.clear();
       selected = next;
       input.disabled = !selected;
+      input.placeholder = selected ? localizedAdminText('newTeam') : productText.chooseSport;
       const { current, former } = directory.get(selected) || { current: [], former: [] };
       allowed = new Set(current.concat(former).map(key));
       field.setChoices(current, former);
@@ -8387,11 +8352,11 @@
     var choices = [...options].sort((a, b) => a[1].localeCompare(b[1]));
     choices.unshift(['', localizedAdminText('noSport')]);
     choices.push(['__new__', localizedAdminText('createCategory')]);
-    var group = createElement('div');
+    var group = createElement('div', 'admin-store-products__sport');
     var picker = productField(localizedAdminText('storefrontCategory'), 'storefrontCategory',
-      product.storefrontCategory || '', 'select', { options: choices, noHelp: true });
+      product.storefrontCategory || '', 'select', { options: choices });
     var editor = productField(localizedAdminText('categoryName'), 'storefrontCategory', '', 'text',
-      { required: true, maxLength: 60, noHelp: true });
+      { required: true, maxLength: 60, help: storeProductFieldHelpText.categoryName });
     var select = $('select', picker);
     var name = $('input', editor);
     function syncEditor() {
@@ -8407,21 +8372,22 @@
   }
 
   function appendProductFilters(fields, product) {
-    var section = createElement('div', 'admin-store-products__editor-section');
+    var section = createElement('div', 'admin-store-products__editor-section admin-store-products__editor-section--filters');
     var collections = collectionDefaults.map(filterLabel).concat(currentStoreProducts.flatMap(collectionNames));
     var sport = categoryField(product);
-    section.append(filterItems(product, 'collections', collectionNames(product), collections),
-      sport, teamField(product, sport),
-      productField(localizedAdminText('season'), 'season', product.season || '', 'text',
-        { pattern: '[1-9][0-9]{3}(-[0-9]{2})?', placeholder: '1986-87', note: localizedAdminText('seasonNote'), noHelp: true }),
+    var teams = teamField(product, sport);
+    sport.appendChild(productField(localizedAdminText('season'), 'season', product.season || '', 'text',
+      { pattern: '[1-9][0-9]{3}(-[0-9]{2})?', placeholder: '1986-87' }));
+    section.append(sport, teams,
+      filterItems(product, 'collections', collectionNames(product), collections),
       filterItems(product, 'tags', product.tags || [], currentStoreProducts.flatMap(card => card.tags || [])));
     fields.appendChild(section);
   }
 
   function productField(labelText, field, value, type, options) {
     var opts = options || {};
-    var label = createElement('label', 'admin-store-products__field');
-    label.dataset.storeProductFieldWrapper = field;
+    var wrapper = createElement('div', 'admin-store-products__field');
+    wrapper.dataset.storeProductFieldWrapper = field;
     var input;
     if (type === 'select') {
       input = document.createElement('select');
@@ -8463,34 +8429,31 @@
         if (end?.length === 4 && (rollover ? Number(end) === Number(start) + 1 : end.slice(0, 2) === start.slice(0, 2))
             && input.value === start + '-' + end) input.value = start + '-' + end.slice(-2);
         const invalid = end && !rollover && start.slice(-2) >= end.slice(-2);
-        input.setCustomValidity(invalid ? localizedAdminText('seasonNote') : '');
+        input.setCustomValidity(invalid ? storeProductFieldHelpText.season : '');
       });
     }
     if (opts.placeholder) input.placeholder = opts.placeholder;
     if (opts.disabled) input.disabled = true;
     if (opts.locked) input.dataset.storeProductLocked = 'true';
     input.className = 'admin-settings__input';
-    input.dataset.storeProductField = field;
-    label.appendChild(createStoreProductFieldLabel(labelText, field, input, opts.noHelp ? false : opts.help));
-    label.appendChild(input);
-    if (opts.note) label.appendChild(createElement('small', 'admin-app__muted admin-store-products__field-note', opts.note));
-    return label;
+    if (field === 'variantBased') input.dataset.storeProductVariantsEnabled = 'true';
+    else input.dataset.storeProductField = field;
+    wrapper.appendChild(createStoreProductFieldLabel(labelText, field, input, opts.help));
+    wrapper.appendChild(input);
+    if (opts.note) wrapper.appendChild(createElement('small', 'admin-app__muted admin-store-products__field-note', opts.note));
+    return wrapper;
   }
 
   function createStoreProductEventAddressField(product) {
     var wrapper = createElement('div', 'admin-store-products__field admin-store-products__field--event-address');
     wrapper.dataset.storeProductFieldWrapper = 'eventAddress';
-    var inputId = 'store-product-event-address-' + Math.random().toString(36).slice(2);
     var input = document.createElement('textarea');
     input.rows = 2;
-    input.id = inputId;
     input.className = 'admin-settings__input';
     input.autocomplete = 'street-address';
     input.value = product.eventAddress || product.eventDetails?.address || '';
     input.dataset.storeProductField = 'eventAddress';
-    var label = document.createElement('label');
-    label.setAttribute('for', inputId);
-    label.appendChild(createStoreProductFieldLabel('Address', 'eventAddress', input));
+    var label = createStoreProductFieldLabel('Address', 'eventAddress', input);
     var controls = createElement('div', 'admin-store-products__event-address-control');
     controls.appendChild(input);
     var lookup = createElement('button', 'btn btn--secondary btn--small', 'Find address');
@@ -8549,31 +8512,12 @@
     }
   }
 
-  function createStoreProductVariantModeField(product) {
-    var variants = Array.isArray(product.variants) ? product.variants : [];
-    var label = createElement('label', 'admin-store-products__field');
-    label.dataset.storeProductFieldWrapper = 'variantBased';
-    var select = document.createElement('select');
-    select.className = 'admin-settings__input';
-    select.dataset.storeProductVariantsEnabled = 'true';
-    [['false', 'No'], ['true', 'Yes']].forEach(function(pair) {
-      var option = document.createElement('option');
-      option.value = pair[0];
-      option.textContent = pair[1];
-      select.appendChild(option);
-    });
-    select.value = variants.length ? 'true' : 'false';
-    label.appendChild(createStoreProductFieldLabel('Variant Based', 'variantBased', select));
-    label.appendChild(select);
-    return label;
-  }
-
   function renderStoreProductVariants(product) {
     var variants = Array.isArray(product.variants) ? product.variants : [];
     var wrapper = createElement('div', 'admin-store-products__variants');
     wrapper.dataset.storeProductVariants = 'true';
     var header = createElement('div', 'admin-store-products__variants-header');
-    header.appendChild(createHeadingWithHelp('h4', 'admin-store-products__variants-title', 'Variants', {
+    header.appendChild(createHeadingWithHelp('h3', 'admin-store-products__variants-title', 'Variants', {
       path: 'store-product-variants'
     }));
     var controls = createElement('div', 'admin-store-products__variants-controls');
@@ -8597,8 +8541,8 @@
     var thead = document.createElement('thead');
     var header = document.createElement('tr');
     storeProductVariantColumns().forEach(function(pair) {
-      var text = pair[1];
-      var th = createElement('th', '', text);
+      var th = document.createElement('th');
+      if (pair[1]) th.appendChild(createStoreProductFieldLabel(pair[1], pair[0], null, productText.variantHelp[pair[0]]));
       applyStoreProductVariantColumnMetadata(th, pair[0]);
       header.appendChild(th);
     });
@@ -8618,13 +8562,13 @@
 
   function storeProductVariantColumns() {
     return [
-      ['label', 'Label'],
+      ['label', productText.label],
       ['id', 'ID'],
       ['sku', 'SKU'],
-      ['downloadFileKey', 'File'],
-      ['price', 'Price (USD)'],
-      ['inventory', 'Inventory'],
-      ['status', 'Status'],
+      ['downloadFileKey', productText.file],
+      ['price', localizedAdminText('price') + ' (USD)'],
+      ['inventory', localizedAdminText('inventory')],
+      ['status', localizedAdminText('storeOrderStatus')],
       ['actions', '', 'Actions']
     ];
   }
@@ -8655,10 +8599,8 @@
       var input;
       if (field[2] === 'derived') {
         var derived = createStoreProductVariantDerivedField(field[0], field[1]);
-        td.appendChild(derived.output);
+        input = derived.output;
         td.appendChild(derived.hidden);
-        tr.appendChild(td);
-        return;
       } else if (field[2] === 'download') {
         input = document.createElement('select');
         downloadFileOptions(field[1], source.downloadFilename).forEach(function(optionData) {
@@ -8671,7 +8613,7 @@
         input.value = field[1];
       } else if (field[2] === 'select') {
         input = document.createElement('select');
-        [['active', 'Active'], ['draft', 'Draft'], ['archived', 'Archived'], ['sold_out', 'Sold out']].forEach(function(pair) {
+        productStatusOptions.forEach(function(pair) {
           var option = document.createElement('option');
           option.value = pair[0];
           option.textContent = pair[1];
@@ -8685,9 +8627,13 @@
         if (field[0] === 'price') input.step = '0.01';
         if (field[0] === 'price' || field[0] === 'inventory') input.min = '0';
       }
-      input.className = 'admin-settings__input';
-      input.dataset.storeVariantField = field[0];
-      td.appendChild(input);
+      if (field[2] !== 'derived') {
+        input.className = 'admin-settings__input';
+        input.dataset.storeVariantField = field[0];
+      }
+      // Narrow screens show a label and help in each card in place of the table header.
+      input.setAttribute('aria-label', td.dataset.label);
+      td.append(createStoreProductFieldLabel(td.dataset.label, field[0], input, productText.variantHelp[field[0]]), input);
       tr.appendChild(td);
     });
     var actionCell = document.createElement('td');
