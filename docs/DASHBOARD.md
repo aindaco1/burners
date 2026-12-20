@@ -114,7 +114,7 @@ Editor behavior:
 
 - Create and Edit group the name, SKU, status and pricing together. Fulfillment, shipping, tax and stock settings follow. On narrow screens the fields wrap in the same order.
 - In Whole Card Burners, pick **Sport** before adding **Teams**. Changing the sport clears selected teams. Enter a **Season** like `1974` or `1986-87`, or leave it blank. Use the pickers or type a name and press Enter or comma to add teams, collections and tags. The first collection is primary.
-- Hover over or focus an info button for field help. Press Escape to dismiss it. Variant help appears in the column headings on desktop and beside each field on small screens.
+- Hover over an info button or focus it with the keyboard to read field help. Tap or click to keep it open. Press Escape, tap again, or click outside to dismiss it. Variant help appears in the column headings on desktop and beside each field on small screens.
 - SKU is read-only. Existing product SKUs are preserved; new product SKUs derive from product name.
 - Product page content uses the Store block content editor for visible product-detail copy.
 - SEO description writes the front matter `description` value used by product metadata, social cards, and Product JSON-LD. Keep it concise and separate from the longer visible product page content.
