@@ -2367,6 +2367,13 @@ test.describe('Admin Dashboard', () => {
       .getByRole('button', { name: 'Edit', exact: true }).click();
     const editor = page.locator('[data-store-product-editor]');
     await expect(editor.getByRole('heading', { name: 'Buggin Out', level: 2 })).toBeVisible();
+    await expect(editor.getByRole('textbox', { name: 'Nombre', exact: true })).toHaveAccessibleDescription(/compradores/);
+    const sportHelp = editor.getByRole('button', { name: 'Acerca de Deporte' });
+    await sportHelp.focus();
+    await expect(editor.getByRole('tooltip')).toContainText('borra los equipos seleccionados');
+    await sportHelp.press('Escape');
+    await expect(editor.getByRole('tooltip')).toHaveCount(0);
+    await expect(sportHelp).toBeFocused();
     await expectNoAxeViolations(page);
     await expectNoHorizontalOverflow(page);
     await applyTextScale(page);
@@ -2396,6 +2403,13 @@ test.describe('Admin Dashboard', () => {
     const field = (key: string) => editor.locator(`[data-store-product-field-wrapper="${key}"]`);
     const sport = editor.locator('select[data-store-product-field="storefrontCategory"]');
     const team = field('teams').locator('select');
+    await field('name').locator('label').click();
+    await expect(editor.getByRole('textbox', { name: 'Name', exact: true })).toBeFocused();
+    await expect(team).toHaveAccessibleDescription(/historical team/);
+    await expect(field('teams').locator('input')).toHaveAccessibleDescription(/historical team/);
+    await field('collections').getByRole('button', { name: 'About Collections' }).hover();
+    await expect(field('collections').getByRole('tooltip')).toContainText('first is primary');
+    await expect(editor.locator('[data-store-product-publish]')).toBeDisabled();
     await expect(sport).toHaveValue('football');
     await expectInsetCaret(sport);
     await expectInsetCaret(team);
@@ -2406,7 +2420,10 @@ test.describe('Admin Dashboard', () => {
     await expect(field('teams').locator('input')).toBeDisabled();
     await expect(field('teams')).not.toContainText('Cleveland Browns');
     await sport.selectOption('__new__');
-    await editor.locator('input[data-store-product-field="storefrontCategory"]').fill('Roller derby');
+    const sportName = editor.getByRole('textbox', { name: 'New sport name' });
+    await expect(sportName).toBeFocused();
+    await expect(sportName).toHaveAccessibleDescription(/60 characters/);
+    await sportName.fill('Roller derby');
     await expect(field('teams').locator('input')).toBeEnabled();
     await expect(team).toBeHidden();
     await sport.selectOption('baseball');
@@ -3222,7 +3239,7 @@ test.describe('Admin Dashboard', () => {
       'Price (USD)',
       'Status',
       ''
-    ]);
+    ], { useInnerText: true, ignoreCase: true });
     await expect(digitalEditor.locator('[data-store-variant-field="downloadFileKey"]')).toBeVisible();
     await expect.poll(async () => page.evaluate((productId) => {
       return ((window as any).__storeProductScrollCalls || []).some((call: { editor: string; block: string }) => {
@@ -3344,8 +3361,8 @@ test.describe('Admin Dashboard', () => {
     const productEditor = page.locator('[data-store-product-editor="fronteras-poster-big"]');
     await expect(productEditor).toBeVisible();
     await expect(productEditor.getByRole('button', { name: 'About Fronteras Poster (Big)' })).toHaveCount(0);
-    await expect(productEditor.getByRole('button', { name: 'About Name' })).toHaveCount(0);
-    await expect(productEditor.locator('[data-store-product-readonly-field="sku"]')).toHaveValue('poster-1');
+    await expect(productEditor.getByRole('button', { name: 'About Name' })).toBeVisible();
+    await expect(productEditor.getByRole('textbox', { name: 'SKU', exact: true })).toHaveValue('poster-1');
     await expect(productEditor.locator('[data-store-product-readonly-field="sku"]')).toHaveAttribute('readonly', '');
     await expect(productEditor.getByRole('button', { name: 'About SKU' })).toBeVisible();
     expect(await productEditor.evaluate((editor) => {
@@ -3354,7 +3371,7 @@ test.describe('Admin Dashboard', () => {
       if (!sku || !shipping) return false;
       return Boolean(sku.compareDocumentPosition(shipping) & Node.DOCUMENT_POSITION_FOLLOWING);
     })).toBe(true);
-    await expect(productEditor.locator('.admin-store-products__field-label').filter({ hasText: 'Price (USD)' })).toBeVisible();
+    await expect(productEditor.getByRole('spinbutton', { name: 'Price (USD)' })).toBeVisible();
     await expect(productEditor.locator('[data-store-product-field="price"]')).toHaveAttribute('type', 'number');
     await expect(productEditor.getByRole('button', { name: 'About Price (USD)' })).toBeVisible();
     await expect(productEditor.getByRole('button', { name: 'About Shipping preset' })).toBeVisible();
@@ -3594,9 +3611,12 @@ test.describe('Admin Dashboard', () => {
       'Inventory',
       'Status',
       ''
-    ]);
+    ], { useInnerText: true, ignoreCase: true });
     await expect(productEditor.locator('[data-store-product-variant]')).toHaveCount(1);
     const generatedVariant = productEditor.locator('[data-store-product-variant]').first();
+    const variantTable = productEditor.locator('.admin-store-products__variants-table');
+    await variantTable.getByRole('button', { name: 'About Price (USD)' }).focus();
+    await expect(variantTable.getByRole('tooltip')).toContainText('Leave blank to use the product price');
     await generatedVariant.locator('[data-store-variant-field="label"]').fill('Standard');
     await expect(generatedVariant.locator('[data-store-variant-field="id"]')).toHaveValue('standard');
     await expect(generatedVariant.locator('[data-store-variant-field="sku"]')).toHaveValue('fronteras-poster-big-standard');
@@ -4271,16 +4291,28 @@ test.describe('Admin Dashboard', () => {
     const editor = page.locator('[data-store-product-editor="fronteras-poster-big"]');
     await expect(editor).toBeVisible();
 
-    expect(await editor.evaluate((root) => {
-      const price = root.querySelector('[data-store-product-field-wrapper="price"]');
-      const status = root.querySelector('[data-store-product-field-wrapper="status"]');
-      const priceLabel = price?.querySelector('.admin-store-products__field-label');
-      const priceHelp = price?.querySelector('.admin-settings__help-button');
-      const statusLabel = status?.querySelector('.admin-store-products__field-label');
-      if (!priceLabel || !priceHelp || !statusLabel) return false;
-      return priceLabel.scrollWidth <= priceLabel.clientWidth + 1 &&
-        priceHelp.getBoundingClientRect().right + 8 <= statusLabel.getBoundingClientRect().left;
-    })).toBe(true);
+    for (const keys of [
+      ['name', 'sku', 'status', 'pricingMode', 'price'],
+      ['fulfillmentType', 'shippingPreset', 'taxCategory', 'variantBased', 'inventoryTracking', 'inventory'],
+      ['storefrontCategory', 'teams', 'collections', 'tags']
+    ]) {
+      const controls = await editor.evaluate((root, fields) => fields.map(key => {
+        const wrapper = root.querySelector(`[data-store-product-field-wrapper="${key}"]`)!;
+        const control = wrapper.querySelector('.admin-settings__input:not([hidden]), .admin-items')!;
+        const rect = control.getBoundingClientRect();
+        const help = wrapper.querySelector('.admin-settings__help-button')!.getBoundingClientRect();
+        return { top: Math.round(rect.top), left: rect.left, right: Math.max(rect.right, help.right) };
+      }), keys);
+      expect(new Set(controls.map(control => control.top)).size).toBe(1);
+      controls.slice(1).forEach((control, i) => expect(control.left).toBeGreaterThanOrEqual(controls[i].right + 7));
+    }
+    const fields = editor.locator('.admin-store-products__editor-section--basics, .admin-store-products__editor-section--commerce, .admin-store-products__editor-section--filters');
+    expect(await fields.locator('input, select').evaluateAll(controls => controls.filter(control => {
+      const id = control.getAttribute('aria-describedby');
+      const tip = id && document.getElementById(id);
+      return !tip || !tip.matches('[role="tooltip"]') || !tip.textContent?.trim() ||
+        !control.closest('[data-store-product-field-wrapper]')?.querySelector(`button[aria-describedby="${id}"]`);
+    }).map(control => control.outerHTML))).toEqual([]);
 
     await editor.locator('[data-store-product-field="status"]').selectOption('archived');
     await expect(editor.getByText('Not archived yet - publish to save.', { exact: true })).toBeVisible();
@@ -4735,7 +4767,14 @@ test.describe('Admin Dashboard', () => {
     await expect.poll(() => variantsTable.locator('tbody > tr').first().evaluate((row: HTMLElement) => {
       return row.getBoundingClientRect().right <= window.innerWidth + 1;
     })).toBe(true);
-    await expect.poll(() => variantsTable.locator('tbody > tr').first().evaluate((row: HTMLElement) => {
+    const variant = variantsTable.locator('tbody > tr').first();
+    const label = variant.getByRole('textbox', { name: 'Label', exact: true });
+    await expect(label).toBeVisible();
+    expect(await label.evaluate(el => el.clientWidth)).toBeGreaterThan(120);
+    await expect(variant.getByRole('button', { name: 'About Price (USD)' })).toBeVisible();
+    await expect(variant.getByRole('spinbutton', { name: 'Price (USD)' })).toHaveAccessibleDescription(/Enter 0/);
+    await expectNoAxeViolations(page, '[data-store-product-editor]');
+    await expect.poll(() => variant.evaluate((row: HTMLElement) => {
       return Array.from(row.querySelectorAll('td')).map((cell) => (cell as HTMLElement).dataset.label || '');
     })).toEqual(['Label', 'ID', 'SKU', 'File', 'Price (USD)', 'Inventory', 'Status', 'Actions']);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2)).toBe(true);
