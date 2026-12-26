@@ -11,7 +11,7 @@ export async function expectInsetCaret(select: Locator) {
   for (const focused of [false, true]) {
     if (focused) await select.focus();
     await expect(select).toHaveCSS('appearance', 'none');
-    await expect(select).toHaveCSS('background-image', /svg/);
+    await expect(select).toHaveCSS('background-image', /linear-gradient/);
     await expect(select).toHaveCSS('background-position-x', /14px/);
     await expect(select).toHaveCSS('padding-right', '38px');
   }
