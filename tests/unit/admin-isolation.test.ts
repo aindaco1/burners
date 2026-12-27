@@ -128,6 +128,26 @@ describe('Store admin isolation from a shared Pool namespace', () => {
     expect((await getEffectiveAdminUsers(env)).find(user => user.email === 'operator@example.com')?.role).toBe('limited_admin');
   });
 
+  it('checks the current Store assignment on every order export, even with an existing session', async () => {
+    const env = environment();
+    const owner = { email: 'owner@example.com', role: 'super_admin' };
+    const operator = { email: 'operator@example.com', role: 'limited_admin', accessScopes: ['store'] };
+    await saveStoredAdminUsers(env, [owner, operator]);
+    const headers = await signIn(env, operator.email);
+    async function download(report: string) {
+      return worker.fetch(new Request(`${env.WORKER_BASE}/admin/store/${report}.csv`, { headers }),
+        env as any, { waitUntil() {} } as any);
+    }
+    const reports = ['orders', 'attendees', 'reconciliation'];
+    for (const report of reports) {
+      const response = await download(report);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toContain('text/csv');
+    }
+    await saveStoredAdminUsers(env, [owner]);
+    for (const report of reports) expect((await download(report)).status).toBe(401);
+  });
+
   it('returns an actionable validation error without changing either user list', async () => {
     const env = environment();
     const headers = await signIn(env, 'owner@example.com');

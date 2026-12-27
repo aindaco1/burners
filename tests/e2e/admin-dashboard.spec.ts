@@ -2405,6 +2405,14 @@ test.describe('Admin Dashboard', () => {
     const team = field('teams').locator('select');
     await field('name').locator('label').click();
     await expect(editor.getByRole('textbox', { name: 'Name', exact: true })).toBeFocused();
+    const name = field('name').locator('input');
+    const original = await name.inputValue();
+    const viewport = page.viewportSize()!;
+    await name.fill('Alejandra María de los Ángeles Martínez-Johnson — Montreal Expos');
+    await page.setViewportSize({ width: 320, height: 700 });
+    await expectNoHorizontalOverflow(page);
+    await name.fill(original);
+    await page.setViewportSize(viewport);
     await expect(team).toHaveAccessibleDescription(/historical team/);
     const teamHelpId = await field('teams').getByRole('button', { name: 'About Teams' }).getAttribute('aria-describedby');
     await expect(team).toHaveAttribute('aria-describedby', teamHelpId!);
@@ -2972,7 +2980,7 @@ test.describe('Admin Dashboard', () => {
     await expect(page.locator('#admin-panel-store-orders')).toBeVisible();
     await expect.poll(() => page.locator('.admin-store-orders__export-group').evaluate((group: HTMLElement) => {
       const buttons = Array.from(group.querySelectorAll<HTMLElement>('.admin-store-orders__export'));
-      return buttons.length === 2 && Math.abs(buttons[0].getBoundingClientRect().top - buttons[1].getBoundingClientRect().top) <= 1;
+      return buttons.length === 3 && Math.abs(buttons[0].getBoundingClientRect().top - buttons[1].getBoundingClientRect().top) <= 1;
     })).toBe(true);
     await expect(page.locator('#admin-store-event-followup')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'About Import Snipcart CSV' })).toBeVisible();
@@ -4619,6 +4627,16 @@ test.describe('Admin Dashboard', () => {
 	    await expect(page.locator('#admin-tab-inventory')).toHaveCount(0);
     await expect.poll(() => calls.storeOrders.length).toBe(1);
     await expect(page.locator('#admin-store-orders-results')).toContainText(TICKET_ORDER_TOKEN);
+    await page.locator('#admin-store-order-query').fill('ticket');
+    const report = page.getByRole('button', { name: 'Exportar conciliación' });
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({width, height: 840});
+      await expect(report).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+    }
+    await report.click();
+    await expect.poll(() => calls.storeReconciliationCsv.at(-1)).toMatchObject({q: 'ticket'});
+    await expect(page.locator('#admin-store-orders-status')).toContainText('conciliación');
   });
 
   test('restores the last admin tab and settings section after an authenticated reload', async ({ page }) => {
@@ -4809,7 +4827,7 @@ test.describe('Admin Dashboard', () => {
     await expect.poll(() => calls.storeOrders.length).toBeGreaterThanOrEqual(1);
     await expect.poll(() => page.locator('.admin-store-orders__export-group').evaluate((group: HTMLElement) => {
       const buttons = Array.from(group.querySelectorAll<HTMLElement>('.admin-store-orders__export'));
-      return buttons.length === 2 &&
+      return buttons.length === 3 &&
         Math.abs(buttons[0].getBoundingClientRect().top - buttons[1].getBoundingClientRect().top) <= 1 &&
         buttons.every((button) => button.getBoundingClientRect().right <= window.innerWidth + 1);
     })).toBe(true);

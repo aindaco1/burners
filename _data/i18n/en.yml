@@ -251,6 +251,7 @@ admin:
   filter_all_products: All products
   search_label: Search
   export_csv: Export CSV
+  export_reconciliation: Export reconciliation
   export_attendees: Export attendees
   refresh_orders: Refresh orders
   orders_unchanged: No order changes since the last refresh.

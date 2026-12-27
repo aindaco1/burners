@@ -70,7 +70,7 @@ Current Settings sections:
 - Marketing: default UTM/referral/share values used by the marketing link builder.
 - Design: layout width, fonts, color tokens, and button radius.
 - Users: admin users, roles, and access scopes. Newly added users receive a notification email with a 15-minute, one-time link that opens the dashboard directly; expired links fall back to the normal sign-in flow.
-- Store readiness: launch/runtime checks, audit CSV export, and reconciliation CSV export.
+- Store readiness: launch/runtime checks, audit CSV export, and reconciliation CSV export. In Orders, **Export reconciliation** uses the current filters across all pages. Both Store roles can download it. The Settings shortcut still exports the full report for super admins.
 - Plan usage: Cloudflare and Resend quota/usage posture.
 - Advanced performance: intent prefetch, live inventory cache controls, the global Workers Cache switch, and per-route Orders, Analytics, inventory, and download-readiness switches.
 - Debug: console logging flags.

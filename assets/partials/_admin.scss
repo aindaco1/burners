@@ -115,15 +115,9 @@ $admin-section-gap: clamp(16px, 2vw, 24px);
 }
 
 .admin-auth__turnstile {
-  min-height: 65px;
-}
-
-// The shared helper switches below its 300px flexible-widget minimum.
-// The Admin container contributes 40px of horizontal padding at this width.
-@media (max-width: 339px) {
-  .admin-auth__turnstile {
-    min-height: 140px;
-  }
+  width: min(100%, 300px);
+  min-width: 0;
+  line-height: 0;
 }
 
 .admin-dashboard__status {
@@ -1696,7 +1690,7 @@ textarea.admin-settings__input--readonly {
 }
 
 .admin-store-orders__filters {
-  grid-template-columns: repeat(4, minmax(125px, 1fr)) auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .admin-store-analytics__filters {
@@ -1706,15 +1700,17 @@ textarea.admin-settings__input--readonly {
 }
 
 .admin-store-orders__export-group {
-  align-self: end;
+  grid-column: 1 / -1;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .admin-store-orders__export {
   padding-inline: 12px;
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .admin-store-orders__import {
@@ -4908,10 +4904,6 @@ textarea.admin-settings__input--readonly {
 
   .admin-store-orders__filters {
     grid-template-columns: repeat(2, minmax(180px, 1fr));
-  }
-
-  .admin-store-orders__export-group {
-    grid-column: 1 / -1;
   }
 
   .admin-store-orders__import {
