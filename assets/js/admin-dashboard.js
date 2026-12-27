@@ -387,11 +387,8 @@
     adminTurnstileWidgetId = window.turnstile.render(adminTurnstileWidgetRoot, {
       sitekey: adminTurnstileSiteKey,
       action: 'admin_login',
-      appearance: 'always',
+      ...window.DustWaveAdminShellTurnstile.options(adminTurnstileWidgetRoot),
       execution: 'render',
-      size: window.DustWaveAdminShellTurnstile?.responsiveSize?.(
-        adminTurnstileWidgetRoot
-      ) || 'compact',
       theme: 'light',
       callback: function(token) {
         adminTurnstileToken = String(token || '');
@@ -603,6 +600,13 @@
         teams: 'Teams',
         newTeam: 'Type a new team',
         formerTeams: 'Historical teams',
+        preparingOrders: 'Preparing order CSV...',
+        downloadOrders: 'Order CSV download started.',
+        preparingAttendees: 'Preparing attendee CSV...',
+        downloadAttendees: 'Attendee CSV download started.',
+        preparingReconciliation: 'Preparing reconciliation CSV...',
+        downloadReconciliation: 'Reconciliation CSV download started.',
+        sessionSummary: 'Signed in as %{email}',
         season: 'Season',
         wrongTeam: 'Choose a team that plays the selected sport.',
         noSport: 'No sport selected',
@@ -693,6 +697,13 @@
         teams: 'Equipos',
         newTeam: 'Escribe un equipo',
         formerTeams: 'Equipos históricos',
+        preparingOrders: 'Preparando el CSV de pedidos…',
+        downloadOrders: 'Se inició la descarga del CSV de pedidos.',
+        preparingAttendees: 'Preparando el CSV de asistentes…',
+        downloadAttendees: 'Se inició la descarga del CSV de asistentes.',
+        preparingReconciliation: 'Preparando el CSV de conciliación…',
+        downloadReconciliation: 'Se inició la descarga del CSV de conciliación.',
+        sessionSummary: 'Sesión iniciada como %{email}',
         season: 'Temporada',
         wrongTeam: 'Elige un equipo del deporte seleccionado.',
         noSport: 'Sin deporte',
@@ -1233,7 +1244,7 @@
     if (app) app.hidden = false;
     if (logout) logout.hidden = false;
     var email = currentUser.email || 'admin';
-    $('#admin-session-summary').textContent = 'Signed in as ' + email;
+    $('#admin-session-summary').textContent = localizedAdminText('sessionSummary', { email: email });
     configureTabsForRole(currentUser);
     var management = $('#admin-software-management');
     if (management) import('/assets/js/software-management.js' + (script ? new URL(script.src).search : '')).then(function(module) {
@@ -2545,17 +2556,9 @@
       });
     });
 
-    var reconciliation = createElement('button', 'btn btn--secondary', 'Export reconciliation');
+    var reconciliation = createElement('button', 'btn btn--secondary', $('#admin-store-reconciliation-export')?.textContent || 'Export reconciliation');
     reconciliation.type = 'button';
-    reconciliation.addEventListener('click', function() {
-      downloadAdminCsv({
-        path: '/admin/store/reconciliation.csv',
-        status: status,
-        fallbackFilename: 'store-reconciliation.csv',
-        loadingMessage: 'Preparing reconciliation CSV...',
-        completeMessage: 'Reconciliation CSV download started.'
-      });
-    });
+    exportReport(reconciliation, 'reconciliation', status);
 
     var refresh = createElement('button', 'btn btn--secondary', 'Refresh readiness');
     refresh.type = 'button';
@@ -4420,23 +4423,19 @@
     storeOrderLoadTimer = setTimeout(loadStoreOrders, delay);
   }
 
-  function downloadStoreCsv(path, fallbackFilename, loadingMessage, completeMessage) {
-    downloadAdminCsv({
-      path: path,
-      params: orderFilters(),
-      status: $('#admin-store-orders-status'),
-      fallbackFilename: fallbackFilename,
-      loadingMessage: loadingMessage,
-      completeMessage: completeMessage
+  function exportReport(button, report, status, filters) {
+    if (!button) return;
+    var key = report.charAt(0).toUpperCase() + report.slice(1);
+    button.addEventListener('click', function() {
+      downloadAdminCsv({
+        path: '/admin/store/' + report + '.csv',
+        params: filters ? filters() : {},
+        status: status,
+        fallbackFilename: 'store-' + report + '.csv',
+        loadingMessage: localizedAdminText('preparing' + key),
+        completeMessage: localizedAdminText('download' + key)
+      });
     });
-  }
-
-  function downloadStoreOrdersCsv() {
-    downloadStoreCsv('/admin/store/orders.csv', 'store-orders.csv', 'Preparing order CSV...', 'Order CSV download started.');
-  }
-
-  function downloadStoreAttendeesCsv() {
-    downloadStoreCsv('/admin/store/attendees.csv', 'store-attendees.csv', 'Preparing attendee CSV...', 'Attendee CSV download started.');
   }
 
   function setupStoreOrdersFieldHelp() {
@@ -4555,10 +4554,9 @@
       var queryInput = $('#admin-store-order-query');
       if (queryInput) queryInput.addEventListener('search', scheduleStoreOrderLoad);
     }
-    var exportButton = $('#admin-store-orders-export');
-    if (exportButton) exportButton.addEventListener('click', downloadStoreOrdersCsv);
-    var attendeeExportButton = $('#admin-store-attendees-export');
-    if (attendeeExportButton) attendeeExportButton.addEventListener('click', downloadStoreAttendeesCsv);
+    ['orders', 'attendees', 'reconciliation'].forEach(function(report) {
+      exportReport($('#admin-store-' + report + '-export'), report, $('#admin-store-orders-status'), orderFilters);
+    });
     var snipcartImportButton = $('#admin-store-orders-snipcart-import');
     if (snipcartImportButton) snipcartImportButton.addEventListener('click', importSnipcartOrders);
     var snipcartFileInput = $('#admin-store-orders-snipcart-file');
