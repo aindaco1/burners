@@ -7,6 +7,9 @@ JEKYLL_ENV=production bundle exec jekyll build --config _config.yml,scripts/page
 # Keep shared source, tooling, and tests out of the build.
 packages=shared/dust-wave-platform/packages
 rm -rf dist/shared
+# The dashboard uses only the pure browser rules from Worker Core.
+mkdir -p "dist/$packages/worker-core/src"
+cp "$packages/worker-core/src/card-statement-browser.js" "dist/$packages/worker-core/src/"
 for package in site-shell admin-shell; do
   directory="$packages/$package/src"
   mkdir -p "dist/$directory"

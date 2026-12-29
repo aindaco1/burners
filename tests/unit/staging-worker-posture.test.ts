@@ -60,7 +60,8 @@ describe('Whole Card Burners staging Worker', () => {
     expect(staging.vars.ADMIN_LOCAL_REPO_WRITES_ENABLED ?? 'false').toBe('false');
   });
 
-  it('shares only the email design with the sales configuration', () => {
+  it('mirrors the statement name and email design while keeping its own sender', () => {
+    expect(staging.vars.CARD_STATEMENT_NAME).toBe(production.vars.CARD_STATEMENT_NAME);
     for (const [key, value] of Object.entries(production.vars)) {
       if (/^EMAIL_(COLOR_|FONT_|HEADING_|BUTTON_|LOGO_)/.test(key)) {
         expect(staging.vars[key], key).toBe(value);
