@@ -43,6 +43,7 @@
   );
   var csrfToken = '';
   var currentUser = null;
+  var cardStatementRules = null;
   var settingsSections = [];
   var marketingSettingsSection = null;
   var adminDashboardStateStorageKey = 'store-admin-dashboard-state:v1';
@@ -1624,6 +1625,7 @@
 
   function submitValueForControl(control, row) {
     if (!control) return undefined;
+    if (row.input === 'card-statement') return window.DustWaveCardStatement.normalizeCardSuffix(control.value) ?? control.value;
     if (row.input === 'boolean' || row.type === 'boolean') return control.value === 'true';
     if (row.type === 'number') {
       var value = Number(control.value || 0);
@@ -1801,7 +1803,11 @@
       var controlId = 'admin-setting-' + String(row.path || '').replace(/[^a-z0-9_-]+/gi, '-').toLowerCase();
       control.id = controlId;
       if (row.input !== 'image-upload' && row.input !== 'rich-text') label.setAttribute('for', controlId);
-      if (row.input === 'image-upload') {
+      if (row.input === 'card-statement' && cardStatementRules) {
+        window.DustWaveCardStatementField.mount(body, control, cardStatementRules, {
+          t: function(key) { return localizedAdminText(key); }
+        });
+      } else if (row.input === 'image-upload') {
         body.appendChild(createImageUploadField(row, control));
       } else if (row.input === 'color') {
         body.appendChild(createColorField(row, control));
@@ -1974,6 +1980,8 @@
   function publishSettings(root, originalMap, statusElement, button) {
     var changes = collectSettingChanges(root, originalMap);
     if (!changes.length) return;
+    var statement = $('[data-settings-path="payments.statement_descriptor_suffix"]', root);
+    if (statement && !statement.reportValidity()) return;
     button.disabled = true;
     setStatus(statusElement, 'Publishing settings...');
     requestJson('/admin/settings/publish', {
@@ -1983,6 +1991,8 @@
       setStatus(statusElement, data.deployNotice || data.message || 'Settings published.');
       changes.forEach(function(change) {
         originalMap.set(change.path, JSON.stringify(change.value));
+        var row = findSettingRow(change.path);
+        if (row && row.input === 'card-statement') row.rawValue = change.value;
       });
       updatePublishButtons();
     }).catch(function(error) {
@@ -1997,6 +2007,7 @@
     return requestJson('/admin/settings', { params: { preferredLang: preferredLang() } }).then(function(data) {
       settingsLoaded = true;
       currentUser = data.user || currentUser;
+      cardStatementRules = data.cardStatement || null;
       var sections = Array.isArray(data.sections) ? data.sections : [];
       marketingSettingsSection = sections.find(function(section) { return section.title === 'Marketing'; }) || null;
       settingsSections = sections.filter(function(section) {
